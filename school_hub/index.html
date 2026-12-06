@@ -156,6 +156,13 @@
         descEn: 'Patrak A/B/C, SAT, Attendance Register, Student Result Card & Toppers List.',
         descGu: 'પત્રક A/B/C, SAT, હાજરી પત્રક, પરિણામ પત્રક અને ટોપર્સ લિસ્ટ.',
         defaultUrl: 'https://script.google.com/macros/s/AKfycbzzC462hMIS_32PZgYSdDjgFINK14B4roeqUIJnUM8ev7kgBXPyhgwStlC_pg-jLre4/exec'
+      },
+      {
+        id: 'teacher_studio',
+        title: '👩‍🏫 Teacher Studio (AI + Timetable)',
+        descEn: 'GCERT AI Lesson Planner (Shared Content Bank), Student Projector Mode & Zero-Clash Timetable.',
+        descGu: 'GCERT AI Lesson Planner (Master Bank), સ્માર્ટબોર્ડ મોડ અને Zero-Clash સમયપત્રક + Proxy.',
+        defaultUrl: '../teacher_studio/index.html'
       }
     ];
 
@@ -263,7 +270,8 @@
       const urls = {
         unified_5in1: document.getElementById('inpUrlUnified').value.trim(),
         sna_sparsh: document.getElementById('inpUrlSparsh').value.trim(),
-        result_portal: document.getElementById('inpUrlResult').value.trim()
+        result_portal: document.getElementById('inpUrlResult').value.trim(),
+        teacher_studio: '../teacher_studio/index.html'
       };
       localStorage.setItem('ssu_hub_' + udise, JSON.stringify(urls));
 
@@ -318,6 +326,7 @@
         if (e.key === '1') openProject('unified_5in1');
         if (e.key === '2') openProject('sna_sparsh');
         if (e.key === '3') openProject('result_portal');
+        if (e.key === '4') openProject('teacher_studio');
       });
     });
 

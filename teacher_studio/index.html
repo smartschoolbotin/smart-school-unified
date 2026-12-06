@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teacher Studio — GCERT AI Lesson Planner &amp; Smart Timetable</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#020617; --card:rgba(15,23,42,0.88); --border:rgba(148,163,184,0.18); --cyan:#38bdf8; --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; font-family:'Anek Gujarati','Plus Jakarta Sans',system-ui,sans-serif; }
+    body { margin:0; background:radial-gradient(circle at 15% 10%,rgba(56,189,248,0.12),transparent 40%),#020617; color:var(--text); min-height:100vh; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 20px; background:rgba(15,23,42,0.92); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:40; backdrop-filter:blur(12px); }
+    .brand { font-size:18px; font-weight:800; color:var(--cyan); display:flex; align-items:center; gap:8px; }
+    .tabs { display:flex; gap:8px; flex-wrap:wrap; }
+    .tab-btn { padding:8px 14px; border-radius:10px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:12px; font-weight:700; cursor:pointer; }
+    .tab-btn.active { background:linear-gradient(135deg,#06b6d4,#2563eb); border-color:#60a5fa; color:#fff; }
+    .wrap { max-width:1200px; margin:0 auto; padding:20px; }
+    .grid-2 { display:grid; grid-template-columns:360px 1fr; gap:18px; align-items:start; }
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; }
+    .panel h3 { margin:0 0 12px; font-size:16px; color:var(--cyan); }
+    label { display:block; font-size:11px; color:var(--muted); font-weight:700; margin:10px 0 4px; text-transform:uppercase; }
+    input, select, textarea { width:100%; padding:9px 11px; border-radius:9px; border:1px solid #334155; background:#020617; color:#fff; font-size:13px; outline:none; }
+    input:focus, select:focus, textarea:focus { border-color:var(--cyan); }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:10px 14px; border-radius:10px; border:none; font-weight:700; font-size:12px; cursor:pointer; color:#fff; background:#2563eb; }
+    .btn-cyan { background:linear-gradient(135deg,#06b6d4,#2563eb); }
+    .btn-green { background:#059669; }
+    .btn-amber { background:#d97706; }
+    .btn-slate { background:#334155; }
+    .lo-box { background:rgba(6,182,212,0.1); border:1px solid rgba(56,189,248,0.3); border-radius:12px; padding:12px; margin-top:12px; font-size:13px; }
+    .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:700; background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.35); }
+    .sec-card { background:rgba(2,6,23,0.65); border:1px solid #1e293b; border-radius:12px; padding:14px; margin-bottom:12px; }
+    .sec-card h4 { margin:0 0 6px; font-size:14px; color:#38bdf8; }
+    .sec-card ul { margin:0; padding-left:18px; font-size:13px; color:#e2e8f0; }
+    table.tt { width:100%; border-collapse:collapse; font-size:12px; margin-top:10px; }
+    table.tt th, table.tt td { border:1px solid #334155; padding:8px; text-align:center; }
+    table.tt th { background:#0f172a; color:#38bdf8; }
+    .proxy-cell { background:rgba(245,158,11,0.18); color:#fcd34d; font-weight:700; }
+    /* Student Projector Fullscreen */
+    body.projector-mode .topbar, body.projector-mode .teacher-sidebar { display:none !important; }
+    body.projector-mode .grid-2 { grid-template-columns:1fr; }
+    body.projector-mode .projector-bar { display:flex !important; }
+    .projector-bar { display:none; justify-content:space-between; align-items:center; background:#0f172a; padding:12px 18px; border-radius:12px; margin-bottom:14px; border:1px solid #38bdf8; }
+    @media (max-width:860px) { .grid-2 { grid-template-columns:1fr; } }
+    @media print {
+      .topbar, .teacher-sidebar, .no-print { display:none !important; }
+      body { background:#fff; color:#000; }
+      .panel, .sec-card { background:#fff; color:#000; border:1px solid #cbd5e1; }
+      table.tt th, table.tt td { border:1px solid #475569; color:#000; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">👩‍🏫 Teacher Studio <span class="badge">GCERT + AI + Timetable</span></div>
+    <div class="tabs">
+      <button id="tBtnLesson" class="tab-btn active" onclick="switchStudioTab('lesson')">📚 GCERT AI Lesson Planner</button>
+      <button id="tBtnTT" class="tab-btn" onclick="switchStudioTab('timetable')">📅 Smart Timetable &amp; Proxy</button>
+      <button id="langBtn" class="tab-btn" onclick="toggleLang()">🌐 English</button>
+      <a class="tab-btn" href="../school_hub/index.html" style="text-decoration:none;">🏠 Hub</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- TAB 1: GCERT AI LESSON PLANNER + SHARED CONTENT BANK -->
+    <div id="pane-lesson" class="grid-2">
+      <div class="panel teacher-sidebar">
+        <h3>⚙️ GCERT + Content Bank</h3>
+        <label>School Name / Teacher Name</label>
+        <input id="inpSchoolTeacher" placeholder="દા.ત. પ્રા. શાળા • રમેશભાઈ" />
+
+        <label>Standard (ધોરણ)</label>
+        <select id="selStd" onchange="onStdChange()"></select>
+
+        <label>Subject (વિષય)</label>
+        <select id="selSub" onchange="onSubChange()"></select>
+
+        <label>Chapter (પ્રકરણ)</label>
+        <select id="selCh" onchange="onChChange()"></select>
+
+        <div id="loPreview" class="lo-box">Loading GCERT LO...</div>
+
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <button class="btn btn-green" style="flex:1;" onclick="openChapterBook()">📖 Open Chapter Book</button>
+          <button class="btn btn-amber" style="flex:1;" onclick="toggleProjector(true)">📺 Projector Mode</button>
+        </div>
+
+        <hr style="border:none;border-top:1px solid #1e293b;margin:14px 0;" />
+        <label>Free Gemini API Key (Saved Locally Only)</label>
+        <input id="inpGeminiKey" type="password" placeholder="AIzaSy..." oninput="localStorage.setItem('ssu_gemini_key', this.value.trim())" />
+        <label>Master Content Bank API URL (Optional)</label>
+        <input id="inpBankUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" oninput="localStorage.setItem('ssu_bank_url', this.value.trim())" />
+
+        <button class="btn btn-cyan" style="width:100%;margin-top:12px;" onclick="generateOrLoadLesson()">⚡ Smart Load / Generate Plan</button>
+      </div>
+
+      <div class="panel">
+        <div class="projector-bar">
+          <strong style="font-size:18px;color:#38bdf8;">📺 Smart Classroom — Student View</strong>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-green" onclick="openChapterBook()">📖 Open Chapter Book</button>
+            <button class="btn btn-slate" onclick="toggleProjector(false)">✕ Exit Projector</button>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+          <div>
+            <h3 id="planHeading" style="margin:0;">Select a GCERT Chapter</h3>
+            <span id="bankStatusBadge" class="badge" style="margin-top:4px;">Ready</span>
+          </div>
+          <div class="no-print" style="display:flex;gap:8px;">
+            <button class="btn btn-slate" onclick="window.print()">🖨️ Print / PDF</button>
+          </div>
+        </div>
+
+        <div id="lessonOutput">
+          <div class="sec-card">
+            <h4>👋 કેવી રીતે કામ કરે છે? (Cache-First AI Content Bank)</h4>
+            <p style="font-size:13px;color:#94a3b8;margin:0;">
+              1) ડાબી બાજુથી ધોરણ, વિષય અને પ્રકરણ પસંદ કરો — GCERT LO Code અને પાઠ્યપુસ્તક તરત લોડ થશે.<br/>
+              2) <b>Smart Load</b> પર ક્લિક કરતાં પહેલાં <b>Master Content Bank</b> ચેક થશે (0 API Call!). જો નવું પ્રકરણ હશે તો જ તમારી Free Gemini API Key થી બનીને Bank માં સેવ થશે.<br/>
+              3) વર્ગખંડમાં વિદ્યાર્થીઓને બતાવવા માટે <b>📺 Projector Mode</b> અથવા <b>📖 Open Chapter Book</b> વાપરો.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: SMART ZERO-CLASH TIMETABLE & PROXY GENERATOR -->
+    <div id="pane-timetable" style="display:none;">
+      <div class="grid-2">
+        <div class="panel teacher-sidebar">
+          <h3>📅 Timetable Setup</h3>
+          <label>Classes (Comma separated)</label>
+          <input id="ttClasses" value="Std 5, Std 6, Std 7, Std 8" />
+
+          <label>Periods Per Day</label>
+          <input id="ttPeriods" type="number" min="4" max="9" value="6" />
+
+          <label>Teachers &amp; Subjects (One per line)</label>
+          <textarea id="ttTeachers" rows="5">રમેશભાઈ: Maths, Science
+મીનાબેન: Gujarati, Sanskrit
+કિરણભાઈ: English, Hindi
+પરેશભાઈ: Social Science, PT</textarea>
+
+          <button class="btn btn-cyan" style="width:100%;margin-top:12px;" onclick="generateTimetable()">⚡ Generate Zero-Clash Timetable</button>
+
+          <hr style="border:none;border-top:1px solid #1e293b;margin:14px 0;" />
+          <label>🤒 Absent Teachers Today (Proxy Mode)</label>
+          <div id="absentCheckboxes" style="font-size:13px;"></div>
+          <button class="btn btn-amber" style="width:100%;margin-top:10px;" onclick="applyProxyTeachers()">🔄 Auto-Assign Proxy Teachers</button>
+        </div>
+
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <h3 style="margin:0;">🏫 School Master Timetable (0% Clash)</h3>
+            <div class="no-print" style="display:flex;gap:8px;">
+              <button class="btn btn-slate" onclick="toggleTTView()">🔁 Class / Teacher View</button>
+              <button class="btn btn-green" onclick="window.print()">🖨️ Print Timetable</button>
+            </div>
+          </div>
+          <div id="ttOutput" style="overflow-x:auto;margin-top:10px;">
+            <p style="color:#94a3b8;font-size:13px;">ડાબી બાજુથી "Generate Zero-Clash Timetable" પર ક્લિક કરો.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let gcertData = null;
+    let studioLang = localStorage.getItem('ssu_lang') || 'gu';
+    let ttGrid = null; // { classes, periods, grid[cls][p] = { subject, teacher, proxy } }
+    let ttTeacherView = false;
+
+    function toggleLang() {
+      studioLang = studioLang === 'gu' ? 'en' : 'gu';
+      localStorage.setItem('ssu_lang', studioLang);
+      document.getElementById('langBtn').textContent = studioLang === 'gu' ? '🌐 English' : '🌐 ગુજરાતી';
+      onChChange();
+    }
+
+    function switchStudioTab(tab) {
+      document.getElementById('pane-lesson').style.display = tab === 'lesson' ? 'grid' : 'none';
+      document.getElementById('pane-timetable').style.display = tab === 'timetable' ? 'block' : 'none';
+      document.getElementById('tBtnLesson').classList.toggle('active', tab === 'lesson');
+      document.getElementById('tBtnTT').classList.toggle('active', tab === 'timetable');
+    }
+
+    function toggleProjector(on) {
+      document.body.classList.toggle('projector-mode', on);
+    }
+
+    async function loadGcertCatalog() {
+      const urls = [
+        '../config/gcert_lo.json',
+        'https://raw.githubusercontent.com/smartschoolbotin/smart-school-unified/main/config/gcert_lo.json'
+      ];
+      for (const u of urls) {
+        try {
+          const r = await fetch(u, { cache: 'no-store' });
+          if (r.ok) { gcertData = await r.json(); break; }
+        } catch {}
+      }
+      if (!gcertData) return;
+      const selStd = document.getElementById('selStd');
+      selStd.innerHTML = Object.keys(gcertData.classes).map((k) => {
+        const c = gcertData.classes[k];
+        return `<option value="${k}">${studioLang === 'gu' ? c.labelGu : c.labelEn}</option>`;
+      }).join('');
+      onStdChange();
+    }
+
+    function onStdChange() {
+      if (!gcertData) return;
+      const std = document.getElementById('selStd').value;
+      const subs = gcertData.classes[std]?.subjects || {};
+      const selSub = document.getElementById('selSub');
+      selSub.innerHTML = Object.keys(subs).map((s) => `<option value="${s}">${s} (${subs[s].bookTitle})</option>`).join('');
+      onSubChange();
+    }
+
+    function onSubChange() {
+      if (!gcertData) return;
+      const std = document.getElementById('selStd').value;
+      const sub = document.getElementById('selSub').value;
+      const chs = gcertData.classes[std]?.subjects?.[sub]?.chapters || [];
+      const selCh = document.getElementById('selCh');
+      selCh.innerHTML = chs.map((c) => `<option value="${c.ch}">Ch ${c.ch}: ${c.title}</option>`).join('');
+      onChChange();
+    }
+
+    function getSelectedChapter() {
+      if (!gcertData) return null;
+      const std = document.getElementById('selStd').value;
+      const sub = document.getElementById('selSub').value;
+      const chNum = Number(document.getElementById('selCh').value);
+      const subObj = gcertData.classes[std]?.subjects?.[sub];
+      const chObj = subObj?.chapters?.find((c) => c.ch === chNum);
+      return chObj ? { std, sub, subObj, chObj } : null;
+    }
+
+    function onChChange() {
+      const sel = getSelectedChapter();
+      if (!sel) return;
+      const { chObj, subObj } = sel;
+      document.getElementById('loPreview').innerHTML = `
+        <b>Book:</b> ${subObj.bookTitle}<br/>
+        <b>LO Code:</b> <span style="color:#38bdf8">${chObj.loCode}</span> (Pg ${chObj.pdfPage || 1})<br/>
+        <b>અધ્યયન નિષ્પત્તિ:</b> ${studioLang === 'gu' ? chObj.loGu : chObj.loEn}`;
+    }
+
+    function openChapterBook() {
+      const sel = getSelectedChapter();
+      if (!sel) return;
+      const base = sel.subObj.bookUrl || gcertData.textbookPortalUrl || 'https://gsbstb.online/';
+      const pageHash = sel.chObj.pdfPage ? `#page=${sel.chObj.pdfPage}` : '';
+      window.open(base + pageHash, '_blank', 'noopener');
+    }
+
+    async function generateOrLoadLesson() {
+      const sel = getSelectedChapter();
+      if (!sel) return;
+      const { std, sub, subObj, chObj } = sel;
+      const topicKey = `GCERT_${std}_${sub.toUpperCase()}_CH${chObj.ch}`;
+      const statusEl = document.getElementById('bankStatusBadge');
+      document.getElementById('planHeading').textContent = `Std ${std} • ${sub} — Ch ${chObj.ch}: ${chObj.title}`;
+
+      // 1. Check Local + Remote Master Content Bank (0 API Calls!)
+      const localBank = JSON.parse(localStorage.getItem('ssu_content_bank') || '{}');
+      if (localBank[topicKey]) {
+        statusEl.textContent = '⚡ Loaded from Master Content Bank (0 API Calls)';
+        renderLessonPlan(localBank[topicKey], chObj);
+        return;
+      }
+
+      const bankUrl = document.getElementById('inpBankUrl').value.trim();
+      if (bankUrl) {
+        try {
+          statusEl.textContent = 'Checking Shared Master Bank...';
+          const r = await fetch(`${bankUrl}?action=get_content&topicKey=${encodeURIComponent(topicKey)}`);
+          const j = await r.json();
+          if (j?.found && j.content) {
+            localBank[topicKey] = j.content;
+            localStorage.setItem('ssu_content_bank', JSON.stringify(localBank));
+            statusEl.textContent = '🌐 Loaded from Shared School Bank (0 API Calls)';
+            renderLessonPlan(j.content, chObj);
+            return;
+          }
+        } catch {}
+      }
+
+      // 2. Cache MISS -> Call Free Gemini API Key (if provided) & Save to Bank
+      const apiKey = document.getElementById('inpGeminiKey').value.trim();
+      let plan = null;
+      if (apiKey) {
+        statusEl.textContent = '🤖 Generating once via Gemini AI...';
+        try {
+          const prompt = `Create a structured Gujarati primary/upper-primary school lesson plan for GCERT Std ${std} ${sub}, Chapter ${chObj.ch} "${chObj.title}", LO Code ${chObj.loCode}: "${chObj.loGu}". Return pure JSON with keys: objectives (array of 3 strings), tlm (array of 3 strings), warmUp (string), mainActivity (string), homework (string), quizMcq (array of 3 objects with q, options array of 4, ansIndex 0-3).`;
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          });
+          const data = await resp.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          plan = JSON.parse(txt);
+          statusEl.textContent = '✅ Generated via Gemini & Saved to Master Bank!';
+        } catch (err) {
+          statusEl.textContent = '⚠️ Gemini error — using structured offline template';
+        }
+      } else {
+        statusEl.textContent = '📋 Offline Structured GCERT Template (Add Free Gemini Key for AI)';
+      }
+
+      if (!plan) {
+        plan = {
+          objectives: [chObj.loGu, `પ્રકરણ "${chObj.title}" ના મુખ્ય મુદ્દાઓ સમજાવવા.`, 'વ્યવહારુ ઉદાહરણો દ્વારા મહાવરો કરાવવો.'],
+          tlm: [subObj.bookTitle, 'ચાર્ટ / ફ્લેશકાર્ડ', 'બ્લેકબોર્ડ અને સ્માર્ટબોર્ડ'],
+          warmUp: 'પૂર્વજ્ઞાન આધારિત ૨–૩ સરળ પ્રશ્નો પૂછીને વિદ્યાર્થીઓને પ્રકરણ તરફ વાળવા.',
+          mainActivity: `પાઠ્યપુસ્તક (Pg ${chObj.pdfPage || 1}) ના ઉદાહરણો બોર્ડ પર સમજાવી જૂથ પ્રવૃત્તિ કરાવવી.`,
+          homework: 'સ્વાધ્યાયના મુખ્ય ૫ પ્રશ્નો નોટબુકમાં લખી લાવવા.',
+          quizMcq: [
+            { q: `${chObj.title} નો મુખ્ય હેતુ (${chObj.loCode}) શું છે?`, options: [chObj.loGu, 'ફક્ત વાંચન', 'કંઈ નહીં', 'તમામ'], ansIndex: 0 }
+          ]
+        };
+      }
+
+      localBank[topicKey] = plan;
+      localStorage.setItem('ssu_content_bank', JSON.stringify(localBank));
+      if (bankUrl) {
+        fetch(bankUrl, { method: 'POST', body: JSON.stringify({ action: 'save_content', topicKey, content: plan }) }).catch(() => {});
+      }
+      renderLessonPlan(plan, chObj);
+    }
+
+    function renderLessonPlan(plan, chObj) {
+      const headerStamp = document.getElementById('inpSchoolTeacher').value.trim() || 'Smart School';
+      const mcqHtml = (plan.quizMcq || []).map((m, i) => `
+        <div style="margin-bottom:10px;padding:8px;border:1px solid #1e293b;border-radius:8px;">
+          <b>Q${i + 1}. ${m.q}</b>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+            ${(m.options || []).map((opt, oi) => `<button class="btn btn-slate" onclick="this.style.background='${oi === m.ansIndex ? '#059669' : '#dc2626'}'">${opt}</button>`).join('')}
+          </div>
+        </div>`).join('');
+
+      document.getElementById('lessonOutput').innerHTML = `
+        <div style="font-size:12px;color:#94a3b8;margin-bottom:10px;">🏫 ${headerStamp} • 📅 ${new Date().toLocaleDateString('gu-IN')} • <b>LO: ${chObj.loCode}</b></div>
+        <div class="sec-card"><h4>🎯 અધ્યયન હેતુઓ (Objectives)</h4><ul>${(plan.objectives || []).map((o) => `<li>${o}</li>`).join('')}</ul></div>
+        <div class="sec-card"><h4>🧰 શૈક્ષણિક સાધનો (TLM)</h4><ul>${(plan.tlm || []).map((t) => `<li>${t}</li>`).join('')}</ul></div>
+        <div class="sec-card"><h4>🔥 પ્રસ્તાવના (Warm-Up)</h4><p style="margin:0;font-size:13px;">${plan.warmUp || ''}</p></div>
+        <div class="sec-card"><h4>📘 મુખ્ય વર્ગખંડ પ્રવૃત્તિ</h4><p style="margin:0;font-size:13px;">${plan.mainActivity || ''}</p></div>
+        <div class="sec-card"><h4>🏠 ગૃહકાર્ય (Homework)</h4><p style="margin:0;font-size:13px;">${plan.homework || ''}</p></div>
+        <div class="sec-card"><h4>🧠 વિદ્યાર્થી Quiz (Interactive Classroom Check)</h4>${mcqHtml || 'No quiz items'}</div>`;
+    }
+
+    // ============ ZERO-CLASH TIMETABLE & PROXY MAKER ============
+    function parseTeachers() {
+      return document.getElementById('ttTeachers').value.split('\n').map((l) => l.trim()).filter(Boolean).map((line) => {
+        const [name, subs] = line.split(':');
+        return { name: (name || '').trim(), subjects: (subs || 'General').split(',').map((s) => s.trim()).filter(Boolean) };
+      });
+    }
+
+    function generateTimetable() {
+      const classes = document.getElementById('ttClasses').value.split(',').map((s) => s.trim()).filter(Boolean);
+      const periods = Math.max(4, Math.min(9, Number(document.getElementById('ttPeriods').value) || 6));
+      const teachers = parseTeachers();
+      if (!classes.length || !teachers.length) return;
+
+      const grid = {};
+      classes.forEach((c) => { grid[c] = Array(periods).fill(null); });
+
+      for (let p = 0; p < periods; p++) {
+        const busyTeachers = new Set();
+        classes.forEach((cls, cIdx) => {
+          // Rotate candidate teachers cleanly to avoid clashes in period p
+          let assigned = null;
+          for (let attempt = 0; attempt < teachers.length; attempt++) {
+            const t = teachers[(cIdx + p + attempt) % teachers.length];
+            if (!busyTeachers.has(t.name)) {
+              busyTeachers.add(t.name);
+              const subj = t.subjects[(p + cIdx) % t.subjects.length];
+              assigned = { teacher: t.name, subject: subj, proxy: '' };
+              break;
+            }
+          }
+          grid[cls][p] = assigned || { teacher: 'Self Study', subject: 'Library/Activity', proxy: '' };
+        });
+      }
+      ttGrid = { classes, periods, teachers, grid };
+      document.getElementById('absentCheckboxes').innerHTML = teachers.map((t) =>
+        `<label style="display:flex;align-items:center;gap:6px;text-transform:none;color:#e2e8f0;margin:4px 0;">
+          <input type="checkbox" class="abs-chk" value="${t.name}" style="width:auto;" /> ${t.name}
+        </label>`).join('');
+      renderTimetable();
+    }
+
+    function applyProxyTeachers() {
+      if (!ttGrid) return;
+      const absent = new Set(Array.from(document.querySelectorAll('.abs-chk:checked')).map((el) => el.value));
+      for (let p = 0; p < ttGrid.periods; p++) {
+        const busy = new Set();
+        ttGrid.classes.forEach((c) => {
+          const cell = ttGrid.grid[c][p];
+          cell.proxy = '';
+          if (!absent.has(cell.teacher)) busy.add(cell.teacher);
+        });
+        ttGrid.classes.forEach((c) => {
+          const cell = ttGrid.grid[c][p];
+          if (absent.has(cell.teacher)) {
+            const freeTeacher = ttGrid.teachers.find((t) => !absent.has(t.name) && !busy.has(t.name));
+            if (freeTeacher) {
+              busy.add(freeTeacher.name);
+              cell.proxy = freeTeacher.name;
+            } else {
+              cell.proxy = 'Combined Class';
+            }
+          }
+        });
+      }
+      renderTimetable();
+    }
+
+    function toggleTTView() {
+      ttTeacherView = !ttTeacherView;
+      renderTimetable();
+    }
+
+    function renderTimetable() {
+      if (!ttGrid) return;
+      let html = '<table class="tt"><thead><tr><th>' + (ttTeacherView ? 'Teacher' : 'Class') + '</th>';
+      for (let p = 1; p <= ttGrid.periods; p++) html += `<th>Period ${p}</th>`;
+      html += '</tr></thead><tbody>';
+
+      if (!ttTeacherView) {
+        ttGrid.classes.forEach((cls) => {
+          html += `<tr><th>${cls}</th>`;
+          ttGrid.grid[cls].forEach((cell) => {
+            if (cell.proxy) {
+              html += `<td class="proxy-cell"><div>${cell.subject}</div><small>🔄 Proxy: ${cell.proxy}</small><br/><small style="opacity:0.7">(Absent: ${cell.teacher})</small></td>`;
+            } else {
+              html += `<td><div><b>${cell.subject}</b></div><small style="color:#94a3b8">${cell.teacher}</small></td>`;
+            }
+          });
+          html += '</tr>';
+        });
+      } else {
+        ttGrid.teachers.forEach((t) => {
+          html += `<tr><th>${t.name}</th>`;
+          for (let p = 0; p < ttGrid.periods; p++) {
+            let slotText = '<span style="color:#10b981">Free Period</span>';
+            ttGrid.classes.forEach((cls) => {
+              const cell = ttGrid.grid[cls][p];
+              if (cell.proxy === t.name) slotText = `<b style="color:#fcd34d">🔄 Proxy: ${cls}</b>`;
+              else if (cell.teacher === t.name && !cell.proxy) slotText = `<b>${cls}</b><br/><small>${cell.subject}</small>`;
+            });
+            html += `<td>${slotText}</td>`;
+          }
+          html += '</tr>';
+        });
+      }
+      html += '</tbody></table>';
+      document.getElementById('ttOutput').innerHTML = html;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('inpGeminiKey').value = localStorage.getItem('ssu_gemini_key') || '';
+      document.getElementById('inpBankUrl').value = localStorage.getItem('ssu_bank_url') || '';
+      document.getElementById('langBtn').textContent = studioLang === 'gu' ? '🌐 English' : '🌐 ગુજરાતી';
+      loadGcertCatalog();
+    });
+  </script>
+</body>
+</html>
