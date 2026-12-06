@@ -67,14 +67,22 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
       return { ok: false, portalId, error: 'Portal tab was closed before completion.' };
     }
 
-    const actionPayload = mode === 'push'
-      ? { action: 'SSU_AUTOFILL', studentIdx }
-      : { action: 'SSU_SCRAPE' };
+    if (mode === 'sync') {
+      // 1. On first live sync for this portal, fetch ALL dropdowns FIRST before student data
+      const ddStore = (await chrome.storage.local.get([PORTAL_DROPDOWNS_KEY]))[PORTAL_DROPDOWNS_KEY] || {};
+      let dropdownsUpdated = false;
+      if (!ddStore[portalId]?.liveCapturedAt) {
+        const ddResp = await sendMessageToTab(tabId, { action: 'SSU_SCRAPE_DROPDOWNS' });
+        if (ddResp && ddResp.ok && ddResp.schema) {
+          ddStore[portalId] = { ...ddResp.schema, liveCapturedAt: new Date().toISOString() };
+          await chrome.storage.local.set({ [PORTAL_DROPDOWNS_KEY]: ddStore });
+          dropdownsUpdated = true;
+        }
+      }
 
-    const resp = await sendMessageToTab(tabId, actionPayload);
-    if (resp && resp.ok) {
-      if (mode === 'sync') {
-        await sendMessageToTab(tabId, { action: 'SSU_SCRAPE_DROPDOWNS' }).catch(() => {});
+      // 2. Then fetch all live student data
+      const resp = await sendMessageToTab(tabId, { action: 'SSU_SCRAPE' });
+      if (resp && resp.ok) {
         const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY]);
         if (closeAfterSync) {
           await chrome.tabs.remove(tabId).catch(() => {});
@@ -83,11 +91,17 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
         return {
           ...resp,
           portalId,
+          dropdownsUpdated,
+          dropdowns: dropdownsUpdated ? ddStore : null,
           closedTab: Boolean(closeAfterSync),
           students: stored[MASTER_STUDENTS_KEY] || []
         };
       }
-      return { ...resp, portalId };
+    } else {
+      const resp = await sendMessageToTab(tabId, { action: 'SSU_AUTOFILL', studentIdx });
+      if (resp && resp.ok) {
+        return { ...resp, portalId };
+      }
     }
 
     await new Promise((r) => setTimeout(r, 3000));

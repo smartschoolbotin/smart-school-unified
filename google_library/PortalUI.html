@@ -284,14 +284,19 @@
     }
 
     async function smartSyncPortal(portalId) {
-      toast(`Opening ${portalId}... Login & OTP પૂર્ણ કરો, ડેટા ઓટોમેટિક Sync થઈને Tab બંધ થશે!`);
+      toast(`Opening ${portalId}... Login & OTP પૂર્ણ કરો, પહેલા Dropdowns અને પછી Live Data Sync થશે!`);
       const resp = await callExt('SMART_SYNC_PORTAL', { portalId, closeAfterSync: true }, 160000);
       if (resp.ok && resp.data?.students) {
+        if (resp.data?.dropdownsUpdated && resp.data?.dropdowns) {
+          portalDropdowns = Object.assign(portalDropdowns, resp.data.dropdowns);
+          populateAlignedSelects();
+          callServer('syncPortalDropdowns', portalDropdowns, portalId).catch(() => {});
+        }
         if (typeof google !== 'undefined' && google.script) {
-          google.script.run.withSuccessHandler(() => { toast(`✅ ${portalId} Synced (${resp.data.count || 0}) & Tab Closed!`); loadData(); })
+          google.script.run.withSuccessHandler(() => { toast(`✅ ${portalId} Live Data Synced (${resp.data.count || 0}) & Tab Closed!`); loadData(); })
             .saveFromPortal(resp.data.students, portalId);
         } else {
-          masterData = resp.data.students; applyFilters(); toast(`✅ Captured ${resp.data.count || 0} records!`);
+          masterData = resp.data.students; applyFilters(); toast(`✅ Captured ${resp.data.count || 0} live records!`);
         }
       } else {
         toast(resp.error || resp.data?.error || 'Sync cancelled or timed out.');
