@@ -21,7 +21,7 @@ const FULL_HEADERS = [
   "WORKING DAYS", "PRESENT DAYS", "ATTENDANCE PERC", "PREV PERC", "NEW AADHAAR NO",
   "NEW AADHAAR NAME", "NEW RATION MEMBER NO", "NEW IFSC CODE", "NEW BANK ACC",
   "NEW BANK NAME", "NEW BRANCH NAME", "NEW HOLDER NAME",
-  "PEN (UDISE+)", "APAAR STATUS"
+  "PEN (UDISE+)", "APAAR STATUS", "STUDENT NAME (GU)"
 ];
 
 function verifyLicense(key, customApiUrl) {
@@ -211,7 +211,9 @@ function dispatch(fnName, args) {
     upsertStudentsByClass: upsertStudentsByClass,
     initTabs: initTabs,
     rolloverAcademicYear: rolloverAcademicYear,
-    getArchiveHistory: getArchiveHistory
+    getArchiveHistory: getArchiveHistory,
+    autoFillGujaratiNames: autoFillGujaratiNames,
+    createCustomPatrakSheet: createCustomPatrakSheet
   };
   var fn = allowed[String(fnName || "").trim()];
   if (typeof fn !== "function") {
@@ -553,6 +555,7 @@ function getLiveDashboardData() {
       var syncIdx = getIdx(["SYNC FLAG"]);
       var penIdx = getIdx(["PEN (UDISE+)"]);
       var apaarIdx = getIdx(["APAAR STATUS"]);
+      var nameGuIdx = getIdx(["STUDENT NAME (GU)"]);
 
       for (var j = 1; j < data.length; j++) {
         var row = data[j];
@@ -572,6 +575,7 @@ function getLiveDashboardData() {
           recentData.push({
             srNo: row[0],
             name: row[1],
+            nameGu: nameGuIdx !== -1 ? String(row[nameGuIdx] || "") : "",
             ssa: String(row[2] || "").replace(/^'/, ''),
             pen: penClean,
             apaarStatus: apaarIdx !== -1 ? String(row[apaarIdx] || "") : "",
@@ -673,7 +677,8 @@ function updateSingleStudentData(data) {
       "NEW BANK ACC": data.bankAcc,
       "NEW BANK NAME": data.bankName,
       "NEW BRANCH NAME": data.branchName,
-      "NEW HOLDER NAME": data.bankHolder
+      "NEW HOLDER NAME": data.bankHolder,
+      "STUDENT NAME (GU)": data.nameGu
     };
 
     if (data.pushToBot === true || data.pushToBot === "true") updates["SYNC FLAG"] = "PENDING_FOR_PORTAL";
@@ -693,5 +698,77 @@ function updateSingleStudentData(data) {
     return JSON.stringify({ success: true, msg: "Data Synced to Google Sheet Successfully!" });
   } catch (e) {
     return JSON.stringify({ success: false, msg: "Backend Error: " + e.toString() });
+  }
+}
+
+/**
+ * Auto-translate missing STUDENT NAME (GU) cells using Google LanguageApp
+ */
+function autoFillGujaratiNames() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheets = ss.getSheets();
+    var updated = 0;
+    for (var i = 0; i < sheets.length; i++) {
+      var sh = sheets[i];
+      var sName = sh.getName();
+      if (sName.indexOf("Class") === -1 && sName !== "Portal_Data") continue;
+      var data = sh.getDataRange().getValues();
+      if (data.length <= 1) continue;
+      var headers = data[0].map(function(h) { return String(h).toUpperCase().trim(); });
+      var guCol = headers.indexOf("STUDENT NAME (GU)");
+      if (guCol === -1) {
+        guCol = headers.length;
+        sh.getRange(1, guCol + 1).setValue("STUDENT NAME (GU)");
+      }
+      for (var r = 1; r < data.length; r++) {
+        var engName = String(data[r][1] || "").trim();
+        var guName = String(data[r][guCol] || "").trim();
+        if (engName && !guName) {
+          try {
+            var translated = LanguageApp.translate(engName, "en", "gu");
+            sh.getRange(r + 1, guCol + 1).setValue(translated);
+            updated++;
+          } catch (trErr) {}
+        }
+      }
+    }
+    return JSON.stringify({ success: true, updated: updated, msg: updated + " વિદ્યાર્થીઓના નામ ગુજરાતીમાં સેવ થયા!" });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: "Error: " + e.toString() });
+  }
+}
+
+/**
+ * Dynamically creates or updates a Custom Patrak tab inside the school's Google Sheet
+ */
+function createCustomPatrakSheet(patrakConfig) {
+  try {
+    var cfg = typeof patrakConfig === "string" ? JSON.parse(patrakConfig) : (patrakConfig || {});
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var tabName = String(cfg.sheetName || "Custom_Patrak").replace(/[:\\/?*\[\]]/g, "_").substring(0, 40);
+    var sh = ss.getSheetByName(tabName);
+    if (sh) {
+      sh.clear();
+    } else {
+      sh = ss.insertSheet(tabName);
+    }
+    var title = String(cfg.title || "Custom Student Patrak");
+    var headers = Array.isArray(cfg.headers) ? cfg.headers : [];
+    var rows = Array.isArray(cfg.rows) ? cfg.rows : [];
+    if (headers.length === 0) return JSON.stringify({ success: false, msg: "No columns selected." });
+
+    sh.getRange(1, 1, 1, headers.length).merge().setValue(title)
+      .setFontWeight("bold").setFontSize(13).setHorizontalAlignment("center").setBackground("#e0f2fe");
+    sh.getRange(2, 1, 1, headers.length).setValues([headers])
+      .setFontWeight("bold").setBackground("#0f172a").setFontColor("#ffffff").setHorizontalAlignment("center");
+    if (rows.length > 0) {
+      sh.getRange(3, 1, rows.length, headers.length).setValues(rows).setNumberFormat("@");
+      sh.getRange(2, 1, rows.length + 1, headers.length).setBorder(true, true, true, true, true, true);
+    }
+    for (var c = 1; c <= headers.length; c++) sh.autoResizeColumn(c);
+    return JSON.stringify({ success: true, sheetName: tabName, count: rows.length, msg: "પત્રક '" + tabName + "' Google Sheet માં બની ગયું (" + rows.length + " રેકોર્ડ)!" });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: "Patrak Sheet Error: " + e.toString() });
   }
 }

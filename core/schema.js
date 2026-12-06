@@ -21,6 +21,7 @@ export function normalizeStudentRecord(raw = {}, sourcePortal = 'unknown') {
     ssaCode: String(raw.ssaCode || raw.ssa || raw.uniqueCode || '').replace(/^'/, '').trim(),
     grNo: String(raw.grNo || raw.admissionNo || raw.admnNumber || '').trim(),
     name: String(raw.name || raw.studentName || '').trim(),
+    nameGu: String(raw.nameGu || raw.studentNameGu || '').trim(),
     fatherName: String(raw.fatherName || '').trim(),
     motherName: String(raw.motherName || '').trim(),
     dob: String(raw.dob || '').trim(),

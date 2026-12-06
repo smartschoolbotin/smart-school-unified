@@ -92,6 +92,8 @@
         <button data-portal="ss_gujarat" onclick="autoFillStudent('ss_gujarat', 0)" class="ext-portal-btn bg-teal-700 hover:bg-teal-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold">⚡ Fill SSA</button>
         <button data-portal="digital_gujarat" onclick="autoFillStudent('digital_gujarat', 0)" class="ext-portal-btn bg-violet-700 hover:bg-violet-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold">⚡ Fill GSSP</button>
         <button onclick="printClassRegister()" class="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🖨️ Print Register</button>
+        <button onclick="openPatrakBuilder()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📋 Patrak Builder</button>
+        <button onclick="autoFillGujaratiNames()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🔤 Gujarati Names</button>
         <button onclick="runYearlyRollover()" class="bg-rose-700 hover:bg-rose-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📅 New Year Rollover</button>
         <button onclick="loadData()" class="bg-slate-800 border border-slate-700 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🔄 Refresh</button>
       </div>
@@ -539,6 +541,180 @@
           toast(res?.msg || 'Rollover failed');
         }
       }).catch((e) => toast(e.message));
+    }
+
+    function autoFillGujaratiNames() {
+      if (!confirm('જે વિદ્યાર્થીઓના ગુજરાતી નામ ખાલી છે, તે બધા Google Translate વડે ઓટોમેટિક ભરવા છે?')) return;
+      toast('Translating student names to Gujarati...');
+      callServer('autoFillGujaratiNames').then((res) => {
+        const parsed = typeof res === 'string' ? JSON.parse(res) : res;
+        toast(parsed?.msg || 'Done!');
+        loadData();
+      }).catch((e) => toast(e.message));
+    }
+
+    // ============ DYNAMIC CUSTOM PATRAK BUILDER ============
+    const PATRAK_DB_FIELDS = [
+      { key: '_seq', label: 'ક્રમ (Sr No)', defaultOn: true },
+      { key: 'nameGu', label: 'વિદ્યાર્થીનું નામ (ગુજરાતી)', defaultOn: true },
+      { key: 'name', label: 'Student Name (English)', defaultOn: false },
+      { key: 'std', label: 'ધોરણ (Class)', defaultOn: true },
+      { key: 'pen', label: 'PEN (UDISE+)', defaultOn: true },
+      { key: 'ssa', label: 'SSA / Child ID', defaultOn: false },
+      { key: 'aadharNo', label: 'આધાર નંબર (Aadhaar)', defaultOn: true },
+      { key: 'dob', label: 'જન્મ તારીખ (DOB)', defaultOn: false },
+      { key: 'gender', label: 'જાતિ (Gender)', defaultOn: false },
+      { key: 'category', label: 'કેટેગરી (Category)', defaultOn: false },
+      { key: 'caste', label: 'જ્ઞાતિ (Caste)', defaultOn: false },
+      { key: 'ration', label: 'રેશન કાર્ડ નં.', defaultOn: false },
+      { key: 'bankAcc', label: 'બેંક ખાતા નં.', defaultOn: false },
+      { key: 'ifsc', label: 'IFSC Code', defaultOn: false },
+      { key: 'bankName', label: 'બેંકનું નામ', defaultOn: false },
+      { key: 'newMobile', label: 'મોબાઇલ નંબર', defaultOn: true },
+      { key: 'income', label: 'વાર્ષિક આવક', defaultOn: false },
+      { key: 'pfms', label: 'PFMS સ્ટેટસ', defaultOn: false },
+      { key: 'npci', label: 'NPCI સ્ટેટસ', defaultOn: false },
+      { key: 'apaarStatus', label: 'APAAR સ્ટેટસ', defaultOn: false },
+      { key: 'attPerc', label: 'હાજરી %', defaultOn: false },
+      { key: '_blank1', label: 'વાલીની સહી (Blank)', defaultOn: false },
+      { key: '_blank2', label: 'નોંધ / Remarks (Blank)', defaultOn: false }
+    ];
+
+    let patrakCols = PATRAK_DB_FIELDS.map((f) => ({ ...f, enabled: f.defaultOn, customHeader: f.label }));
+
+    function ensurePatrakModal() {
+      if (document.getElementById('patrakModal')) return;
+      const modal = document.createElement('div');
+      modal.id = 'patrakModal';
+      modal.style.cssText = 'display:none;position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,0.82);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;';
+      modal.innerHTML = `
+        <div style="width:100%;max-width:860px;max-height:92vh;overflow:auto;background:#0f172a;border:1px solid #334155;border-radius:16px;padding:20px;color:#f8fafc;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:17px;color:#38bdf8;">📋 Dynamic Custom Patrak Builder (કોઈ પણ પત્રક જાતે બનાવો)</h3>
+            <button onclick="document.getElementById('patrakModal').style.display='none'" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer;">✕</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px;">
+            <div><label style="font-size:11px;color:#94a3b8;">પત્રકનું શીર્ષક (Title)</label><input id="pkTitle" class="form-input" value="વિદ્યાર્થી માહિતી પત્રક" /></div>
+            <div><label style="font-size:11px;color:#94a3b8;">ધોરણ (Class Filter)</label><select id="pkClass" class="form-input"><option value="all">બધા ધોરણ (All)</option></select></div>
+            <div><label style="font-size:11px;color:#94a3b8;">શરત (Condition)</label><select id="pkCond" class="form-input"><option value="all">બધા વિદ્યાર્થી</option><option value="no_aadhar">આધાર બાકી</option><option value="no_bank">બેંક ખાતું બાકી</option></select></div>
+            <div><label style="font-size:11px;color:#94a3b8;">પેજ સાઇઝ (Print)</label><select id="pkOrient" class="form-input"><option value="landscape">Landscape (આડું)</option><option value="portrait">Portrait (ઊભું)</option></select></div>
+          </div>
+          <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">કોલમ પસંદ કરો, ક્રમ બદલો (▲/▼) અને તમારી જરૂરિયાત મુજબ Header નામ બદલો:</div>
+          <div id="pkColList" style="max-height:280px;overflow:auto;border:1px solid #1e293b;border-radius:10px;padding:8px;background:#020617;"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:space-between;align-items:center;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button onclick="savePatrakTemplate()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">💾 Save Format</button>
+              <button onclick="loadPatrakTemplate()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">📂 Load Saved</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button onclick="exportPatrakCsv()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">⬇️ Excel CSV</button>
+              <button onclick="exportPatrakToSheet()" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold">📊 Create Google Sheet Tab</button>
+              <button onclick="printCustomPatrak()" class="bg-amber-600 hover:bg-amber-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold">🖨️ Print / PDF Patrak</button>
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(modal);
+    }
+
+    function openPatrakBuilder() {
+      ensurePatrakModal();
+      const classSel = document.getElementById('pkClass');
+      const classes = Array.from(new Set((window.allStudents || []).map((s) => String(s.std || '').trim()).filter(Boolean))).sort();
+      classSel.innerHTML = '<option value="all">બધા ધોરણ (All)</option>' + classes.map((c) => `<option value="${c}">${c}</option>`).join('');
+      renderPatrakCols();
+      document.getElementById('patrakModal').style.display = 'flex';
+    }
+
+    function renderPatrakCols() {
+      const box = document.getElementById('pkColList');
+      box.innerHTML = patrakCols.map((c, idx) => `
+        <div style="display:flex;align-items:center;gap:8px;padding:4px 6px;border-bottom:1px solid #1e293b;">
+          <input type="checkbox" ${c.enabled ? 'checked' : ''} onchange="patrakCols[${idx}].enabled=this.checked" />
+          <span style="width:180px;font-size:11px;color:#94a3b8;">${c.label}</span>
+          <input type="text" value="${c.customHeader.replace(/"/g, '&quot;')}" oninput="patrakCols[${idx}].customHeader=this.value" class="form-input" style="flex:1;padding:4px 8px;font-size:12px;" />
+          <button onclick="movePatrakCol(${idx},-1)" style="background:#1e293b;color:#fff;border:none;border-radius:4px;padding:2px 6px;cursor:pointer;">▲</button>
+          <button onclick="movePatrakCol(${idx},1)" style="background:#1e293b;color:#fff;border:none;border-radius:4px;padding:2px 6px;cursor:pointer;">▼</button>
+        </div>`).join('');
+    }
+
+    function movePatrakCol(idx, dir) {
+      const ni = idx + dir;
+      if (ni < 0 || ni >= patrakCols.length) return;
+      const tmp = patrakCols[idx];
+      patrakCols[idx] = patrakCols[ni];
+      patrakCols[ni] = tmp;
+      renderPatrakCols();
+    }
+
+    function buildPatrakDataset() {
+      const cls = document.getElementById('pkClass').value;
+      const cond = document.getElementById('pkCond').value;
+      const title = document.getElementById('pkTitle').value.trim() || 'Student Patrak';
+      const activeCols = patrakCols.filter((c) => c.enabled);
+      let list = (window.allStudents || []).slice();
+      if (cls !== 'all') list = list.filter((s) => String(s.std || '').trim() === cls);
+      if (cond === 'no_aadhar') list = list.filter((s) => !String(s.aadharNo || '').trim());
+      if (cond === 'no_bank') list = list.filter((s) => !String(s.bankAcc || '').trim());
+      const headers = activeCols.map((c) => c.customHeader || c.label);
+      const rows = list.map((s, i) => activeCols.map((c) => {
+        if (c.key === '_seq') return String(i + 1);
+        if (c.key === '_blank1' || c.key === '_blank2') return '';
+        if (c.key === 'nameGu') return String(s.nameGu || s.name || '');
+        return String(s[c.key] || '');
+      }));
+      return { title, headers, rows, landscape: document.getElementById('pkOrient').value === 'landscape' };
+    }
+
+    function printCustomPatrak() {
+      const ds = buildPatrakDataset();
+      if (!ds.headers.length) return toast('ઓછામાં ઓછી ૧ કોલમ પસંદ કરો.');
+      const ths = ds.headers.map((h) => `<th>${h}</th>`).join('');
+      const trs = ds.rows.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('');
+      const html = `<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>
+        <div style="margin-top:24px;display:flex;justify-content:space-between;font-size:12px;">
+          <span>તારીખ: ${new Date().toLocaleDateString('gu-IN')} • કુલ વિદ્યાર્થી: ${ds.rows.length}</span>
+          <span>આચાર્યશ્રીની સહી / સિક્કો</span>
+        </div>`;
+      openSmartPrintWindow(ds.title, html, ds.landscape);
+    }
+
+    function exportPatrakToSheet() {
+      const ds = buildPatrakDataset();
+      if (!ds.headers.length) return toast('ઓછામાં ઓછી ૧ કોલમ પસંદ કરો.');
+      const tab = prompt('Google Sheet માં નવી Tab નું નામ નાખો:', ds.title.substring(0, 25));
+      if (!tab) return;
+      toast('Creating Patrak tab in Google Sheet...');
+      callServer('createCustomPatrakSheet', { sheetName: tab, title: ds.title, headers: ds.headers, rows: ds.rows }).then((res) => {
+        const parsed = typeof res === 'string' ? JSON.parse(res) : res;
+        toast(parsed?.msg || 'Patrak created!');
+      }).catch((e) => toast(e.message));
+    }
+
+    function exportPatrakCsv() {
+      const ds = buildPatrakDataset();
+      if (!ds.headers.length) return toast('ઓછામાં ઓછી ૧ કોલમ પસંદ કરો.');
+      const esc = (v) => '"' + String(v || '').replace(/"/g, '""') + '"';
+      const csv = '\uFEFF' + [ds.headers.map(esc).join(','), ...ds.rows.map((r) => r.map(esc).join(','))].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = (ds.title || 'patrak') + '.csv';
+      a.click();
+    }
+
+    function savePatrakTemplate() {
+      localStorage.setItem('ssu_patrak_tpl', JSON.stringify({ title: document.getElementById('pkTitle').value, cols: patrakCols }));
+      toast('✅ Patrak format saved!');
+    }
+
+    function loadPatrakTemplate() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('ssu_patrak_tpl') || 'null');
+        if (!saved) return toast('No saved template found.');
+        if (saved.title) document.getElementById('pkTitle').value = saved.title;
+        if (Array.isArray(saved.cols)) patrakCols = saved.cols;
+        renderPatrakCols();
+        toast('📂 Saved Patrak format loaded!');
+      } catch {}
     }
   </script>
 </body>
