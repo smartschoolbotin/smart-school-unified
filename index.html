@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="gu">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,34 +7,28 @@
   <meta name="description" content="PAN-India & Gujarat 5-in-1 School Automation Platform: UDISE+, SS Gujarat, Digital Gujarat (GSSP), SwiftChat Attendance/MDM, Xamta Marks & SNA SPARSH PRO — 100% School-Owned Data." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #030712;
       --surface: rgba(15, 23, 42, 0.72);
-      --surface-strong: rgba(17, 24, 39, 0.92);
       --border: rgba(148, 163, 184, 0.16);
       --border-glow: rgba(56, 189, 248, 0.45);
       --text: #f8fafc;
       --muted: #94a3b8;
       --cyan: #38bdf8;
-      --blue: #3b82f6;
-      --emerald: #10b981;
-      --violet: #8b5cf6;
-      --amber: #f59e0b;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     body {
-      font-family: 'Plus Jakarta Sans', 'Noto Sans Gujarati', system-ui, -apple-system, sans-serif;
+      font-family: 'Anek Gujarati', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.6;
       overflow-x: hidden;
     }
 
-    /* Ambient Aurora & Subtle Grid */
     .bg-aurora {
       position: fixed;
       inset: 0;
@@ -58,7 +52,6 @@
 
     .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
 
-    /* Navbar */
     .navbar {
       position: sticky;
       top: 0;
@@ -73,7 +66,7 @@
       align-items: center;
       justify-content: space-between;
       height: 72px;
-      gap: 16px;
+      gap: 14px;
     }
     .brand {
       display: flex;
@@ -106,11 +99,8 @@
       text-transform: uppercase;
       letter-spacing: 0.06em;
     }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 26px;
-    }
+    .nav-right { display: flex; align-items: center; gap: 18px; }
+    .nav-links { display: flex; align-items: center; gap: 22px; }
     .nav-links a {
       color: var(--muted);
       text-decoration: none;
@@ -120,6 +110,23 @@
     }
     .nav-links a:hover { color: var(--text); }
 
+    .lang-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .lang-btn:hover { border-color: var(--border-glow); background: rgba(30, 41, 59, 0.95); }
+
     .btn {
       display: inline-flex;
       align-items: center;
@@ -127,6 +134,7 @@
       gap: 8px;
       padding: 11px 20px;
       border-radius: 12px;
+      font-family: inherit;
       font-size: 14px;
       font-weight: 700;
       text-decoration: none;
@@ -155,11 +163,7 @@
       transform: translateY(-2px);
     }
 
-    /* Hero */
-    .hero {
-      padding: 76px 0 56px;
-      text-align: center;
-    }
+    .hero { padding: 76px 0 56px; text-align: center; }
     .pill {
       display: inline-flex;
       align-items: center;
@@ -183,8 +187,8 @@
     .hero h1 {
       font-size: clamp(34px, 5.2vw, 60px);
       font-weight: 800;
-      line-height: 1.15;
-      letter-spacing: -0.03em;
+      line-height: 1.18;
+      letter-spacing: -0.025em;
       max-width: 920px;
       margin: 0 auto 20px;
     }
@@ -208,7 +212,6 @@
     }
     .hero-actions .btn { padding: 14px 26px; font-size: 15px; }
 
-    /* Live Metrics / Trust Bar */
     .trust-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -231,12 +234,8 @@
       color: var(--cyan);
       margin-bottom: 4px;
     }
-    .trust-card span {
-      font-size: 13px;
-      color: var(--muted);
-    }
+    .trust-card span { font-size: 13px; color: var(--muted); }
 
-    /* Section Headings */
     section { padding: 64px 0; }
     .sec-head { text-align: center; margin-bottom: 42px; }
     .sec-tag {
@@ -255,14 +254,12 @@
     }
     .sec-head p { color: var(--muted); max-width: 640px; margin: 0 auto; font-size: 15px; }
 
-    /* Module Cards */
     .grid-3 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
       gap: 20px;
     }
     .card {
-      position: relative;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 20px;
@@ -299,7 +296,6 @@
       border: 1px solid rgba(148, 163, 184, 0.16);
     }
 
-    /* Architecture Showcase */
     .arch-box {
       background: linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(17, 24, 39, 0.75));
       border: 1px solid var(--border);
@@ -308,7 +304,6 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 22px;
-      align-items: stretch;
     }
     .arch-step {
       background: rgba(2, 6, 23, 0.55);
@@ -329,7 +324,6 @@
     .arch-step h4 { font-size: 17px; margin-bottom: 8px; }
     .arch-step p { font-size: 13px; color: var(--muted); }
 
-    /* CTA Banner */
     .cta-banner {
       background: linear-gradient(135deg, rgba(6, 182, 212, 0.16), rgba(37, 99, 235, 0.18), rgba(139, 92, 246, 0.16));
       border: 1px solid rgba(56, 189, 248, 0.35);
@@ -368,7 +362,6 @@
   <div class="bg-aurora"></div>
   <div class="bg-grid"></div>
 
-  <!-- Sticky Navigation -->
   <nav class="navbar">
     <div class="container nav-inner">
       <a class="brand" href="#">
@@ -376,174 +369,161 @@
         <span>Smart School Unified</span>
         <span class="brand-badge">v2.0 PAN-India</span>
       </a>
-      <div class="nav-links">
-        <a href="#modules">5-in-1 મોડ્યુલ્સ</a>
-        <a href="#architecture">સુરક્ષા &amp; આર્કિટેક્ચર</a>
-        <a href="#setup">શાળા સેટઅપ</a>
-        <a href="./demo_portal/index.html">Demo Portal</a>
+      <div class="nav-right">
+        <div class="nav-links">
+          <a href="#modules" data-i18n="navModules">5-in-1 Modules</a>
+          <a href="#architecture" data-i18n="navArch">Security &amp; Architecture</a>
+          <a href="#setup" data-i18n="navSetup">School Setup</a>
+          <a href="./demo_portal/index.html">Demo Portal</a>
+        </div>
+        <button id="langToggle" class="lang-btn" onclick="toggleLang()" title="Switch Language">🌐 EN / ગુજ</button>
+        <a class="btn btn-primary" href="./school_hub/index.html" data-i18n="navLogin">🚀 School Hub Login</a>
       </div>
-      <a class="btn btn-primary" href="./school_hub/index.html">🚀 School Hub Login</a>
     </div>
   </nav>
 
-  <!-- Hero Section -->
   <header class="hero">
     <div class="container">
       <div class="pill">
         <span class="pill-dot"></span>
-        100% School-Owned Google Sheet &amp; Drive • Zero Server Data Storage
+        <span data-i18n="heroPill">100% School-Owned Google Sheet &amp; Drive • Zero Server Data Storage</span>
       </div>
       <h1>
-        ભારતની શાળાઓ માટે <br />
+        <span data-i18n="heroLine1">For Schools Across India</span><br />
         <span class="gradient-text">Next-Gen 5-in-1 Automation &amp; ERP Hub</span>
       </h1>
-      <p class="lead">
-        UDISE+, SS Gujarat, Digital Gujarat (GSSP), SwiftChat Attendance/MDM, અને Xamta Marks — બધું એક જ સ્માર્ટ પ્લેટફોર્મ પર.
-        દરેક શાળાનો ડેટા તેની પોતાની Google Sheet માં સુરક્ષિત રહે છે, અને અપડેટ્સ GitHub દ્વારા Zero-Touch મળે છે.
+      <p class="lead" data-i18n="heroLead">
+        UDISE+, SS Gujarat, Digital Gujarat (GSSP), SwiftChat Attendance/MDM, and Xamta Marks — unified in one smart platform.
+        Every school's data stays strictly inside its own Google Sheet, with Zero-Touch updates via GitHub.
       </p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="./school_hub/index.html">🎓 Open My School Hub</a>
-        <a class="btn btn-glass" href="./demo_portal/index.html">⚡ Live Demo &amp; Queue Test</a>
+        <a class="btn btn-primary" href="./school_hub/index.html" data-i18n="ctaHub">🎓 Open My School Hub</a>
+        <a class="btn btn-glass" href="./demo_portal/index.html" data-i18n="ctaDemo">⚡ Live Demo &amp; Queue Test</a>
         <a class="btn btn-glass" href="https://github.com/smartschoolbotin/smart-school-unified" target="_blank" rel="noopener">📦 GitHub Repository</a>
       </div>
 
       <div class="trust-grid">
         <div class="trust-card">
           <strong>5+ Portals</strong>
-          <span>UDISE+, CTS, GSSP, SwiftChat, Xamta એક જ Side Panel માં</span>
+          <span data-i18n="trust1">UDISE+, CTS, GSSP, SwiftChat &amp; Xamta in one Side Panel</span>
         </div>
         <div class="trust-card">
           <strong>100% Privacy</strong>
-          <span>બધો ડેટા શાળાની પોતાની Google Sheet &amp; Drive માં જ રહે છે</span>
+          <span data-i18n="trust2">All student data stays in the school's own Google Sheet &amp; Drive</span>
         </div>
         <div class="trust-card">
           <strong>Zero-Touch CDN</strong>
-          <span>10,000+ શાળાઓને GitHub &amp; Apps Script Library થી તરત અપડેટ</span>
+          <span data-i18n="trust3">Instant updates for 10,000+ schools via GitHub &amp; Apps Script</span>
         </div>
         <div class="trust-card">
           <strong>Yearly Rollover</strong>
-          <span>દર વર્ષે Google Drive માં આપમેળે Backup અને નવું સત્ર</span>
+          <span data-i18n="trust4">Automatic Google Drive backup &amp; clean reset every academic year</span>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- 5-in-1 + Add-on Modules -->
   <section id="modules">
     <div class="container">
       <div class="sec-head">
         <div class="sec-tag">Unified Ecosystem</div>
-        <h2>એક જ સ્માર્ટ સિસ્ટમમાં તમામ સરકારી પોર્ટલ્સ</h2>
-        <p>PAN-India અને ગુજરાતની શાળાઓના રોજિંદા ઓનલાઇન કામકાજને 10x ઝડપી અને ભૂલ-રહિત બનાવતા મોડ્યુલ્સ.</p>
+        <h2 data-i18n="modTitle">All Government Portals in One Smart Platform</h2>
+        <p data-i18n="modSub">Make daily school portal workflows 10x faster and error-free across PAN-India and Gujarat.</p>
       </div>
 
       <div class="grid-3">
         <div class="card">
           <div class="card-icon">🏫</div>
           <h3>UDISE+ (PAN-India)</h3>
-          <p>Turbo JSON API Fetch + Smart Auto-Fill વડે PEN, APAAR, Student Profile અને Class-wise ડેટા મિનિટોમાં સિંક કરો.</p>
+          <p data-i18n="m1Desc">Sync PEN, APAAR, Student Profiles, and Class-wise records in minutes with Turbo JSON API Fetch + Smart Auto-Fill.</p>
           <div class="chip-row">
-            <span class="chip">Turbo API</span>
-            <span class="chip">PEN &amp; APAAR</span>
-            <span class="chip">DOM Fallback</span>
+            <span class="chip">Turbo API</span><span class="chip">PEN &amp; APAAR</span><span class="chip">DOM Fallback</span>
           </div>
         </div>
 
         <div class="card">
           <div class="card-icon">📊</div>
           <h3>SS Gujarat / CTS</h3>
-          <p>સમગ્ર શિક્ષા (CTS) પોર્ટલ પરથી વિદ્યાર્થી ડેટાનું ડાયરેક્ટ એક્સટ્રેક્શન અને 46-Column Master Sheet સાથે 2-Way સિંક.</p>
+          <p data-i18n="m2Desc">Direct student extraction from Samagra Shiksha (CTS) with 2-way sync against the 46-column Master Sheet.</p>
           <div class="chip-row">
-            <span class="chip">CTS Sync</span>
-            <span class="chip">Smart Diff</span>
-            <span class="chip">Auto-Healing</span>
+            <span class="chip">CTS Sync</span><span class="chip">Smart Diff</span><span class="chip">Auto-Healing</span>
           </div>
         </div>
 
         <div class="card">
           <div class="card-icon">🎓</div>
           <h3>Digital Gujarat (GSSP)</h3>
-          <p>સ્કોલરશિપ એન્ટ્રી, બેંક IFSC, આધાર, રેશન, NPCI/PFMS સ્ટેટસ અને નવા અપડેટ્સનું સંપૂર્ણ ઓટોમેશન.</p>
+          <p data-i18n="m3Desc">Full scholarship entry automation: Bank IFSC, Aadhaar, Ration, NPCI/PFMS status tracking, and smart updates.</p>
           <div class="chip-row">
-            <span class="chip">46-Col Diff</span>
-            <span class="chip">Full Queue Run</span>
-            <span class="chip">NPCI / PFMS</span>
+            <span class="chip">46-Col Diff</span><span class="chip">Full Queue Run</span><span class="chip">NPCI / PFMS</span>
           </div>
         </div>
 
         <div class="card">
           <div class="card-icon">✅</div>
           <h3>SwiftChat Attendance &amp; MDM</h3>
-          <p>દૈનિક હાજરી અને મધ્યાહન ભોજન (MDM) ની એન્ટ્રી સ્માર્ટ રીતે પૂર્ણ કરો — સમય અને મહેનતની મોટી બચત.</p>
+          <p data-i18n="m4Desc">Complete daily student attendance and Mid-Day Meal (MDM) entries effortlessly — saving hours every week.</p>
           <div class="chip-row">
-            <span class="chip">Daily Attendance</span>
-            <span class="chip">MDM Sync</span>
-            <span class="chip">Fast Mode</span>
+            <span class="chip">Daily Attendance</span><span class="chip">MDM Sync</span><span class="chip">Fast Mode</span>
           </div>
         </div>
 
         <div class="card">
           <div class="card-icon">📝</div>
           <h3>Xamta Marks Portal</h3>
-          <p>Saral / Xamta પોર્ટલ પર વિદ્યાર્થીઓના વિષયવાર ગુણ ઝડપથી ભરો અને તમારી Master Sheet સાથે સરખાવો.</p>
+          <p data-i18n="m5Desc">Fill subject-wise student marks rapidly on Saral / Xamta and reconcile with your Master Sheet.</p>
           <div class="chip-row">
-            <span class="chip">Saral / Xamta</span>
-            <span class="chip">Marks Queue</span>
-            <span class="chip">Error Guard</span>
+            <span class="chip">Saral / Xamta</span><span class="chip">Marks Queue</span><span class="chip">Error Guard</span>
           </div>
         </div>
 
         <div class="card">
           <div class="card-icon">🏛️</div>
           <h3>SNA SPARSH PRO &amp; Result</h3>
-          <p>PFMS/SNA એકાઉન્ટિંગ અને Exam Result Portal ને એક જ Unified School Hub માં અલગથી જોડવાની સુવિધા.</p>
+          <p data-i18n="m6Desc">Connect PFMS/SNA Accounting and Exam Result Portals inside one Unified School Hub without code conflicts.</p>
           <div class="chip-row">
-            <span class="chip">Modular Hub</span>
-            <span class="chip">Own Script ID</span>
-            <span class="chip">Zero Conflict</span>
+            <span class="chip">Modular Hub</span><span class="chip">Own Script ID</span><span class="chip">Zero Conflict</span>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Architecture & Future-Proof Design -->
   <section id="architecture">
     <div class="container">
       <div class="sec-head">
         <div class="sec-tag">Future-Proof Architecture</div>
-        <h2>શાળાની માલિકીનો ડેટા, Central Zero-Touch અપડેટ્સ</h2>
-        <p>10,000+ શાળાઓ સુધી સરળતાથી સ્કેલ થાય તેવું 3-સ્તરીય સુરક્ષિત મોડલ.</p>
+        <h2 data-i18n="archTitle">School-Owned Data, Central Zero-Touch Updates</h2>
+        <p data-i18n="archSub">A secure 3-layer architecture engineered to scale effortlessly to 10,000+ schools.</p>
       </div>
 
       <div class="arch-box">
         <div class="arch-step">
           <span class="arch-num">LAYER 01 • EXTENSION</span>
           <h4>MV3 Unified Chrome Bot</h4>
-          <p>કોઈ `<all_urls>` નહીં — માત્ર અધિકૃત સરકારી પોર્ટલ્સ પર જ ચાલે છે. `portals.json` GitHub પરથી રિમોટ અપડેટ થાય છે.</p>
+          <p data-i18n="a1Desc">Zero &lt;all_urls&gt; permissions — runs strictly on official portals. Remote selector updates arrive automatically via GitHub.</p>
         </div>
         <div class="arch-step">
           <span class="arch-num">LAYER 02 • SCHOOL SHEET</span>
-          <h4>શાળાની પોતાની Google Sheet</h4>
-          <p>દરેક શાળાની Wrapper Sheet નાનું કોડ પેકેટ ધરાવે છે જે Master Library સાથે જોડાય છે. 100% ડેટા શાળાના જ Drive માં રહે છે.</p>
+          <h4 data-i18n="a2Title">School's Own Google Sheet</h4>
+          <p data-i18n="a2Desc">Each school's lightweight wrapper connects to the Master Library while keeping 100% of student data inside its own Drive.</p>
         </div>
         <div class="arch-step">
           <span class="arch-num">LAYER 03 • AUTO-ROLLOVER</span>
-          <h4>દર વર્ષે નવું સત્ર, શૂન્ય ધીમાપણું</h4>
-          <p>New Year Rollover દ્વારા જૂના વર્ષની Sheet આપમેળે `SmartSchool_Archives` Drive ફોલ્ડરમાં સેવ થાય છે અને ધોરણ પ્રમોટ થાય છે.</p>
+          <h4 data-i18n="a3Title">New Academic Year, Zero Slowdown</h4>
+          <p data-i18n="a3Desc">New Year Rollover archives the old year's sheet to SmartSchool_Archives in Drive and promotes classes cleanly.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Setup Steps -->
   <section id="setup">
     <div class="container">
       <div class="cta-banner">
-        <h2>તમારી શાળાનું Command Center હમણાં જ શરૂ કરો</h2>
-        <p>તમારો 11-digit UDISE Code, Secret PIN અને પોતાની Google Sheet Web App URL વડે એક જ જગ્યાએથી બધા પ્રોજેક્ટ્સ ચલાવો.</p>
+        <h2 data-i18n="ctaTitle">Launch Your School Command Center Now</h2>
+        <p data-i18n="ctaSub">Sign in with your 11-digit UDISE Code, Secret PIN, and your Google Sheet Web App URL to access all modules in one place.</p>
         <div class="hero-actions" style="margin-bottom:0;">
-          <a class="btn btn-primary" href="./school_hub/index.html">🚀 Launch School Hub</a>
+          <a class="btn btn-primary" href="./school_hub/index.html" data-i18n="ctaBtn">🚀 Launch School Hub</a>
           <a class="btn btn-glass" href="./config/portals.json" target="_blank" rel="noopener">⚙️ View Remote Config JSON</a>
         </div>
       </div>
@@ -560,5 +540,106 @@
       </div>
     </div>
   </footer>
+
+  <script>
+    const I18N = {
+      en: {
+        navModules: '5-in-1 Modules',
+        navArch: 'Security & Architecture',
+        navSetup: 'School Setup',
+        navLogin: '🚀 School Hub Login',
+        heroPill: '100% School-Owned Google Sheet & Drive • Zero Server Data Storage',
+        heroLine1: 'For Schools Across India',
+        heroLead: "UDISE+, SS Gujarat, Digital Gujarat (GSSP), SwiftChat Attendance/MDM, and Xamta Marks — unified in one smart platform. Every school's data stays strictly inside its own Google Sheet, with Zero-Touch updates via GitHub.",
+        ctaHub: '🎓 Open My School Hub',
+        ctaDemo: '⚡ Live Demo & Queue Test',
+        trust1: 'UDISE+, CTS, GSSP, SwiftChat & Xamta in one Side Panel',
+        trust2: "All student data stays in the school's own Google Sheet & Drive",
+        trust3: 'Instant updates for 10,000+ schools via GitHub & Apps Script',
+        trust4: 'Automatic Google Drive backup & clean reset every academic year',
+        modTitle: 'All Government Portals in One Smart Platform',
+        modSub: 'Make daily school portal workflows 10x faster and error-free across PAN-India and Gujarat.',
+        m1Desc: 'Sync PEN, APAAR, Student Profiles, and Class-wise records in minutes with Turbo JSON API Fetch + Smart Auto-Fill.',
+        m2Desc: 'Direct student extraction from Samagra Shiksha (CTS) with 2-way sync against the 46-column Master Sheet.',
+        m3Desc: 'Full scholarship entry automation: Bank IFSC, Aadhaar, Ration, NPCI/PFMS status tracking, and smart updates.',
+        m4Desc: 'Complete daily student attendance and Mid-Day Meal (MDM) entries effortlessly — saving hours every week.',
+        m5Desc: 'Fill subject-wise student marks rapidly on Saral / Xamta and reconcile with your Master Sheet.',
+        m6Desc: 'Connect PFMS/SNA Accounting and Exam Result Portals inside one Unified School Hub without code conflicts.',
+        archTitle: 'School-Owned Data, Central Zero-Touch Updates',
+        archSub: 'A secure 3-layer architecture engineered to scale effortlessly to 10,000+ schools.',
+        a1Desc: 'Zero <all_urls> permissions — runs strictly on official portals. Remote selector updates arrive automatically via GitHub.',
+        a2Title: "School's Own Google Sheet",
+        a2Desc: "Each school's lightweight wrapper connects to the Master Library while keeping 100% of student data inside its own Drive.",
+        a3Title: 'New Academic Year, Zero Slowdown',
+        a3Desc: "New Year Rollover archives the old year's sheet to SmartSchool_Archives in Drive and promotes classes cleanly.",
+        ctaTitle: 'Launch Your School Command Center Now',
+        ctaSub: 'Sign in with your 11-digit UDISE Code, Secret PIN, and your Google Sheet Web App URL to access all modules in one place.',
+        ctaBtn: '🚀 Launch School Hub'
+      },
+      gu: {
+        navModules: '5-in-1 મોડ્યુલ્સ',
+        navArch: 'સુરક્ષા & આર્કિટેક્ચર',
+        navSetup: 'શાળા સેટઅપ',
+        navLogin: '🚀 School Hub Login',
+        heroPill: '100% શાળાની પોતાની Google Sheet & Drive • Zero Server Data Storage',
+        heroLine1: 'ભારતની શાળાઓ માટે',
+        heroLead: 'UDISE+, SS Gujarat, Digital Gujarat (GSSP), SwiftChat Attendance/MDM, અને Xamta Marks — બધું એક જ સ્માર્ટ પ્લેટફોર્મ પર. દરેક શાળાનો ડેટા તેની પોતાની Google Sheet માં સુરક્ષિત રહે છે, અને અપડેટ્સ GitHub દ્વારા Zero-Touch મળે છે.',
+        ctaHub: '🎓 Open My School Hub',
+        ctaDemo: '⚡ Live Demo & Queue Test',
+        trust1: 'UDISE+, CTS, GSSP, SwiftChat, Xamta એક જ Side Panel માં',
+        trust2: 'બધો ડેટા શાળાની પોતાની Google Sheet & Drive માં જ રહે છે',
+        trust3: '10,000+ શાળાઓને GitHub & Apps Script Library થી તરત અપડેટ',
+        trust4: 'દર વર્ષે Google Drive માં આપમેળે Backup અને નવું સત્ર',
+        modTitle: 'એક જ સ્માર્ટ સિસ્ટમમાં તમામ સરકારી પોર્ટલ્સ',
+        modSub: 'PAN-India અને ગુજરાતની શાળાઓના રોજિંદા ઓનલાઇન કામકાજને 10x ઝડપી અને ભૂલ-રહિત બનાવતા મોડ્યુલ્સ.',
+        m1Desc: 'Turbo JSON API Fetch + Smart Auto-Fill વડે PEN, APAAR, Student Profile અને Class-wise ડેટા મિનિટોમાં સિંક કરો.',
+        m2Desc: 'સમગ્ર શિક્ષા (CTS) પોર્ટલ પરથી વિદ્યાર્થી ડેટાનું ડાયરેક્ટ એક્સટ્રેક્શન અને 46-Column Master Sheet સાથે 2-Way સિંક.',
+        m3Desc: 'સ્કોલરશિપ એન્ટ્રી, બેંક IFSC, આધાર, રેશન, NPCI/PFMS સ્ટેટસ અને નવા અપડેટ્સનું સંપૂર્ણ ઓટોમેશન.',
+        m4Desc: 'દૈનિક હાજરી અને મધ્યાહન ભોજન (MDM) ની એન્ટ્રી સ્માર્ટ રીતે પૂર્ણ કરો — સમય અને મહેનતની મોટી બચત.',
+        m5Desc: 'Saral / Xamta પોર્ટલ પર વિદ્યાર્થીઓના વિષયવાર ગુણ ઝડપથી ભરો અને તમારી Master Sheet સાથે સરખાવો.',
+        m6Desc: 'PFMS/SNA એકાઉન્ટિંગ અને Exam Result Portal ને એક જ Unified School Hub માં અલગથી જોડવાની સુવિધા.',
+        archTitle: 'શાળાની માલિકીનો ડેટા, Central Zero-Touch અપડેટ્સ',
+        archSub: '10,000+ શાળાઓ સુધી સરળતાથી સ્કેલ થાય તેવું 3-સ્તરીય સુરક્ષિત મોડલ.',
+        a1Desc: 'કોઈ <all_urls> નહીં — માત્ર અધિકૃત સરકારી પોર્ટલ્સ પર જ ચાલે છે. portals.json GitHub પરથી રિમોટ અપડેટ થાય છે.',
+        a2Title: 'શાળાની પોતાની Google Sheet',
+        a2Desc: 'દરેક શાળાની Wrapper Sheet નાનું કોડ પેકેટ ધરાવે છે જે Master Library સાથે જોડાય છે. 100% ડેટા શાળાના જ Drive માં રહે છે.',
+        a3Title: 'દર વર્ષે નવું સત્ર, શૂન્ય ધીમાપણું',
+        a3Desc: 'New Year Rollover દ્વારા જૂના વર્ષની Sheet આપમેળે SmartSchool_Archives Drive ફોલ્ડરમાં સેવ થાય છે અને ધોરણ પ્રમોટ થાય છે.',
+        ctaTitle: 'તમારી શાળાનું Command Center હમણાં જ શરૂ કરો',
+        ctaSub: 'તમારો 11-digit UDISE Code, Secret PIN અને પોતાની Google Sheet Web App URL વડે એક જ જગ્યાએથી બધા પ્રોજેક્ટ્સ ચલાવો.',
+        ctaBtn: '🚀 Launch School Hub'
+      }
+    };
+
+    function detectInitialLang() {
+      const urlLang = new URLSearchParams(location.search).get('lang');
+      if (urlLang === 'en' || urlLang === 'gu') return urlLang;
+      const saved = localStorage.getItem('ssu_lang');
+      if (saved === 'en' || saved === 'gu') return saved;
+      const langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+      return langs.some((l) => String(l).toLowerCase().startsWith('gu')) ? 'gu' : 'en';
+    }
+
+    let currentLang = detectInitialLang();
+
+    function applyLang(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      const dict = I18N[lang] || I18N.en;
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.getElementById('langToggle').textContent = lang === 'gu' ? '🌐 English' : '🌐 ગુજરાતી';
+    }
+
+    function toggleLang() {
+      const next = currentLang === 'gu' ? 'en' : 'gu';
+      localStorage.setItem('ssu_lang', next);
+      applyLang(next);
+    }
+
+    applyLang(currentLang);
+  </script>
 </body>
 </html>
