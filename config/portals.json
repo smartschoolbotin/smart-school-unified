@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "updatedAt": "2026-12-06",
-  "remoteConfigUrl": "",
+  "remoteConfigUrl": "https://raw.githubusercontent.com/smartschoolbotin/smart-school-unified/main/config/portals.json",
   "cacheTtlMinutes": 360,
   "modes": {
     "pan_india": {

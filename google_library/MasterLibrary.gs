@@ -10,7 +10,7 @@
  */
 
 const DEFAULT_LICENSE_API = ""; // Set your Cloudflare Worker or Master License URL here
-const DEFAULT_REMOTE_UI_URL = ""; // Optional Cloudflare Worker / GitHub CDN URL for PortalUI.html (Zero-Touch UI Updates)
+const DEFAULT_REMOTE_UI_URL = "https://raw.githubusercontent.com/smartschoolbotin/smart-school-unified/main/google_library/PortalUI.html"; // GitHub CDN URL for PortalUI.html (Zero-Touch UI Updates)
 
 const FULL_HEADERS = [
   "SR NO", "STUDENT NAME", "SSA NO", "CLASS", "ENTRY DONE", "AADHAR NO", "AADHAR STATUS",
