@@ -96,6 +96,7 @@
         <button data-portal="digital_gujarat" onclick="smartPushPortal('digital_gujarat', 0)" class="ext-portal-btn bg-violet-700 hover:bg-violet-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open GSSP -> Login/OTP -> Auto-Fill">⚡ Push GSSP</button>
         <button data-portal="xamta_marks" onclick="smartPushPortal('xamta_marks', 0)" class="ext-portal-btn bg-rose-700 hover:bg-rose-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open Xamta -> Login -> Auto-Fill">⚡ Push Xamta</button>
         <button onclick="smartPushQueue('digital_gujarat')" class="ext-portal-btn bg-orange-600 hover:bg-orange-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold" title="Push All PENDING_FOR_PORTAL Students">🚀 Push Queue</button>
+        <button onclick="autoPilotSyncAll()" class="ext-portal-btn bg-cyan-700 hover:bg-cyan-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold" title="Sequentially Sync All Portals">🤖 Auto-Pilot All</button>
         <button onclick="syncUdiseTeachers()" class="ext-portal-btn bg-indigo-700 hover:bg-indigo-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold" title="Open UDISE+ Teacher Module -> Sync to TEACHERS_MASTER">👩‍🏫 Sync Teachers</button>
         <button onclick="syncAllPortalDropdowns()" class="bg-fuchsia-700 hover:bg-fuchsia-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🎛️ Sync Dropdowns</button>
         <button onclick="printClassRegister()" class="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🖨️ Print Register</button>
@@ -174,6 +175,7 @@
               <p id="execOverviewSub" class="text-xs text-slate-300 mt-0.5">5-Portal Sync • Aadhaar Identity • Payment &amp; Staff Readiness</p>
             </div>
             <div class="flex flex-wrap gap-2">
+              <button onclick="openPrincipalSummaryModal()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">📲 Principal Daily Summary</button>
               <button onclick="printApaarConsents()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">🖨️ APAAR Consent Letters</button>
               <button onclick="switchTab('teachers')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">👩‍🏫 Teachers Hub</button>
             </div>
@@ -289,6 +291,7 @@
               <p class="text-[11px] text-slate-400">એક જ આધાર નંબર, બેંક એકાઉન્ટ કે મોબાઇલ નંબર કયા-કયા વિદ્યાર્થીઓમાં છે તેની સંપૂર્ણ યાદી</p>
             </div>
             <div class="flex gap-2">
+              <button onclick="alignBankHolderNames()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">✨ Fix Bank Holder = Aadhaar Name</button>
               <button onclick="printDuplicateAudit()" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold">🖨️ Print Duplicates</button>
               <button onclick="exportFullSchoolBackup()" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">💾 Backup JSON</button>
             </div>
@@ -806,6 +809,15 @@
       el('payPending', payPending);
       el('payError', payError);
       el('payReady', payReady);
+      reportClusterKpiHeartbeat({
+        totalStudents: list.length,
+        scholarshipDone: payApproved,
+        paymentPending: payPending,
+        bankErrors: payError,
+        aadhaarPending: list.length - list.filter((s) => /yes|verif|valid/i.test(s.aadharStatus || '')).length,
+        apaarPending: list.length - apaarDone,
+        teachersCount: teachersData.length
+      });
       const execSub = document.getElementById('execOverviewSub');
       if (execSub) {
         const payPct = Math.round((payReady / total) * 100);
@@ -1023,6 +1035,74 @@
       const a = document.createElement('a'); a.href = url; a.download = `smart_school_backup_${new Date().toISOString().slice(0, 10)}.json`; a.click();
       URL.revokeObjectURL(url);
       toast('💾 Full School Backup JSON downloaded!');
+    }
+
+    async function autoPilotSyncAll() {
+      const seq = ['udise', 'ss_gujarat', 'digital_gujarat', 'swiftchat_attendance'];
+      toast('🤖 Auto-Pilot Mode Started: દરેક પોર્ટલ ક્રમશઃ ખૂલશે (Login/OTP પછી ઓટો-સિંક + બંધ)...');
+      for (const pid of seq) {
+        await smartSyncPortal(pid);
+      }
+      toast('🎉 Auto-Pilot Sync Complete for all portals!');
+    }
+
+    function openPrincipalSummaryModal() {
+      const list = filteredData || [];
+      const total = list.length || 1;
+      const payApproved = Number(document.getElementById('payApproved')?.textContent || 0);
+      const payReady = Number(document.getElementById('payReady')?.textContent || 0);
+      const payError = Number(document.getElementById('payError')?.textContent || 0);
+      const aaPend = Number(document.getElementById('valAadhar')?.textContent || 0);
+      const dups = computeDuplicateGroups().length;
+      const pct = Math.round((payReady / total) * 100);
+      const summary = `🏫 *${schoolCfg.schoolName}* (${schoolCfg.academicYear || '2026-27'})\n` +
+        `📊 *આજનો દૈનિક અહેવાલ:*\n` +
+        `• કુલ વિદ્યાર્થીઓ: ${list.length}\n` +
+        `• Payment Ready: ${payReady} (${pct}%)\n` +
+        `• PFMS Approved/Paid: ${payApproved}\n` +
+        `• Bank/PFMS Error: ${payError}\n` +
+        `• Aadhaar બાકી: ${aaPend}\n` +
+        `• Duplicate Aadhaar/Bank/Mobile: ${dups}\n` +
+        `• શિક્ષકો (Staff): ${teachersData.length}`;
+      if (navigator.clipboard) navigator.clipboard.writeText(summary).catch(() => {});
+      window.open(`https://wa.me/?text=${encodeURIComponent(summary)}`, '_blank');
+      toast('📲 Principal Daily Summary copied & opened for WhatsApp!');
+    }
+
+    function alignBankHolderNames() {
+      const updates = [];
+      (filteredData || []).forEach((s) => {
+        const uidName = String(s.newUidName || s.aadharName || s.name || '').trim();
+        const holder = String(s.newHolderName || s.bankHolder || '').trim();
+        if (uidName && holder.toLowerCase() !== uidName.toLowerCase()) {
+          s.newHolderName = uidName;
+          updates.push({ ssa: s.ssa || '', pen: s.pen || '', bankHolder: uidName, pushToBot: true });
+        }
+      });
+      if (updates.length === 0) { toast('✅ બધા જ વિદ્યાર્થીઓના Bank Holder અને Aadhaar Name પહેલેથી Match છે!'); return; }
+      callServer('bulkUpdateStudents', updates)
+        .then(() => { toast(`✨ Aligned ${updates.length} Bank Holder Names to Aadhaar Name!`); loadData(); })
+        .catch(() => toast(`✨ Aligned ${updates.length} names locally!`));
+    }
+
+    const ADMIN_CLUSTER_API = 'https://script.google.com/macros/s/AKfycbxRDriyZjveT03LyMFmM064D9BpKllUNeVYeBkpRXW9YulG51Ovcd-4sJn3oYVJ89FA7Q/exec';
+    let _lastHeartbeatAt = 0;
+    function reportClusterKpiHeartbeat(stats) {
+      if (!schoolCfg.udiseCode || Date.now() - _lastHeartbeatAt < 60000) return;
+      _lastHeartbeatAt = Date.now();
+      fetch(ADMIN_CLUSTER_API, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'REPORT_CLUSTER_KPI',
+          udise: schoolCfg.udiseCode,
+          schoolName: schoolCfg.schoolName,
+          taluka: schoolCfg.taluka || '',
+          district: schoolCfg.district || '',
+          ...stats
+        })
+      }).catch(() => {});
     }
 
     function applyMagicFill() {
