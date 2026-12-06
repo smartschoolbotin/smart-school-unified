@@ -74,6 +74,7 @@
       <button onclick="switchTab('master')" id="nav-master" class="nav-item active w-full flex items-center gap-2 px-3 py-2.5"><i class="fa-solid fa-table-cells-large"></i> Master Grid</button>
       <button onclick="switchTab('bulk')" id="nav-bulk" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 text-emerald-400"><i class="fa-solid fa-bolt"></i> Fast-Track Entry</button>
       <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item w-full flex items-center gap-2 px-3 py-2.5"><i class="fa-solid fa-chart-pie"></i> Analytics</button>
+      <button onclick="switchTab('teachers')" id="nav-teachers" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 text-amber-400"><i class="fa-solid fa-chalkboard-user"></i> Teachers Hub</button>
       <button onclick="switchTab('audit')" id="nav-audit" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 text-purple-400"><i class="fa-solid fa-shield-heart"></i> Data Health Audit</button>
       <button onclick="switchTab('whatsapp')" id="nav-whatsapp" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 text-sky-400"><i class="fa-solid fa-comments"></i> Gujarati CRM Hub</button>
     </nav>
@@ -232,6 +233,33 @@
         </div>
       </div>
 
+      <!-- TEACHERS HUB DASHBOARD -->
+      <div id="tab-teachers" style="display:none; flex-direction:column; height:100%;" class="space-y-3">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="stat-card p-3"><p class="text-[10px] text-slate-400 uppercase">Total Teachers</p><h2 id="tTotal" class="text-xl font-black text-white">0</h2></div>
+          <div class="stat-card p-3"><p class="text-[10px] text-slate-400 uppercase">Mobile Available</p><h2 id="tMobile" class="text-xl font-black text-emerald-400">0</h2></div>
+          <div class="stat-card p-3"><p class="text-[10px] text-slate-400 uppercase">Email Available</p><h2 id="tEmail" class="text-xl font-black text-sky-400">0</h2></div>
+          <div class="stat-card p-3"><p class="text-[10px] text-slate-400 uppercase">Teacher ID Ready</p><h2 id="tIdReady" class="text-xl font-black text-amber-400">0</h2></div>
+        </div>
+        <div class="glass-panel p-3 flex flex-wrap gap-2 items-center justify-between">
+          <input id="teacherSearch" oninput="renderTeachersTable()" placeholder="Search Teacher Name, ID, Mobile..." class="form-input flex-1 min-w-[200px]">
+          <div class="flex flex-wrap gap-2">
+            <button onclick="syncUdiseTeachers()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">📥 Sync UDISE+ Teachers</button>
+            <button onclick="syncSsaTeachers()" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-bold">📥 Sync SSA Teachers</button>
+            <button onclick="loadTeachers()" class="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-bold">🔄 Reload</button>
+            <button onclick="printTeachersRegister()" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold">🖨️ Print Staff</button>
+          </div>
+        </div>
+        <div class="table-wrapper flex-1">
+          <div class="table-container">
+            <table>
+              <thead><tr><th>#</th><th class="sticky-col-2">Teacher Name</th><th>Teacher ID</th><th>Designation</th><th>Mobile</th><th>Email</th><th>Subjects</th><th>Classes</th></tr></thead>
+              <tbody id="teachersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
       <!-- AUDIT -->
       <div id="tab-audit" style="display:none;">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
@@ -285,7 +313,7 @@
   <div id="toast" class="fixed bottom-4 right-4 bg-slate-800 border border-[#38bdf8] text-white px-4 py-2.5 rounded-lg text-xs font-bold hidden z-[10000]"></div>
 
   <script>
-    let masterData = [], filteredData = [], currentUserRole = '', currentTeacherGrade = '';
+    let masterData = [], filteredData = [], teachersData = [], currentUserRole = '', currentTeacherGrade = '';
     let portalDropdowns = {}, portalKpis = {};
     let schoolCfg = { schoolName: 'SMART SCHOOL', udiseCode: '', taluka: '', district: '', academicYear: '2026-27' };
     const pendingExt = new Map(); let extSeq = 1;
@@ -396,6 +424,8 @@
       toast('Opening UDISE+ Teacher Module... Login પૂર્ણ કરો, શિક્ષકોનો ડેટા TEACHERS_MASTER માં Sync થશે!');
       const resp = await callExt('SYNC_UDISE_TEACHERS', { closeAfterSync: true }, 160000);
       if (resp.ok && Array.isArray(resp.data?.teachers)) {
+        teachersData = resp.data.teachers;
+        renderTeachersTable();
         callServer('saveTeachersMaster', resp.data.teachers)
           .then((raw) => {
             const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
@@ -405,6 +435,79 @@
       } else {
         toast(resp.error || resp.data?.error || 'Teacher sync cancelled or timed out.');
       }
+    }
+
+    async function syncSsaTeachers() {
+      toast('Opening SS Gujarat... Staff/Teacher પેજ ખોલો, શિક્ષકોનો ડેટા ઓટોમેટિક Sync થશે!');
+      const resp = await callExt('SYNC_SSA_TEACHERS', { closeAfterSync: true }, 160000);
+      if (resp.ok && Array.isArray(resp.data?.teachers)) {
+        const merged = mergeTeachersLists(teachersData, resp.data.teachers);
+        teachersData = merged;
+        renderTeachersTable();
+        callServer('saveTeachersMaster', merged)
+          .then((raw) => {
+            const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            toast(parsed?.msg || `✅ Synced ${resp.data.teachers.length} SSA Teachers!`);
+          })
+          .catch(() => toast(`✅ Captured ${resp.data.teachers.length} SSA Teachers!`));
+      } else {
+        toast(resp.error || resp.data?.error || 'SSA Teacher sync cancelled or timed out.');
+      }
+    }
+
+    function mergeTeachersLists(existing = [], incoming = []) {
+      const map = new Map();
+      [...existing, ...incoming].forEach((t) => {
+        if (!t || !t.name) return;
+        const k = (t.teacherId || t.mobile || t.name).toLowerCase().trim();
+        const prev = map.get(k) || {};
+        map.set(k, {
+          name: t.name || prev.name || '',
+          email: t.email || prev.email || '',
+          mobile: t.mobile || prev.mobile || '',
+          role: t.role || prev.role || 'Teacher',
+          subjects: t.subjects || prev.subjects || '',
+          classes: t.classes || prev.classes || '',
+          teacherId: t.teacherId || prev.teacherId || ''
+        });
+      });
+      return Array.from(map.values());
+    }
+
+    function loadTeachers() {
+      callServer('getTeachersMaster').then((raw) => {
+        const res = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (res?.data) { teachersData = res.data; renderTeachersTable(); }
+      }).catch(() => renderTeachersTable());
+    }
+
+    function renderTeachersTable() {
+      const q = (document.getElementById('teacherSearch')?.value || '').toLowerCase();
+      const rows = (teachersData || []).filter((t) => !q || `${t.name} ${t.teacherId} ${t.mobile} ${t.role}`.toLowerCase().includes(q));
+      const setTxt = (id, v) => { const n = document.getElementById(id); if (n) n.textContent = v; };
+      setTxt('tTotal', teachersData.length);
+      setTxt('tMobile', teachersData.filter((t) => /^\d{10}$/.test(String(t.mobile || '').replace(/\D/g, ''))).length);
+      setTxt('tEmail', teachersData.filter((t) => String(t.email || '').includes('@')).length);
+      setTxt('tIdReady', teachersData.filter((t) => Boolean(t.teacherId)).length);
+
+      const tb = document.getElementById('teachersTableBody');
+      if (!tb) return;
+      tb.innerHTML = rows.map((t, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td class="sticky-col-2 font-semibold">${t.name || '-'}</td>
+          <td>${t.teacherId || '-'}</td>
+          <td>${t.role || 'Teacher'}</td>
+          <td>${t.mobile || '-'}</td>
+          <td>${t.email || '-'}</td>
+          <td>${t.subjects || '-'}</td>
+          <td>${t.classes || '-'}</td>
+        </tr>`).join('') || '<tr><td colspan="8" class="text-center text-slate-400 py-4">No teachers synced yet. Click Sync UDISE+ Teachers or Sync SSA Teachers.</td></tr>';
+    }
+
+    function printTeachersRegister() {
+      const bodyRows = (teachersData || []).map((t, i) => `<tr><td>${i + 1}</td><td>${t.name || '-'}</td><td>${t.teacherId || '-'}</td><td>${t.role || '-'}</td><td>${t.mobile || '-'}</td><td>${t.email || '-'}</td></tr>`).join('');
+      openSmartPrintWindow('Staff Register', `<h2>${schoolCfg.schoolName} — Staff &amp; Teachers Register</h2><table border="1" cellspacing="0" cellpadding="6" style="width:100%;font-size:12px;"><thead><tr><th>#</th><th>Name</th><th>Teacher ID</th><th>Designation</th><th>Mobile</th><th>Email</th></tr></thead><tbody>${bodyRows}</tbody></table>`, true);
     }
 
     async function pickFromPortal(portalId) {
@@ -538,11 +641,12 @@
     }
 
     function switchTab(id) {
-      ['master', 'bulk', 'dashboard', 'audit', 'whatsapp'].forEach((t) => {
+      ['master', 'bulk', 'dashboard', 'teachers', 'audit', 'whatsapp'].forEach((t) => {
         document.getElementById('tab-' + t).style.display = t === id ? (t === 'dashboard' || t === 'audit' ? 'block' : 'flex') : 'none';
         document.getElementById('nav-' + t).classList.toggle('active', t === id);
       });
       document.getElementById('pageTitle').textContent = id.toUpperCase();
+      if (id === 'teachers' && teachersData.length === 0) loadTeachers();
     }
 
     function loadData() {

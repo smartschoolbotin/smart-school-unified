@@ -173,6 +173,51 @@
     });
   }
 
+  async function handleScrapeTeachers() {
+    const table = window.SSUSelectorEngine.queryFirst([
+      '#ctl00_ContentPlaceHolder1_GvTeacher',
+      '#ctl00_ContentPlaceHolder1_GvStaff',
+      '#ctl00_ContentPlaceHolder1_GvReport',
+      'table'
+    ]);
+    const teachers = [];
+    if (table) {
+      const rows = Array.from(table.querySelectorAll('tr'));
+      const headers = rows[0] ? Array.from(rows[0].querySelectorAll('th, td')).map((el) => el.innerText.trim().toLowerCase()) : [];
+      const idxOf = (kw) => headers.findIndex((h) => h.includes(kw));
+      const idxName = idxOf('name');
+      const idxMob = idxOf('mobile') !== -1 ? idxOf('mobile') : idxOf('phone');
+      const idxEmail = idxOf('email');
+      const idxDesig = idxOf('desig') !== -1 ? idxOf('desig') : idxOf('post');
+      const idxId = idxOf('code') !== -1 ? idxOf('code') : idxOf('id');
+
+      for (let i = 1; i < rows.length; i++) {
+        const tds = Array.from(rows[i].querySelectorAll('td')).map((td) => td.innerText.replace(/\s+/g, ' ').trim());
+        if (tds.length < 2) continue;
+        const name = idxName !== -1 ? tds[idxName] : (tds[1] || tds[0] || '');
+        if (!name || /total|sr\.?no/i.test(name)) continue;
+        teachers.push({
+          name,
+          email: idxEmail !== -1 ? (tds[idxEmail] || '') : (tds.find((x) => x.includes('@')) || ''),
+          mobile: idxMob !== -1 ? (tds[idxMob] || '') : (tds.find((x) => /^\d{10}$/.test(x)) || ''),
+          role: idxDesig !== -1 ? (tds[idxDesig] || 'Teacher') : 'Teacher',
+          subjects: '',
+          classes: '',
+          teacherId: idxId !== -1 ? (tds[idxId] || '') : (tds[0] || '')
+        });
+      }
+    }
+    if (teachers.length === 0) {
+      return { ok: false, portalId: PORTAL_ID, error: 'No teacher rows found. Open Staff / Teacher Details page on SS Gujarat first.' };
+    }
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage(
+        { type: 'SSU_STORE_TEACHERS', portalId: PORTAL_ID, teachers },
+        (res) => resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: teachers.length, teachers })
+      );
+    });
+  }
+
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg?.action === 'SSU_STATUS_PILL') {
       window.SSUSelectorEngine.showStatusPill(msg.text || '', msg.tone || 'info');
@@ -181,6 +226,10 @@
     }
     if (msg?.action === 'SSU_SCRAPE') {
       handleScrape().then(sendResponse);
+      return true;
+    }
+    if (msg?.action === 'SSU_SCRAPE_TEACHERS') {
+      handleScrapeTeachers().then(sendResponse);
       return true;
     }
     if (msg?.action === 'SSU_SCRAPE_DROPDOWNS') {

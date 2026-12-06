@@ -513,6 +513,33 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           sendResponse(finalResp);
           break;
         }
+        if (action === 'SYNC_SSA_TEACHERS') {
+          const existing = await chrome.tabs.query({ url: PORTAL_URL_PATTERNS.ss_gujarat });
+          const targetTab = existing?.[0]
+            ? (await chrome.tabs.update(existing[0].id, { active: true }), existing[0])
+            : await chrome.tabs.create({ url: PORTAL_LAUNCH_URLS.ss_gujarat, active: true });
+          const started = Date.now();
+          let finalResp = { ok: false, error: 'Timed out waiting for SS Gujarat Staff/Teacher page.' };
+          while (Date.now() - started < 150000) {
+            const alive = await chrome.tabs.get(targetTab.id).catch(() => null);
+            if (!alive) { finalResp = { ok: false, error: 'SS Gujarat tab closed.' }; break; }
+            await sendMessageToTab(targetTab.id, { action: 'SSU_STATUS_PILL', text: '👩‍🏫 SS Gujarat Staff/Teacher પેજ ખોલો...', tone: 'warn' });
+            const r = await sendMessageToTab(targetTab.id, { action: 'SSU_SCRAPE_TEACHERS' });
+            if (r && r.ok && Array.isArray(r.teachers)) {
+              await sendMessageToTab(targetTab.id, { action: 'SSU_STATUS_PILL', text: `✅ Synced ${r.teachers.length} SSA Teachers!`, tone: 'ok' });
+              if (payload?.closeAfterSync !== false) {
+                await new Promise((res) => setTimeout(res, 700));
+                await chrome.tabs.remove(targetTab.id).catch(() => {});
+                if (sender?.tab?.id) await chrome.tabs.update(sender.tab.id, { active: true }).catch(() => {});
+              }
+              finalResp = r;
+              break;
+            }
+            await new Promise((res) => setTimeout(res, 3000));
+          }
+          sendResponse(finalResp);
+          break;
+        }
         sendResponse({ ok: false, error: `Unsupported HTML portal action: ${action}` });
         break;
       }
