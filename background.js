@@ -319,6 +319,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         sendResponse({ ok: true, portalId: msg.portalId, count: msg.schema?.count || 0 });
         break;
       }
+      case 'SSU_STORE_TEACHERS': {
+        const teachers = Array.isArray(msg.teachers) ? msg.teachers : [];
+        await chrome.storage.local.set({ ssu_teachers_master: teachers });
+        sendResponse({ ok: true, count: teachers.length });
+        break;
+      }
       case 'SSU_SYNC_DROPDOWNS_TO_SHEET': {
         const settings = await getSettings();
         const stored = await chrome.storage.local.get([PORTAL_DROPDOWNS_KEY]);
@@ -478,6 +484,33 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             callerTabId: sender?.tab?.id || null
           });
           sendResponse(resp);
+          break;
+        }
+        if (action === 'SYNC_UDISE_TEACHERS') {
+          const existing = await chrome.tabs.query({ url: ['*://teacher.udiseplus.gov.in/*'] });
+          const targetTab = existing?.[0]
+            ? (await chrome.tabs.update(existing[0].id, { active: true }), existing[0])
+            : await chrome.tabs.create({ url: 'https://teacher.udiseplus.gov.in/', active: true });
+          const started = Date.now();
+          let finalResp = { ok: false, error: 'Timed out waiting for UDISE+ Teacher Module login.' };
+          while (Date.now() - started < 150000) {
+            const alive = await chrome.tabs.get(targetTab.id).catch(() => null);
+            if (!alive) { finalResp = { ok: false, error: 'Teacher Module tab closed.' }; break; }
+            await sendMessageToTab(targetTab.id, { action: 'SSU_STATUS_PILL', text: '👩‍🏫 UDISE+ Teacher Module Login પૂર્ણ કરો...', tone: 'warn' });
+            const r = await sendMessageToTab(targetTab.id, { action: 'SSU_SCRAPE_TEACHERS' });
+            if (r && r.ok && Array.isArray(r.teachers)) {
+              await sendMessageToTab(targetTab.id, { action: 'SSU_STATUS_PILL', text: `✅ Synced ${r.teachers.length} Teachers!`, tone: 'ok' });
+              if (payload?.closeAfterSync !== false) {
+                await new Promise((res) => setTimeout(res, 700));
+                await chrome.tabs.remove(targetTab.id).catch(() => {});
+                if (sender?.tab?.id) await chrome.tabs.update(sender.tab.id, { active: true }).catch(() => {});
+              }
+              finalResp = r;
+              break;
+            }
+            await new Promise((res) => setTimeout(res, 3000));
+          }
+          sendResponse(finalResp);
           break;
         }
         sendResponse({ ok: false, error: `Unsupported HTML portal action: ${action}` });

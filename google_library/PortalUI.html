@@ -95,6 +95,7 @@
         <button data-portal="digital_gujarat" onclick="smartPushPortal('digital_gujarat', 0)" class="ext-portal-btn bg-violet-700 hover:bg-violet-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open GSSP -> Login/OTP -> Auto-Fill">⚡ Push GSSP</button>
         <button data-portal="xamta_marks" onclick="smartPushPortal('xamta_marks', 0)" class="ext-portal-btn bg-rose-700 hover:bg-rose-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open Xamta -> Login -> Auto-Fill">⚡ Push Xamta</button>
         <button onclick="smartPushQueue('digital_gujarat')" class="ext-portal-btn bg-orange-600 hover:bg-orange-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold" title="Push All PENDING_FOR_PORTAL Students">🚀 Push Queue</button>
+        <button onclick="syncUdiseTeachers()" class="ext-portal-btn bg-indigo-700 hover:bg-indigo-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold" title="Open UDISE+ Teacher Module -> Sync to TEACHERS_MASTER">👩‍🏫 Sync Teachers</button>
         <button onclick="syncAllPortalDropdowns()" class="bg-fuchsia-700 hover:bg-fuchsia-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🎛️ Sync Dropdowns</button>
         <button onclick="printClassRegister()" class="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🖨️ Print Register</button>
         <button onclick="openPatrakBuilder()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📋 Patrak Builder</button>
@@ -285,7 +286,7 @@
 
   <script>
     let masterData = [], filteredData = [], currentUserRole = '', currentTeacherGrade = '';
-    let portalDropdowns = {};
+    let portalDropdowns = {}, portalKpis = {};
     let schoolCfg = { schoolName: 'SMART SCHOOL', udiseCode: '', taluka: '', district: '', academicYear: '2026-27' };
     const pendingExt = new Map(); let extSeq = 1;
 
@@ -347,6 +348,8 @@
       toast(`Opening ${portalId}... Login & OTP પૂર્ણ કરો, પહેલા Dropdowns અને પછી Live Data Sync થશે!`);
       const resp = await callExt('SMART_SYNC_PORTAL', { portalId, closeAfterSync: true }, 160000);
       if (resp.ok && resp.data?.students) {
+        if (resp.data?.kpis) portalKpis[portalId] = resp.data.kpis;
+        callExt('GET_MASTER_DATA').then((m) => { if (m?.ok && m.data?.kpis) { portalKpis = m.data.kpis; renderIntelligenceDashboard(); } }).catch(() => {});
         if (resp.data?.dropdownsUpdated && resp.data?.dropdowns) {
           portalDropdowns = Object.assign(portalDropdowns, resp.data.dropdowns);
           populateAlignedSelects();
@@ -389,10 +392,27 @@
       }
     }
 
+    async function syncUdiseTeachers() {
+      toast('Opening UDISE+ Teacher Module... Login પૂર્ણ કરો, શિક્ષકોનો ડેટા TEACHERS_MASTER માં Sync થશે!');
+      const resp = await callExt('SYNC_UDISE_TEACHERS', { closeAfterSync: true }, 160000);
+      if (resp.ok && Array.isArray(resp.data?.teachers)) {
+        callServer('saveTeachersMaster', resp.data.teachers)
+          .then((raw) => {
+            const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            toast(parsed?.msg || `✅ Synced ${resp.data.teachers.length} UDISE+ Teachers!`);
+          })
+          .catch(() => toast(`✅ Captured ${resp.data.teachers.length} Teachers!`));
+      } else {
+        toast(resp.error || resp.data?.error || 'Teacher sync cancelled or timed out.');
+      }
+    }
+
     async function pickFromPortal(portalId) {
       toast('Picking live data from ' + portalId + '...');
       const resp = await callExt('SCRAPE_PORTAL', { portalId });
       if (resp.ok && resp.data?.students) {
+        if (resp.data?.kpis) portalKpis[portalId] = resp.data.kpis;
+        callExt('GET_MASTER_DATA').then((m) => { if (m?.ok && m.data?.kpis) { portalKpis = m.data.kpis; renderIntelligenceDashboard(); } }).catch(() => {});
         if (typeof google !== 'undefined' && google.script) {
           google.script.run.withSuccessHandler(() => { toast('Synced ' + resp.data.count + ' records to Sheet!'); loadData(); })
             .saveFromPortal(resp.data.students, portalId);
@@ -615,6 +635,9 @@
                 <span class="text-emerald-400">✅ Done: ${p.done}</span>
                 <span class="text-rose-400">❌ Missing: ${miss}</span>
               </div>
+              ${p.id === 'udise' && (portalKpis.udise?.progressionStatus || portalKpis.udise?.certifyStatus)
+                ? `<div class="text-[10px] text-amber-300 mb-1.5">Prog: ${portalKpis.udise.progressionStatus || '-'} • Cert: ${portalKpis.udise.certifyStatus || '-'}</div>`
+                : ''}
               <button onclick="smartSyncPortal('${p.id}')" class="w-full py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-sky-300">📥 Sync Now</button>
             </div>`;
         }).join('');

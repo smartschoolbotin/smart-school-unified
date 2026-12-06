@@ -25,9 +25,11 @@
   async function tryTurboJsonSync(schoolId) {
     if (!schoolId || !window.location.hostname.includes('sdms.udiseplus.gov.in')) return null;
     try {
-      const [stuRes, enrRes] = await Promise.all([
+      const [stuRes, enrRes, progRes, certRes] = await Promise.all([
         fetch(`/p2/api/cy/students/all/${schoolId}`, { credentials: 'include' }),
-        fetch(`/p2/api/v2/school/total-enr/class-wise/${schoolId}`, { credentials: 'include' }).catch(() => null)
+        fetch(`/p2/api/v2/school/total-enr/class-wise/${schoolId}`, { credentials: 'include' }).catch(() => null),
+        fetch(`/p2/api/school/progression/status/${schoolId}`, { credentials: 'include' }).catch(() => null),
+        fetch(`/p2/api/cy/certify/status/school/${schoolId}`, { credentials: 'include' }).catch(() => null)
       ]);
       if (!stuRes.ok) return null;
       const stuJson = await stuRes.json();
@@ -48,18 +50,58 @@
         mobile: String(r.primaryMobile || r.mobileNo || '').trim()
       })).filter((s) => s.pen || s.name);
 
-      let kpis = null;
-      if (enrRes && enrRes.ok) {
-        const enrJson = await enrRes.json().catch(() => null);
-        kpis = { totalRecords: students.length, source: 'turbo-json', classWise: enrJson?.data || enrJson || null };
-      } else {
-        kpis = { totalRecords: students.length, source: 'turbo-json' };
-      }
+      const enrJson = enrRes && enrRes.ok ? await enrRes.json().catch(() => null) : null;
+      const progJson = progRes && progRes.ok ? await progRes.json().catch(() => null) : null;
+      const certJson = certRes && certRes.ok ? await certRes.json().catch(() => null) : null;
+
+      const kpis = {
+        totalRecords: students.length,
+        source: 'turbo-json',
+        classWise: enrJson?.data || enrJson || null,
+        progressionStatus: progJson?.data?.status || progJson?.status || (progJson ? 'Checked' : ''),
+        certifyStatus: certJson?.data?.certifyStatus || certJson?.data?.status || certJson?.status || (certJson ? 'Checked' : '')
+      };
 
       return { students, kpis };
     } catch {
       return null;
     }
+  }
+
+  async function scrapeUdiseTeachers(schoolId) {
+    let teachers = [];
+    if (schoolId && window.location.hostname.includes('teacher.udiseplus.gov.in')) {
+      try {
+        const res = await fetch(`/teacher_module_backend/teacher/emp-staff/teacher-details/${schoolId}/1`, { credentials: 'include' });
+        if (res.ok) {
+          const json = await res.json();
+          const arr = Array.isArray(json) ? json : (json?.data || json?.teachers || []);
+          teachers = arr.map((t) => ({
+            name: String(t.teacherName || t.name || '').trim(),
+            email: String(t.email || '').trim(),
+            mobile: String(t.mobile || t.mobileNo || '').trim(),
+            role: String(t.designationName || t.designation || 'Teacher').trim(),
+            subjects: String(t.mainSubjectTaught || t.subjects || '').trim(),
+            classes: String(t.classesTaught || t.classes || '').trim(),
+            teacherId: String(t.nationalCode || t.teacherCode || t.teacherId || '').trim()
+          })).filter((t) => t.name);
+        }
+      } catch {
+        // Fallback to DOM table below
+      }
+    }
+    if (teachers.length === 0) {
+      const table = document.querySelector('table');
+      if (table) {
+        Array.from(table.querySelectorAll('tbody tr')).forEach((tr) => {
+          const tds = Array.from(tr.querySelectorAll('td')).map((td) => td.innerText.replace(/\s+/g, ' ').trim());
+          if (tds.length >= 3 && tds[1]) {
+            teachers.push({ name: tds[1], email: '', mobile: tds.find((x) => /^\d{10}$/.test(x)) || '', role: tds[2] || 'Teacher', subjects: '', classes: '', teacherId: tds[0] || '' });
+          }
+        });
+      }
+    }
+    return teachers;
   }
 
   function scrapeActiveStudentsTable(selectors) {
@@ -196,6 +238,20 @@
     });
   }
 
+  async function handleScrapeTeachers() {
+    const schoolId = extractSchoolIdFromUrl();
+    const teachers = await scrapeUdiseTeachers(schoolId);
+    if (teachers.length === 0) {
+      return { ok: false, portalId: PORTAL_ID, error: 'No teachers found. Open UDISE+ Teacher Module list first.' };
+    }
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage(
+        { type: 'SSU_STORE_TEACHERS', portalId: PORTAL_ID, teachers },
+        (res) => resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: teachers.length, teachers })
+      );
+    });
+  }
+
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg?.action === 'SSU_STATUS_PILL') {
       window.SSUSelectorEngine.showStatusPill(msg.text || '', msg.tone || 'info');
@@ -204,6 +260,10 @@
     }
     if (msg?.action === 'SSU_SCRAPE') {
       handleScrape().then(sendResponse);
+      return true;
+    }
+    if (msg?.action === 'SSU_SCRAPE_TEACHERS') {
+      handleScrapeTeachers().then(sendResponse);
       return true;
     }
     if (msg?.action === 'SSU_SCRAPE_DROPDOWNS') {

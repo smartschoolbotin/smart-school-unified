@@ -429,6 +429,12 @@ function handlePost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
 
+    if (payload.action === "sync_teachers_master") {
+      var tRes = JSON.parse(saveTeachersMaster(payload.data || []));
+      return ContentService.createTextOutput(JSON.stringify(tRes))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
     return ContentService.createTextOutput(JSON.stringify({ success: false, msg: "Unknown action" }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
