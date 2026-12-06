@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="gu">
 <head>
   <meta charset="UTF-8" />
@@ -354,6 +354,9 @@
     Object.keys(COURSES).forEach((k) => { document.getElementById('course-' + k).innerHTML = COURSES[k][0]; });
     checkPwd(); renderPhish(); drawSip(); mineChain(); updateXP();
     requestAnimationFrame(spaceLoop);
+  
+    if (new URLSearchParams(location.search).get('mode') === 'student') { document.querySelectorAll('a[href*="index.html"],a[href*="school_hub"]').forEach((a) => { a.style.display = 'none'; }); }
   </script>
 </body>
 </html>
+

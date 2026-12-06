@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="gu">
 <head>
   <meta charset="UTF-8" />
@@ -297,6 +297,9 @@
 
     drawDayNight(); drawMagnet(); drawLight(); updateCircuitReadout(); updateMatterReadout(); updatePhotoReadout(); drawDensity();
     requestAnimationFrame(loop);
+  
+    if (new URLSearchParams(location.search).get('mode') === 'student') { document.querySelectorAll('a[href*="index.html"],a[href*="school_hub"]').forEach((a) => { a.style.display = 'none'; }); }
   </script>
 </body>
 </html>
+

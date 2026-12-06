@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="gu">
 <head>
   <meta charset="UTF-8" />
@@ -384,6 +384,9 @@
     }
 
     drawPV(); drawClock(); drawSym(); drawAngle(); drawFraction(); drawArea(); drawNumLine(); drawTriangle(); drawCircle(); drawAlgebra(); drawGraph();
+  
+    if (new URLSearchParams(location.search).get('mode') === 'student') { document.querySelectorAll('a[href*="index.html"],a[href*="school_hub"]').forEach((a) => { a.style.display = 'none'; }); }
   </script>
 </body>
 </html>
+

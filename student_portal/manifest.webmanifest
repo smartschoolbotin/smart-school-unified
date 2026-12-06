@@ -1,0 +1,17 @@
+{
+  "name": "Smart Student App — Learning & Results",
+  "short_name": "Student App",
+  "description": "Grade-Wise Learning Labs, Wordwall Games, NIPUN Tutor & Lifetime Results (BV to Std 8).",
+  "start_url": "./index.html",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "../assets/icon128.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    }
+  ]
+}

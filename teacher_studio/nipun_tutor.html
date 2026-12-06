@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="gu">
 <head>
   <meta charset="UTF-8" />
@@ -206,6 +206,9 @@
     const badge = solvedCount >= 10 ? '🥇 NIPUN Champion' : solvedCount >= 4 ? '🥈 NIPUN Ready' : '🥉 Starter';
     document.getElementById('nipunBadge').textContent = badge;
     document.getElementById('nipunSolved').textContent = `Solved Steps: ${solvedCount} • 100% Offline & Free`;
+  
+    if (new URLSearchParams(location.search).get('mode') === 'student') { document.querySelectorAll('a[href*="index.html"],a[href*="school_hub"]').forEach((a) => { a.style.display = 'none'; }); }
   </script>
 </body>
 </html>
+

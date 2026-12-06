@@ -93,6 +93,7 @@
         <button data-portal="digital_gujarat" onclick="autoFillStudent('digital_gujarat', 0)" class="ext-portal-btn bg-violet-700 hover:bg-violet-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold">⚡ Fill GSSP</button>
         <button onclick="printClassRegister()" class="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🖨️ Print Register</button>
         <button onclick="openPatrakBuilder()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📋 Patrak Builder</button>
+        <button onclick="publishOnlineResults()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📢 Publish Results</button>
         <button onclick="autoFillGujaratiNames()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🔤 Gujarati Names</button>
         <button onclick="runYearlyRollover()" class="bg-rose-700 hover:bg-rose-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📅 New Year Rollover</button>
         <button onclick="loadData()" class="bg-slate-800 border border-slate-700 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🔄 Refresh</button>
@@ -540,6 +541,16 @@
         } else {
           toast(res?.msg || 'Rollover failed');
         }
+      }).catch((e) => toast(e.message));
+    }
+
+    function publishOnlineResults() {
+      const yr = prompt('કયા વર્ષનું પરિણામ Publish કરવું છે? (દા.ત. 2026-27):', '2026-27');
+      if (!yr) return;
+      toast('Publishing yearly results to YEARLY_HISTORY...');
+      callServer('publishYearlyResults', yr, 'Annual Result').then((res) => {
+        const parsed = typeof res === 'string' ? JSON.parse(res) : res;
+        toast(parsed?.msg || 'Published!');
       }).catch((e) => toast(e.message));
     }
 
