@@ -163,6 +163,13 @@
         descEn: 'GCERT AI Lesson Planner (Shared Content Bank), Student Projector Mode & Zero-Clash Timetable.',
         descGu: 'GCERT AI Lesson Planner (Master Bank), સ્માર્ટબોર્ડ મોડ અને Zero-Clash સમયપત્રક + Proxy.',
         defaultUrl: '../teacher_studio/index.html'
+      },
+      {
+        id: 'future_skills',
+        title: '🚀 Future Skills & Agentic AI',
+        descEn: 'Self-Paced Zero-to-Pro Labs: Cyber Security, Share Market, Blockchain, Space & Agentic AI.',
+        descGu: 'Self-Paced Zero→Pro: સાયબર સુરક્ષા, શેરબજાર/SIP, Blockchain, Space/ISRO & Agentic AI.',
+        defaultUrl: '../teacher_studio/future_lab.html'
       }
     ];
 
@@ -271,7 +278,8 @@
         unified_5in1: document.getElementById('inpUrlUnified').value.trim(),
         sna_sparsh: document.getElementById('inpUrlSparsh').value.trim(),
         result_portal: document.getElementById('inpUrlResult').value.trim(),
-        teacher_studio: '../teacher_studio/index.html'
+        teacher_studio: '../teacher_studio/index.html',
+        future_skills: '../teacher_studio/future_lab.html'
       };
       localStorage.setItem('ssu_hub_' + udise, JSON.stringify(urls));
 
@@ -327,6 +335,7 @@
         if (e.key === '2') openProject('sna_sparsh');
         if (e.key === '3') openProject('result_portal');
         if (e.key === '4') openProject('teacher_studio');
+        if (e.key === '5') openProject('future_skills');
       });
     });
 

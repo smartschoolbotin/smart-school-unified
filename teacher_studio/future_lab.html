@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Future Skills &amp; Agentic AI Lab — Zero to Pro (Self-Paced)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#020617; --card:rgba(15,23,42,0.9); --border:rgba(148,163,184,0.18); --cyan:#38bdf8; --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; font-family:'Anek Gujarati','Plus Jakarta Sans',system-ui,sans-serif; }
+    body { margin:0; background:radial-gradient(circle at 20% 10%,rgba(56,189,248,0.13),transparent 42%),radial-gradient(circle at 85% 85%,rgba(139,92,246,0.13),transparent 45%),#020617; color:var(--text); min-height:100vh; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 18px; background:rgba(15,23,42,0.94); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:30; backdrop-filter:blur(12px); }
+    .brand { font-size:17px; font-weight:800; color:var(--cyan); display:flex; align-items:center; gap:8px; }
+    .xp-pill { padding:4px 10px; border-radius:999px; background:rgba(16,185,129,0.16); border:1px solid rgba(52,211,153,0.4); color:#34d399; font-size:11px; font-weight:800; }
+    .nav { display:flex; flex-wrap:wrap; gap:6px; }
+    .btn { padding:7px 11px; border-radius:9px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:11.5px; font-weight:700; cursor:pointer; text-decoration:none; transition:transform 0.15s; }
+    .btn:hover { transform:translateY(-1px); }
+    .btn.active { background:linear-gradient(135deg,#06b6d4,#7c3aed); border-color:#60a5fa; color:#fff; }
+    .wrap { max-width:1160px; margin:0 auto; padding:20px; }
+    .progress-bar-wrap { background:#0f172a; border:1px solid #1e293b; border-radius:14px; padding:12px 16px; margin-bottom:18px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+    .bar-bg { flex:1; min-width:200px; height:8px; background:#020617; border-radius:999px; overflow:hidden; }
+    .bar-fill { height:100%; width:0%; background:linear-gradient(90deg,#06b6d4,#10b981); transition:width 0.35s ease; }
+    .track-card { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:22px; display:none; grid-template-columns:1fr 370px; gap:22px; align-items:start; }
+    .track-card.active { display:grid; }
+    .stage { background:#030712; border:1px solid #1e293b; border-radius:16px; padding:18px; min-height:340px; }
+    .lvl-tabs { display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap; }
+    .lvl-btn { padding:5px 10px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#cbd5e1; font-size:11px; font-weight:700; cursor:pointer; }
+    .lvl-btn.active { background:#0284c7; border-color:#38bdf8; color:#fff; }
+    .stat-pill { background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); border-radius:12px; padding:12px; margin:10px 0; font-size:13.5px; line-height:1.55; color:#e0f2fe; }
+    input, textarea, select { width:100%; padding:9px 11px; border-radius:9px; border:1px solid #334155; background:#020617; color:#fff; font-size:13px; margin-top:4px; }
+    label { display:flex; justify-content:space-between; font-size:12px; color:#cbd5e1; font-weight:700; margin-top:10px; }
+    .chain-block { background:#0f172a; border:2px solid #10b981; border-radius:12px; padding:10px; margin-bottom:10px; }
+    .chain-block.broken { border-color:#ef4444; background:rgba(239,68,68,0.1); }
+    @media (max-width:860px) { .track-card.active { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🚀 Future Skills University <span id="xpBadge" class="xp-pill">⚡ 0 XP • Self-Paced</span></div>
+    <div class="nav">
+      <button class="btn active" onclick="showTrack('cyber', this)">🛡️ Cyber Security</button>
+      <button class="btn" onclick="showTrack('finance', this)">📈 Share Market</button>
+      <button class="btn" onclick="showTrack('crypto', this)">⛓️ Blockchain/Crypto</button>
+      <button class="btn" onclick="showTrack('space', this)">🚀 Space &amp; ISRO</button>
+      <button class="btn" onclick="showTrack('agentic', this)">🤖 Agentic AI</button>
+      <a class="btn" href="./index.html">👩‍🏫 Teacher Studio</a>
+      <a class="btn" href="../school_hub/index.html">🏠 Hub</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="progress-bar-wrap">
+      <span style="font-size:13px;font-weight:800;color:#38bdf8;">🎯 Self-Paced Mastery (Zero → Advanced):</span>
+      <div class="bar-bg"><div id="masteryFill" class="bar-fill"></div></div>
+      <span id="masteryTxt" style="font-size:12px;font-weight:700;color:#34d399;">0 / 5 Tracks Completed</span>
+    </div>
+
+    <!-- 1. CYBER SECURITY -->
+    <div id="tr-cyber" class="track-card active">
+      <div class="stage">
+        <h3 style="margin:0 0 8px;color:#38bdf8;">🔐 Live Password Strength &amp; Phishing Lab</h3>
+        <label>તમારો નમૂના પાસવર્ડ લખીને તાકાત ચકાસો (અસલી પાસવર્ડ ન લખવો):</label>
+        <input id="inpPwd" type="text" value="School@2026!" oninput="checkPwd()" />
+        <div id="pwdStat" class="stat-pill">મજબૂત પાસવર્ડ!</div>
+        <hr style="border:none;border-top:1px solid #1e293b;margin:14px 0;" />
+        <h4 style="margin:0 0 6px;color:#fbbf24;">🕵️ અસલી vs નકલી (Phishing / OTP Fraud Quiz)</h4>
+        <div id="phishBox" class="stat-pill"></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn active" onclick="answerPhish(false)">✅ સુરક્ષિત (Safe)</button>
+          <button class="btn" style="background:#dc2626;" onclick="answerPhish(true)">🚨 નકલી / ફ્રોડ (Scam)</button>
+        </div>
+      </div>
+      <div>
+        <h2 style="margin:0 0 6px;color:#38bdf8;">🛡️ સાયબર સુરક્ષા (Zero → Pro)</h2>
+        <div class="lvl-tabs">
+          <button class="lvl-btn active" onclick="setCourse('cyber',0,this)">Lv 1: Zero</button>
+          <button class="lvl-btn" onclick="setCourse('cyber',1,this)">Lv 2: Intermediate</button>
+          <button class="lvl-btn" onclick="setCourse('cyber',2,this)">Lv 3: Pro</button>
+        </div>
+        <div id="course-cyber" class="stat-pill"></div>
+        <button class="btn active" style="width:100%;padding:10px;" onclick="completeTrack('cyber')">✅ પ્રકરણ પૂર્ણ કરો (+20 XP)</button>
+      </div>
+    </div>
+
+    <!-- 2. SHARE MARKET & FINANCE -->
+    <div id="tr-finance" class="track-card">
+      <div class="stage">
+        <h3 style="margin:0 0 6px;color:#34d399;">📈 SIP &amp; Compound Interest Magic Graph</h3>
+        <svg id="svgSip" viewBox="0 0 420 210" width="100%" height="210"></svg>
+        <div id="sipStat" class="stat-pill">રોકાણ vs કુલ મૂલ્ય</div>
+        <label><span>માસિક બચત (SIP ₹):</span><span id="lblSipA">₹1,000</span></label>
+        <input id="rngSipA" type="range" min="500" max="10000" step="500" value="1000" oninput="drawSip()" />
+        <label><span>સમય (Years):</span><span id="lblSipY">15 વર્ષ</span></label>
+        <input id="rngSipY" type="range" min="1" max="30" value="15" oninput="drawSip()" />
+        <label><span>અંદાજિત વળતર (% Yearly):</span><span id="lblSipR">12%</span></label>
+        <input id="rngSipR" type="range" min="4" max="20" value="12" oninput="drawSip()" />
+      </div>
+      <div>
+        <h2 style="margin:0 0 6px;color:#34d399;">📈 શેરબજાર &amp; ફાઇનાન્સ (Zero → Pro)</h2>
+        <div class="lvl-tabs">
+          <button class="lvl-btn active" onclick="setCourse('finance',0,this)">Lv 1: બચત &amp; SIP</button>
+          <button class="lvl-btn" onclick="setCourse('finance',1,this)">Lv 2: Nifty &amp; શેર</button>
+          <button class="lvl-btn" onclick="setCourse('finance',2,this)">Lv 3: P/E &amp; Risk</button>
+        </div>
+        <div id="course-finance" class="stat-pill"></div>
+        <button class="btn active" style="width:100%;padding:10px;" onclick="completeTrack('finance')">✅ પ્રકરણ પૂર્ણ કરો (+20 XP)</button>
+      </div>
+    </div>
+
+    <!-- 3. BLOCKCHAIN & CRYPTO -->
+    <div id="tr-crypto" class="track-card">
+      <div class="stage">
+        <h3 style="margin:0 0 8px;color:#a78bfa;">⛓️ Live Blockchain Tamper Simulator</h3>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">Block #1 નો ડેટા બદલી જુઓ — ચેઇન કેવી રીતે તૂટે છે (લાલ) અને Mine કરતાં કેવી રીતે ઠીક થાય છે!</p>
+        <div id="blk1" class="chain-block">
+          <b>Block #1</b> • Prev: <code>0000</code><br/>
+          <input id="inpBlk1" value="Student A -> 10 Coins -> Student B" oninput="updateChain()" />
+          <div style="font-size:11px;margin-top:4px;">Hash: <code id="hash1"></code></div>
+        </div>
+        <div id="blk2" class="chain-block">
+          <b>Block #2</b> • Prev: <code id="prev2"></code><br/>
+          <input id="inpBlk2" value="Student B -> 5 Coins -> Library" oninput="updateChain()" />
+          <div style="font-size:11px;margin-top:4px;">Hash: <code id="hash2"></code></div>
+        </div>
+        <button class="btn active" onclick="mineChain()">⛏️ Mine / Verify Chain</button>
+      </div>
+      <div>
+        <h2 style="margin:0 0 6px;color:#a78bfa;">⛓️ Blockchain &amp; Crypto (Zero → Pro)</h2>
+        <div class="lvl-tabs">
+          <button class="lvl-btn active" onclick="setCourse('crypto',0,this)">Lv 1: Blockchain</button>
+          <button class="lvl-btn" onclick="setCourse('crypto',1,this)">Lv 2: Keys &amp; Wallets</button>
+          <button class="lvl-btn" onclick="setCourse('crypto',2,this)">Lv 3: Scam Guard</button>
+        </div>
+        <div id="course-crypto" class="stat-pill"></div>
+        <button class="btn active" style="width:100%;padding:10px;" onclick="completeTrack('crypto')">✅ પ્રકરણ પૂર્ણ કરો (+20 XP)</button>
+      </div>
+    </div>
+
+    <!-- 4. SPACE & ISRO -->
+    <div id="tr-space" class="track-card">
+      <div class="stage" style="text-align:center;">
+        <h3 style="margin:0 0 8px;color:#fbbf24;">🪐 Live Solar System Orbit Simulator</h3>
+        <canvas id="cvSpace" width="420" height="290" style="max-width:100%;"></canvas>
+      </div>
+      <div>
+        <h2 style="margin:0 0 6px;color:#fbbf24;">🚀 Space &amp; ISRO (Zero → Pro)</h2>
+        <div class="lvl-tabs">
+          <button class="lvl-btn active" onclick="setCourse('space',0,this)">Lv 1: સૂર્યમંડળ</button>
+          <button class="lvl-btn" onclick="setCourse('space',1,this)">Lv 2: ISRO મિશન</button>
+          <button class="lvl-btn" onclick="setCourse('space',2,this)">Lv 3: રોકેટ વિજ્ઞાન</button>
+        </div>
+        <div id="course-space" class="stat-pill"></div>
+        <button class="btn active" style="width:100%;padding:10px;" onclick="completeTrack('space')">✅ પ્રકરણ પૂર્ણ કરો (+20 XP)</button>
+      </div>
+    </div>
+
+    <!-- 5. AGENTIC AI & PROMPTING -->
+    <div id="tr-agentic" class="track-card">
+      <div class="stage">
+        <h3 style="margin:0 0 8px;color:#38bdf8;">🤖 Agentic AI Workflow Simulator</h3>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">કોઈ પણ ટાસ્ક આપો — જુઓ AI Agent કેવી રીતે Plan → Tools → Verify કરે છે!</p>
+        <select id="selAgentTask">
+          <option value="udise">UDISE+ અને GSSP ડેટા મેચ કરીને સ્કોલરશિપ ફોર્મ ભરો</option>
+          <option value="lesson">ધોરણ 7 વિજ્ઞાન પાઠ 4 નો Lesson Plan &amp; Quiz બનાવો</option>
+          <option value="proxy">આજે રજા પર રહેલા શિક્ષકોનું Proxy Timetable બનાવો</option>
+        </select>
+        <button class="btn active" style="margin-top:8px;" onclick="runAgentSim()">⚡ Run Agentic AI Loop</button>
+        <div id="agentLog" class="stat-pill" style="min-height:150px;font-family:monospace;font-size:12px;">તૈયાર... ઉપરથી ટાસ્ક પસંદ કરીને Run દબાવો.</div>
+      </div>
+      <div>
+        <h2 style="margin:0 0 6px;color:#38bdf8;">🤖 Agentic AI (Zero → Pro)</h2>
+        <div class="lvl-tabs">
+          <button class="lvl-btn active" onclick="setCourse('agentic',0,this)">Lv 1: Smart Prompt</button>
+          <button class="lvl-btn" onclick="setCourse('agentic',1,this)">Lv 2: AI Tools/RAG</button>
+          <button class="lvl-btn" onclick="setCourse('agentic',2,this)">Lv 3: Agentic Loop</button>
+        </div>
+        <div id="course-agentic" class="stat-pill"></div>
+        <button class="btn active" style="width:100%;padding:10px;" onclick="completeTrack('agentic')">✅ પ્રકરણ પૂર્ણ કરો (+20 XP)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const COURSES = {
+      cyber: [
+        '<b>Level 1 (Zero):</b> ક્યારેય કોઈને OTP, PIN કે બેંક CVV ન આપવો. હંમેશા 12+ અક્ષરોનો (અક્ષર + અંક + ચિહ્ન) મજબૂત પાસવર્ડ રાખો.',
+        '<b>Level 2 (Intermediate):</b> નકલી SMS/WhatsApp લિંક (Phishing) ઓળખો: સરકારી સાઇટ હંમેશા <code>.gov.in</code> અથવા <code>.nic.in</code> પર હોય છે.',
+        '<b>Level 3 (Pro):</b> હંમેશા 2FA (Two-Factor Authentication) ચાલુ રાખો અને બ્રાઉઝરમાં અજાણ્યા Extension/APK ઇન્સ્ટોલ ન કરો.'
+      ],
+      finance: [
+        '<b>Level 1 (Zero):</b> પૈસા ફક્ત તિજોરીમાં રાખવાથી મોંઘવારીને કારણે કિંમત ઘટે છે; નાની માસિક બચત (SIP) થી Compounding જાદુ કરે છે.',
+        '<b>Level 2 (Intermediate):</b> શેર એટલે કોઈ કંપનીમાં ભાગીદારી. Nifty-50 અને Sensex ભારતની ટોચની કંપનીઓનું સરેરાશ માપ બતાવે છે.',
+        '<b>Level 3 (Pro):</b> ક્યારેય એક જ શેરમાં બધા પૈસા ન રોકો (Diversification) અને લોભ કે "ડબલ સ્કીમ" થી દૂર રહો.'
+      ],
+      crypto: [
+        '<b>Level 1 (Zero):</b> Blockchain એક જાહેર ડિજિટલ ચોપડો (Ledger) છે — તેમાં એકવાર લખાયેલો રેકોર્ડ કોઈ બદલી શકતું નથી.',
+        '<b>Level 2 (Intermediate):</b> Public Key એ તમારા બેંક એકાઉન્ટ નંબર જેવી છે, જ્યારે Private Key એ તમારા ATM PIN જેવી છે (ક્યારેય શેર ન કરવી).',
+        '<b>Level 3 (Pro):</b> ભારતમાં અનરજિસ્ટર્ડ Crypto એપ્સ અને "રોજ 5% નફો" આપતી સ્કીમોથી હંમેશા સાવધાન રહો.'
+      ],
+      space: [
+        '<b>Level 1 (Zero):</b> સૂર્યમંડળમાં ૮ ગ્રહો છે: બુધ, શુક્ર, પૃથ્વી, મંગળ, ગુરુ, શનિ, યુરેનસ, નેપ્ચ્યુન.',
+        '<b>Level 2 (Intermediate):</b> ISRO ની મહાન સિદ્ધિઓ: ચંદ્રયાન-૩ (ચંદ્રના દક્ષિણ ધ્રુવ પર પ્રથમ ઉતરાણ), મંગળયાન અને આદિત્ય-L1.',
+        '<b>Level 3 (Pro):</b> રોકેટને પૃથ્વીનું ગુરુત્વાકર્ષણ પાર કરવા માટે <b>11.2 km/sec (Escape Velocity)</b> ઝડપની જરૂર પડે છે.'
+      ],
+      agentic: [
+        '<b>Level 1 (Zero):</b> સારો Prompt = <b>રોલ + સ્પષ્ટ કામ + ફોર્મેટ</b> (દા.ત. "ધોરણ 7 ના વિદ્યાર્થી માટે ગુજરાતીમાં ૫ MCQ બનાવો").',
+        '<b>Level 2 (Intermediate):</b> RAG એટલે AI ને અસલ પાઠ્યપુસ્તક (PDF/JSON) આપીને જ જવાબ લેવો — જેથી ભૂલ ન થાય.',
+        '<b>Level 3 (Pro):</b> Agentic AI ફક્ત ચેટ નથી કરતું — તે <b>Goal → Plan → Tool Use → Verify</b> દ્વારા આપમેળે કામ પૂર્ણ કરે છે!'
+      ]
+    };
+
+    const PHISH = [
+      { txt: '"તમને ₹50,000 લોટરી લાગી છે! પૈસા મેળવવા આ લિંક પર ક્લિક કરીને UPI PIN નાખો: bit.ly/free-cash"', scam: true },
+      { txt: '"વિદ્યાર્થીનો આધાર E-KYC કરવા માટે શાળાના શિક્ષકને https://sdms.udiseplus.gov.in પર ચેક કરો."', scam: false },
+      { txt: '"તમારું બેંક ખાતું આજે બંધ થઈ જશે! તરત તમારા મોબાઇલ પર આવેલો 6 અંકનો OTP અમને મોકલો."', scam: true }
+    ];
+    let phIdx = 0;
+
+    function showTrack(id, btn) {
+      document.querySelectorAll('.track-card').forEach((e) => e.classList.remove('active'));
+      document.getElementById('tr-' + id)?.classList.add('active');
+      document.querySelectorAll('.topbar .btn').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function setCourse(track, lvl, btn) {
+      document.getElementById('course-' + track).innerHTML = COURSES[track][lvl];
+      btn.parentElement.querySelectorAll('.lvl-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function completeTrack(track) {
+      const done = new Set(JSON.parse(localStorage.getItem('ssu_future_done') || '[]'));
+      done.add(track);
+      localStorage.setItem('ssu_future_done', JSON.stringify(Array.from(done)));
+      updateXP();
+    }
+
+    function updateXP() {
+      const done = JSON.parse(localStorage.getItem('ssu_future_done') || '[]');
+      const pct = Math.round((done.length / 5) * 100);
+      document.getElementById('xpBadge').textContent = `⚡ ${done.length * 20} XP • Self-Paced`;
+      document.getElementById('masteryFill').style.width = pct + '%';
+      document.getElementById('masteryTxt').textContent = `${done.length} / 5 Tracks Completed (${pct}%)`;
+    }
+
+    // 1. Cyber Security
+    function checkPwd() {
+      const p = document.getElementById('inpPwd').value;
+      let score = 0;
+      if (p.length >= 8) score++;
+      if (p.length >= 12) score++;
+      if (/[A-Z]/.test(p) && /[a-z]/.test(p)) score++;
+      if (/[0-9]/.test(p)) score++;
+      if (/[^A-Za-z0-9]/.test(p)) score++;
+      const msg = score >= 4 ? '🟢 ખૂબ મજબૂત (Strong!)' : score >= 2 ? '🟡 મધ્યમ — અંક અને @/# ઉમેરો' : '🔴 નબળો — હેકર સેકન્ડોમાં તોડી શકે!';
+      document.getElementById('pwdStat').textContent = `${msg} (Length: ${p.length})`;
+    }
+    function renderPhish() {
+      document.getElementById('phishBox').textContent = PHISH[phIdx].txt;
+    }
+    function answerPhish(guessScam) {
+      const isRight = guessScam === PHISH[phIdx].scam;
+      alert(isRight ? '🎉 સાચો જવાબ! તમે સાયબર ફ્રોડથી સુરક્ષિત છો.' : '⚠️ ખોટું! ક્યારેય અજાણી લિંક કે OTP શેર ન કરવો.');
+      phIdx = (phIdx + 1) % PHISH.length;
+      renderPhish();
+    }
+
+    // 2. Finance SIP Graph
+    function drawSip() {
+      const p = Number(document.getElementById('rngSipA').value);
+      const y = Number(document.getElementById('rngSipY').value);
+      const r = Number(document.getElementById('rngSipR').value) / 100 / 12;
+      const n = y * 12;
+      const invested = p * n;
+      const fv = Math.round(p * ((Math.pow(1 + r, n) - 1) / r) * (1 + r));
+      document.getElementById('lblSipA').textContent = '₹' + p.toLocaleString('en-IN');
+      document.getElementById('lblSipY').textContent = y + ' વર્ષ';
+      document.getElementById('lblSipR').textContent = Math.round(r * 12 * 100) + '%';
+      document.getElementById('sipStat').innerHTML = `તમારું રોકાણ: <b>₹${invested.toLocaleString('en-IN')}</b> → કુલ મૂલ્ય: <b style="color:#34d399">₹${fv.toLocaleString('en-IN')}</b> (નફો: ₹${(fv - invested).toLocaleString('en-IN')})`;
+      const hInv = Math.max(12, (invested / fv) * 150);
+      document.getElementById('svgSip').innerHTML = `
+        <line x1="40" y1="180" x2="380" y2="180" stroke="#64748b" stroke-width="2"/>
+        <rect x="95" y="${180 - hInv}" width="75" height="${hInv}" rx="8" fill="#38bdf8"/>
+        <text x="132" y="${172 - hInv}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">રોકાણ</text>
+        <rect x="235" y="30" width="75" height="150" rx="8" fill="#10b981"/>
+        <text x="272" y="22" text-anchor="middle" fill="#34d399" font-size="12" font-weight="800">કુલ મૂલ્ય</text>`;
+    }
+
+    // 3. Blockchain Hash Simulator
+    function miniHash(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return ('00000000' + (h >>> 0).toString(16)).slice(-8);
+    }
+    let minedHash1 = '', minedHash2 = '';
+    function mineChain() {
+      minedHash1 = miniHash('0000|' + document.getElementById('inpBlk1').value);
+      minedHash2 = miniHash(minedHash1 + '|' + document.getElementById('inpBlk2').value);
+      updateChain();
+    }
+    function updateChain() {
+      const h1 = miniHash('0000|' + document.getElementById('inpBlk1').value);
+      const h2 = miniHash(h1 + '|' + document.getElementById('inpBlk2').value);
+      document.getElementById('hash1').textContent = h1;
+      document.getElementById('prev2').textContent = h1;
+      document.getElementById('hash2').textContent = h2;
+      document.getElementById('blk1').classList.toggle('broken', h1 !== minedHash1);
+      document.getElementById('blk2').classList.toggle('broken', h2 !== minedHash2);
+    }
+
+    // 4. Space Orbit 60fps
+    let spTick = 0;
+    function spaceLoop() {
+      spTick += 0.02;
+      const cv = document.getElementById('cvSpace');
+      if (cv && document.getElementById('tr-space').classList.contains('active')) {
+        const ctx = cv.getContext('2d');
+        ctx.clearRect(0, 0, 420, 290);
+        ctx.beginPath(); ctx.arc(210, 145, 22, 0, Math.PI * 2); ctx.fillStyle = '#facc15'; ctx.fill();
+        const planets = [
+          { r: 44, sz: 5, spd: 2.2, col: '#94a3b8' },
+          { r: 72, sz: 8, spd: 1.3, col: '#38bdf8' },
+          { r: 102, sz: 6, spd: 0.9, col: '#ef4444' },
+          { r: 132, sz: 11, spd: 0.5, col: '#f59e0b' }
+        ];
+        planets.forEach((pl) => {
+          ctx.beginPath(); ctx.arc(210, 145, pl.r, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(148,163,184,0.22)'; ctx.stroke();
+          const px = 210 + pl.r * Math.cos(spTick * pl.spd), py = 145 + pl.r * Math.sin(spTick * pl.spd);
+          ctx.beginPath(); ctx.arc(px, py, pl.sz, 0, Math.PI * 2); ctx.fillStyle = pl.col; ctx.fill();
+        });
+      }
+      requestAnimationFrame(spaceLoop);
+    }
+
+    // 5. Agentic AI Loop
+    function runAgentSim() {
+      const task = document.getElementById('selAgentTask').selectedOptions[0].textContent;
+      const log = document.getElementById('agentLog');
+      const steps = [
+        `🎯 [GOAL] ${task}`,
+        `🧠 [PLAN] ડેટાબેઝ, નિયમો અને યોગ્ય Tool પસંદ કરું છું...`,
+        `🛠️ [TOOL USE] Sheet / RAG / Timetable Engine એક્ઝિક્યુટ થઈ રહ્યું છે...`,
+        `✅ [VERIFY] 0 Errors verified — કાર્ય સફળતાપૂર્વક પૂર્ણ!`
+      ];
+      log.innerHTML = '';
+      steps.forEach((st, idx) => {
+        setTimeout(() => { log.innerHTML += st + '<br/>'; }, idx * 550);
+      });
+    }
+
+    Object.keys(COURSES).forEach((k) => { document.getElementById('course-' + k).innerHTML = COURSES[k][0]; });
+    checkPwd(); renderPhish(); drawSip(); mineChain(); updateXP();
+    requestAnimationFrame(spaceLoop);
+  </script>
+</body>
+</html>
