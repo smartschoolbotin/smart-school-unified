@@ -48,34 +48,143 @@ document.getElementById('btnStopQueue').addEventListener('click', () => {
   addLog('⏹ Full Queue stopped by user.', 'err');
 });
 
+async function updateDailyAudit(okDelta, errDelta, record) {
+  const today = new Date().toISOString().slice(0, 10);
+  const stored = await chrome.storage.local.get(['ssu_daily_audit']);
+  let audit = stored.ssu_daily_audit;
+  if (!audit || audit.date !== today) audit = { date: today, ok: 0, err: 0, entries: [] };
+  audit.ok += okDelta;
+  audit.err += errDelta;
+  if (record) audit.entries.push({ time: new Date().toLocaleTimeString('en-US', { hour12: false }), ...record });
+  if (audit.entries.length > 500) audit.entries = audit.entries.slice(-500);
+  await chrome.storage.local.set({ ssu_daily_audit: audit });
+  const sumEl = document.getElementById('dailyAuditSummary');
+  if (sumEl) sumEl.textContent = `Today (${today}): ✅ ${audit.ok} • ❌ ${audit.err}`;
+}
+
+async function refreshQueueStateUI() {
+  const stored = await chrome.storage.local.get(['ssu_queue_state', 'ssu_daily_audit']);
+  const st = stored.ssu_queue_state;
+  const resumeBtn = document.getElementById('btnResumeQueue');
+  const retryBtn = document.getElementById('btnRetryFailed');
+  if (resumeBtn) {
+    if (st && typeof st.nextIdx === 'number' && st.nextIdx < (st.total || 0)) {
+      resumeBtn.style.display = 'inline-block';
+      resumeBtn.textContent = `⚡ Resume #${st.nextIdx + 1}/${st.total}`;
+    } else {
+      resumeBtn.style.display = 'none';
+    }
+  }
+  if (retryBtn) {
+    const fCount = Array.isArray(st?.failedIndices) ? st.failedIndices.length : 0;
+    retryBtn.style.display = fCount > 0 ? 'inline-block' : 'none';
+    retryBtn.textContent = `🔄 Retry Failed (${fCount})`;
+  }
+  const audit = stored.ssu_daily_audit;
+  const today = new Date().toISOString().slice(0, 10);
+  const sumEl = document.getElementById('dailyAuditSummary');
+  if (sumEl && audit && audit.date === today) {
+    sumEl.textContent = `Today (${today}): ✅ ${audit.ok} • ❌ ${audit.err}`;
+  }
+}
+
+async function runQueueIndices(indices, total) {
+  if (queueRunning || !indices.length) return;
+  queueRunning = true;
+  const wrap = document.getElementById('queueProgressWrap');
+  const bar = document.getElementById('queueProgressBar');
+  const pTxt = document.getElementById('queueProgressText');
+  const sTxt = document.getElementById('queueStatsText');
+  if (wrap) wrap.style.display = 'block';
+
+  let okCount = 0;
+  let errCount = 0;
+  const failedIndices = [];
+  addLog(`▶ Running Queue (${indices.length} student(s))...`, 'info');
+
+  for (let pos = 0; pos < indices.length; pos++) {
+    if (!queueRunning) break;
+    const i = indices[pos];
+    selActiveStudent.value = String(i);
+    await chrome.storage.local.set({ ssu_active_student_idx: i });
+
+    const res = await sendBg({
+      type: 'SSU_SEND_TO_ACTIVE_TAB',
+      payload: { action: 'SSU_AUTOFILL', studentIdx: i }
+    });
+    const label = selActiveStudent.options[i]?.textContent || `#${i + 1}`;
+    if (res.ok && res.response?.ok) {
+      okCount++;
+      addLog(`[${i + 1}/${total}] ${res.response.msg}`, 'ok');
+      await updateDailyAudit(1, 0, { student: label, status: 'SUCCESS', detail: res.response.msg || 'OK' });
+    } else {
+      errCount++;
+      failedIndices.push(i);
+      const errMsg = res.error || res.response?.error || 'Skipped';
+      addLog(`[${i + 1}/${total}] ${errMsg}`, 'err');
+      await updateDailyAudit(0, 1, { student: label, status: 'FAILED', detail: errMsg });
+    }
+
+    const pct = Math.round(((pos + 1) / indices.length) * 100);
+    if (bar) bar.style.width = `${pct}%`;
+    if (pTxt) pTxt.textContent = `${pos + 1} / ${indices.length} (${pct}%)`;
+    if (sTxt) sTxt.textContent = `✅ ${okCount} • ❌ ${errCount}`;
+
+    await chrome.storage.local.set({
+      ssu_queue_state: { nextIdx: i + 1, total, failedIndices, updatedAt: Date.now() }
+    });
+
+    // Human-safe jittered delay (1.2s - 2.0s) to avoid portal session timeouts
+    const jitter = 1200 + Math.floor(Math.random() * 800);
+    await new Promise((r) => setTimeout(r, jitter));
+  }
+  queueRunning = false;
+  await refreshQueueStateUI();
+  addLog(`✅ Queue finished: ✅ ${okCount} ok, ❌ ${errCount} failed.`, okCount ? 'ok' : 'info');
+}
+
 document.getElementById('btnRunFullQueue').addEventListener('click', async () => {
-  if (queueRunning) return;
   const total = selActiveStudent.options.length;
   if (total === 0 || selActiveStudent.options[0].textContent.includes('-- Scrape')) {
     addLog('Master list empty. Scrape or pull students first.', 'err');
     return;
   }
-  queueRunning = true;
   const startIdx = Number(selActiveStudent.value) || 0;
-  addLog(`▶ Starting Full Queue from student #${startIdx + 1} of ${total}...`, 'info');
+  const indices = [];
+  for (let i = startIdx; i < total; i++) indices.push(i);
+  await runQueueIndices(indices, total);
+});
 
-  for (let i = startIdx; i < total; i++) {
-    if (!queueRunning) break;
-    selActiveStudent.value = String(i);
-    await chrome.storage.local.set({ ssu_active_student_idx: i });
-    const res = await sendBg({
-      type: 'SSU_SEND_TO_ACTIVE_TAB',
-      payload: { action: 'SSU_AUTOFILL', studentIdx: i }
-    });
-    if (res.ok && res.response?.ok) {
-      addLog(`[${i + 1}/${total}] ${res.response.msg}`, 'ok');
-    } else {
-      addLog(`[${i + 1}/${total}] ${res.error || res.response?.error || 'Skipped'}`, 'err');
-    }
-    await new Promise((r) => setTimeout(r, 1500));
+document.getElementById('btnResumeQueue')?.addEventListener('click', async () => {
+  const total = selActiveStudent.options.length;
+  const stored = await chrome.storage.local.get(['ssu_queue_state']);
+  const nextIdx = stored.ssu_queue_state?.nextIdx || 0;
+  const indices = [];
+  for (let i = nextIdx; i < total; i++) indices.push(i);
+  await runQueueIndices(indices, total);
+});
+
+document.getElementById('btnRetryFailed')?.addEventListener('click', async () => {
+  const total = selActiveStudent.options.length;
+  const stored = await chrome.storage.local.get(['ssu_queue_state']);
+  const failed = stored.ssu_queue_state?.failedIndices || [];
+  await runQueueIndices(failed, total);
+});
+
+document.getElementById('btnExportAuditCsv')?.addEventListener('click', async () => {
+  const stored = await chrome.storage.local.get(['ssu_daily_audit']);
+  const entries = stored.ssu_daily_audit?.entries || [];
+  if (!entries.length) {
+    addLog('No audit entries for today yet.', 'err');
+    return;
   }
-  queueRunning = false;
-  addLog('✅ Full Queue run finished.', 'ok');
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = '\uFEFF' + ['Time,Student,Status,Detail', ...entries.map((e) => [e.time, e.student, e.status, e.detail].map(esc).join(','))].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `daily_sync_audit_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  addLog(`Exported ${entries.length} daily audit logs.`, 'ok');
 });
 
 function addLog(msg, level = 'info') {
@@ -232,7 +341,26 @@ document.getElementById('btnRunDoctor').addEventListener('click', async () => {
     for (const item of res.issues.slice(0, 50)) {
       const div = document.createElement('div');
       div.className = 'doctor-item';
-      div.textContent = `${item.name}: ${item.issue}`;
+      div.style.display = 'flex';
+      div.style.justifyContent = 'space-between';
+      div.style.alignItems = 'center';
+      div.style.gap = '6px';
+      const txt = document.createElement('span');
+      txt.textContent = `${item.name}: ${item.issue}`;
+      div.appendChild(txt);
+      const waBtn = document.createElement('button');
+      waBtn.className = 'btn success';
+      waBtn.style.padding = '3px 7px';
+      waBtn.style.fontSize = '10px';
+      waBtn.textContent = '💬 WA';
+      waBtn.title = 'Send Gujarati WhatsApp Alert to Parent';
+      waBtn.onclick = () => {
+        const msg = encodeURIComponent(`નમસ્તે વાલીશ્રી, તમારા બાળક (${item.name}) ની શાળા/સ્કોલરશિપ માહિતીમાં સુધારો બાકી છે: ${item.issue}. કૃપા કરીને જરૂરી આધાર/બેંક વિગતો શાળામાં મોકલશો.`);
+        const mob = String(item.mobile || '').replace(/\D/g, '');
+        const url = mob.length === 10 ? `https://wa.me/91${mob}?text=${msg}` : `https://wa.me/?text=${msg}`;
+        window.open(url, '_blank', 'noopener');
+      };
+      div.appendChild(waBtn);
       listEl.appendChild(div);
     }
   }
@@ -346,6 +474,7 @@ async function init() {
   }
   loadSidePanelNotice(isGujarat);
   await refreshStudentDropdown();
+  await refreshQueueStateUI();
   addLog('Unified Panel ready.', 'ok');
 }
 

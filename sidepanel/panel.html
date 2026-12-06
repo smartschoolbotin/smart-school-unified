@@ -59,6 +59,19 @@
           <button id="btnRunFullQueue" class="btn success">▶ Run Full Queue</button>
           <button id="btnStopQueue" class="btn warn">⏹ Stop Queue</button>
         </div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button id="btnResumeQueue" class="btn info" style="display:none;">⚡ Resume Checkpoint</button>
+          <button id="btnRetryFailed" class="btn warn" style="display:none;">🔄 Retry Failed (0)</button>
+        </div>
+        <div id="queueProgressWrap" style="margin-top:8px;display:none;">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-bottom:3px;">
+            <span id="queueProgressText">0 / 0</span>
+            <span id="queueStatsText">✅ 0 • ❌ 0</span>
+          </div>
+          <div style="width:100%;height:6px;background:#0f172a;border-radius:999px;overflow:hidden;">
+            <div id="queueProgressBar" style="width:0%;height:100%;background:linear-gradient(90deg,#06b6d4,#10b981);transition:width 0.25s;"></div>
+          </div>
+        </div>
       </div>
 
       <div class="card">
@@ -73,7 +86,11 @@
       </div>
 
       <div class="card">
-        <h3>Live Activity Log</h3>
+        <h3>📊 Today's Work Audit &amp; Log</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11px;color:#94a3b8;">
+          <span id="dailyAuditSummary">Today: ✅ 0 • ❌ 0</span>
+          <button id="btnExportAuditCsv" class="btn info" style="padding:4px 8px;font-size:10px;">⬇️ Audit CSV</button>
+        </div>
         <div id="logBox" class="log-box"></div>
       </div>
     </section>
