@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Complete Visual Math Lab — GeoGebra-Style (Std 1 to 8)</title>
+  <title>Complete GCERT Math Lab (Std 1 to 8) — GeoGebra-Style</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -14,10 +14,10 @@
     .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 18px; background:rgba(15,23,42,0.92); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:30; backdrop-filter:blur(12px); }
     .brand { font-size:17px; font-weight:800; color:var(--cyan); }
     .nav { display:flex; flex-wrap:wrap; gap:6px; }
-    .btn { padding:7px 12px; border-radius:9px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:12px; font-weight:700; cursor:pointer; text-decoration:none; transition:transform 0.15s ease, background 0.2s ease; }
+    .btn { padding:7px 11px; border-radius:9px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:11.5px; font-weight:700; cursor:pointer; text-decoration:none; transition:transform 0.15s ease, background 0.2s ease; }
     .btn:hover { transform:translateY(-1px); }
     .btn.active { background:linear-gradient(135deg,#06b6d4,#2563eb); border-color:#60a5fa; color:#fff; }
-    .wrap { max-width:1120px; margin:0 auto; padding:22px 20px; }
+    .wrap { max-width:1140px; margin:0 auto; padding:22px 20px; }
     .lab-card { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:22px; display:none; grid-template-columns:1fr 340px; gap:22px; align-items:center; }
     .lab-card.active { display:grid; }
     .stage { background:#030712; border:1px solid #1e293b; border-radius:16px; min-height:350px; display:flex; align-items:center; justify-content:center; padding:16px; overflow:hidden; }
@@ -30,11 +30,14 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">📐 Visual Math Lab <span style="font-size:11px;color:#34d399;">(8 Concepts)</span></div>
+    <div class="brand">📐 GCERT Math Lab <span style="font-size:11px;color:#34d399;">(Std 1–8 Complete • 11 Labs)</span></div>
     <div class="nav">
-      <button class="btn active" onclick="showLab('angle', this)">📐 ખૂણા</button>
+      <button class="btn active" onclick="showLab('placeval', this)">🧱 સ્થાનકિંમત (1-4)</button>
+      <button class="btn" onclick="showLab('clock', this)">🕒 ઘડિયાળ (1-5)</button>
+      <button class="btn" onclick="showLab('angle', this)">📐 ખૂણા</button>
       <button class="btn" onclick="showLab('fraction', this)">🍕 અપૂર્ણાંક</button>
       <button class="btn" onclick="showLab('area', this)">📏 ક્ષેત્રફળ</button>
+      <button class="btn" onclick="showLab('symmetry', this)">🦋 સંમિતિ</button>
       <button class="btn" onclick="showLab('numline', this)">🐸 સંખ્યારેખા</button>
       <button class="btn" onclick="showLab('triangle', this)">🔺 પાયથાગોરસ</button>
       <button class="btn" onclick="showLab('circle', this)">⭕ વર્તુળ</button>
@@ -47,8 +50,33 @@
   </header>
 
   <div class="wrap">
+    <!-- 0A. PLACE VALUE BLOCKS (STD 1-4) -->
+    <div id="lab-placeval" class="lab-card active">
+      <div class="stage"><svg id="svgPV" viewBox="0 0 380 280" width="100%" height="280"></svg></div>
+      <div class="controls">
+        <h2>🧱 સ્થાનકિંમત બ્લોક્સ (Std 1–4)</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0;">સો, દશક અને એકમના બ્લોક્સ વડે સંખ્યાની વિસ્તૃત સમજ મેળવો.</p>
+        <div id="pvReadout" class="stat-pill">245 = 200 + 40 + 5</div>
+        <label><span>સો (Hundreds):</span><span id="lblPvH">2</span></label><input id="rngPvH" type="range" min="0" max="5" value="2" oninput="drawPV()" />
+        <label><span>દશક (Tens):</span><span id="lblPvT">4</span></label><input id="rngPvT" type="range" min="0" max="9" value="4" oninput="drawPV()" />
+        <label><span>એકમ (Ones):</span><span id="lblPvO">5</span></label><input id="rngPvO" type="range" min="0" max="9" value="5" oninput="drawPV()" />
+      </div>
+    </div>
+
+    <!-- 0B. ANALOG CLOCK (STD 1-5) -->
+    <div id="lab-clock" class="lab-card">
+      <div class="stage"><svg id="svgClock" viewBox="0 0 280 280" width="270" height="270"></svg></div>
+      <div class="controls">
+        <h2>🕒 સમય &amp; ઘડિયાળ (Std 1–5)</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0;">કલાક અને મિનિટ કાંટો ફેરવીને સવા, સાડા, પોણા શીખો.</p>
+        <div id="clkReadout" class="stat-pill">03:15 — સવા ત્રણ</div>
+        <label><span>કલાક (Hour):</span><span id="lblClkH">3</span></label><input id="rngClkH" type="range" min="1" max="12" value="3" oninput="drawClock()" />
+        <label><span>મિનિટ (Minute):</span><span id="lblClkM">15</span></label><input id="rngClkM" type="range" min="0" max="55" step="5" value="15" oninput="drawClock()" />
+      </div>
+    </div>
+
     <!-- 1. ANGLE EXPLORER -->
-    <div id="lab-angle" class="lab-card active">
+    <div id="lab-angle" class="lab-card">
       <div class="stage"><svg id="svgAngle" viewBox="0 0 360 320" width="100%" height="320"></svg></div>
       <div class="controls">
         <h2>📐 ખૂણા માપક (Angle Explorer)</h2>
@@ -87,6 +115,18 @@
         <input id="rngW" type="range" min="1" max="12" value="6" oninput="drawArea()" />
         <label><span>પહોળાઈ (Width):</span><span id="lblH">4</span></label>
         <input id="rngH" type="range" min="1" max="9" value="4" oninput="drawArea()" />
+      </div>
+    </div>
+
+    <!-- 3B. SYMMETRY MIRROR (STD 4-7) -->
+    <div id="lab-symmetry" class="lab-card">
+      <div class="stage"><svg id="svgSym" viewBox="0 0 340 280" width="100%" height="280"></svg></div>
+      <div class="controls">
+        <h2>🦋 સંમિતિ અરીસો (Line Symmetry)</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0;">ડાબી બાજુનો આકાર બદલો — જમણી બાજુ તેનું exact પ્રતિબિંબ બને છે!</p>
+        <div class="stat-pill">સંમિતિ રેખા બંને બાજુઓને બરાબર બે સરખા ભાગમાં વહેંચે છે.</div>
+        <label><span>આકારની પહોળાઈ:</span><span id="lblSym">70</span></label>
+        <input id="rngSym" type="range" min="25" max="120" value="70" oninput="drawSym()" />
       </div>
     </div>
 
@@ -135,7 +175,7 @@
       <div class="stage"><svg id="svgAlg" viewBox="0 0 380 280" width="100%" height="280"></svg></div>
       <div class="controls">
         <h2>⚖️ એક ચલ સુરેખ સમીકરણ ત્રાજવું</h2>
-        <p style="font-size:13px;color:var(--muted);margin:0;">સમીકરણ <b>2x + b = c</b> નું ત્રાજવું સંતુલિત કરવા સાચી x કિંમત શોધો!</p>
+        <p style="font-size:13px;color:var(--muted);margin:0;">સમીકરણ <b>2x + 4 = c</b> નું ત્રાજવું સંતુલિત કરવા સાચી x કિંમત શોધો!</p>
         <div id="algReadout" class="stat-pill">2x + 4 = 10</div>
         <label><span>ચલ x ની કિંમત:</span><span id="lblAlgX">3</span></label>
         <input id="rngAlgX" type="range" min="0" max="10" value="3" oninput="drawAlgebra()" />
@@ -165,6 +205,51 @@
       document.getElementById('lab-' + id)?.classList.add('active');
       document.querySelectorAll('.topbar .btn').forEach((b) => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
+    }
+
+    function drawPV() {
+      const h = Number(document.getElementById('rngPvH').value);
+      const t = Number(document.getElementById('rngPvT').value);
+      const o = Number(document.getElementById('rngPvO').value);
+      document.getElementById('lblPvH').textContent = h; document.getElementById('lblPvT').textContent = t; document.getElementById('lblPvO').textContent = o;
+      const total = h * 100 + t * 10 + o;
+      document.getElementById('pvReadout').textContent = `${total} = ${h * 100} (સો) + ${t * 10} (દશક) + ${o} (એકમ)`;
+      let svg = '';
+      for (let i = 0; i < h; i++) svg += `<rect x="${20 + i * 24}" y="40" width="20" height="80" rx="4" fill="#38bdf8" stroke="#020617"/><text x="${30 + i * 24}" y="85" text-anchor="middle" fill="#020617" font-size="10" font-weight="800">100</text>`;
+      for (let i = 0; i < t; i++) svg += `<rect x="${155 + i * 14}" y="60" width="11" height="60" rx="3" fill="#34d399" stroke="#020617"/>`;
+      for (let i = 0; i < o; i++) svg += `<rect x="${300 + (i % 3) * 20}" y="${60 + Math.floor(i / 3) * 20}" width="16" height="16" rx="3" fill="#f59e0b"/>`;
+      svg += `<text x="70" y="150" fill="#38bdf8" font-size="13" font-weight="700">સો: ${h}</text><text x="200" y="150" fill="#34d399" font-size="13" font-weight="700">દશક: ${t}</text><text x="315" y="150" fill="#f59e0b" font-size="13" font-weight="700">એકમ: ${o}</text>`;
+      svg += `<text x="190" y="220" text-anchor="middle" fill="#fff" font-size="44" font-weight="800">${total}</text>`;
+      document.getElementById('svgPV').innerHTML = svg;
+    }
+
+    function drawClock() {
+      const h = Number(document.getElementById('rngClkH').value), m = Number(document.getElementById('rngClkM').value);
+      document.getElementById('lblClkH').textContent = h; document.getElementById('lblClkM').textContent = m;
+      const gujWord = m === 0 ? `${h} વાગ્યા` : m === 15 ? `સવા ${h}` : m === 30 ? `સાડા ${h}` : m === 45 ? `પોણા ${h === 12 ? 1 : h + 1}` : `${h} કલાક ${m} મિનિટ`;
+      document.getElementById('clkReadout').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} — ${gujWord}`;
+      const cx = 140, cy = 140, r = 110;
+      let marks = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#0f172a" stroke="#38bdf8" stroke-width="4"/>`;
+      for (let n = 1; n <= 12; n++) {
+        const a = (n * 30 - 90) * Math.PI / 180;
+        marks += `<text x="${cx + 88 * Math.cos(a)}" y="${cy + 88 * Math.sin(a) + 5}" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="700">${n}</text>`;
+      }
+      const ha = ((h % 12 + m / 60) * 30 - 90) * Math.PI / 180;
+      const ma = (m * 6 - 90) * Math.PI / 180;
+      marks += `<line x1="${cx}" y1="${cy}" x2="${cx + 55 * Math.cos(ha)}" y2="${cy + 55 * Math.sin(ha)}" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>`;
+      marks += `<line x1="${cx}" y1="${cy}" x2="${cx + 80 * Math.cos(ma)}" y2="${cy + 80 * Math.sin(ma)}" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>`;
+      marks += `<circle cx="${cx}" cy="${cy}" r="6" fill="#fff"/>`;
+      document.getElementById('svgClock').innerHTML = marks;
+    }
+
+    function drawSym() {
+      const w = Number(document.getElementById('rngSym').value);
+      document.getElementById('lblSym').textContent = w;
+      const cx = 170;
+      document.getElementById('svgSym').innerHTML = `
+        <line x1="${cx}" y1="20" x2="${cx}" y2="260" stroke="#f59e0b" stroke-width="3" stroke-dasharray="6 4"/>
+        <polygon points="${cx},60 ${cx - w},120 ${cx - w * 0.6},220 ${cx},190" fill="rgba(56,189,248,0.35)" stroke="#38bdf8" stroke-width="3"/>
+        <polygon points="${cx},60 ${cx + w},120 ${cx + w * 0.6},220 ${cx},190" fill="rgba(52,211,153,0.35)" stroke="#34d399" stroke-width="3"/>`;
     }
 
     function drawAngle() {
@@ -270,10 +355,7 @@
 
     function drawAlgebra() {
       const x = Number(document.getElementById('rngAlgX').value), c = Number(document.getElementById('rngAlgC').value);
-      const left = 2 * x + 4;
-      const diff = left - c;
-      const tilt = Math.max(-18, Math.min(18, diff * 1.6));
-      const balanced = diff === 0;
+      const left = 2 * x + 4, diff = left - c, tilt = Math.max(-18, Math.min(18, diff * 1.6)), balanced = diff === 0;
       document.getElementById('lblAlgX').textContent = x; document.getElementById('lblAlgC').textContent = c;
       document.getElementById('algReadout').innerHTML = `2(${x}) + 4 = <b>${left}</b> vs <b>${c}</b> — ${balanced ? '<span style="color:#34d399">✅ સંતુલિત (x=' + x + ' સાચો જવાબ!)</span>' : '<span style="color:#fcd34d">⚖️ અસંતુલિત</span>'}`;
       document.getElementById('svgAlg').innerHTML = `
@@ -301,7 +383,7 @@
       document.getElementById('svgGraph').innerHTML = bars;
     }
 
-    drawAngle(); drawFraction(); drawArea(); drawNumLine(); drawTriangle(); drawCircle(); drawAlgebra(); drawGraph();
+    drawPV(); drawClock(); drawSym(); drawAngle(); drawFraction(); drawArea(); drawNumLine(); drawTriangle(); drawCircle(); drawAlgebra(); drawGraph();
   </script>
 </body>
 </html>
