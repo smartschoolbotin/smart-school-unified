@@ -177,6 +177,13 @@
         descEn: 'Grade-filtered Student Workspace, Wordwall Games, Teacher Sync & Printable Gold Certificates.',
         descGu: 'ધોરણ મુજબ વિદ્યાર્થી પોર્ટલ, Wordwall ગેમ્સ, Teacher Sync અને 🏆 ગોલ્ડ સર્ટિફિકેટ.',
         defaultUrl: '../student_portal/index.html'
+      },
+      {
+        id: 'nipun_gujarat',
+        title: '🎯 NIPUN Gujarat (FLN)',
+        descEn: '3-Color GCERT Ladder (Yellow/Pink/Green), V.L.G. Mastery & WhatsApp FLN Report.',
+        descGu: '૩-કલર FLN મેટ્રિક્સ (Yellow/Pink/Green), V.L.G. વાંચન-લેખન-ગણન & WhatsApp રિપોર્ટ.',
+        defaultUrl: '../nipun_gujarat/index.html'
       }
     ];
 
@@ -287,7 +294,8 @@
         result_portal: document.getElementById('inpUrlResult').value.trim(),
         teacher_studio: '../teacher_studio/index.html',
         future_skills: '../teacher_studio/future_lab.html',
-        student_portal: '../student_portal/index.html'
+        student_portal: '../student_portal/index.html',
+        nipun_gujarat: '../nipun_gujarat/index.html'
       };
       localStorage.setItem('ssu_hub_' + udise, JSON.stringify(urls));
 
@@ -345,6 +353,7 @@
         if (e.key === '4') openProject('teacher_studio');
         if (e.key === '5') openProject('future_skills');
         if (e.key === '6') openProject('student_portal');
+        if (e.key === '7') openProject('nipun_gujarat');
       });
     });
 

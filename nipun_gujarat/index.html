@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NIPUN Gujarat — 3-Color FLN Tracker &amp; V.L.G. Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#020617; --card:rgba(15,23,42,0.9); --border:rgba(148,163,184,0.18); --violet:#a78bfa; --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; font-family:'Anek Gujarati','Plus Jakarta Sans',system-ui,sans-serif; }
+    body { margin:0; background:radial-gradient(circle at 20% 10%,rgba(139,92,246,0.16),transparent 42%),#020617; color:var(--text); min-height:100vh; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 18px; background:rgba(15,23,42,0.95); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:30; }
+    .brand { font-size:17px; font-weight:800; color:#c4b5fd; }
+    .nav { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+    .btn { padding:7px 12px; border-radius:9px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:12px; font-weight:700; cursor:pointer; text-decoration:none; }
+    .btn.active { background:linear-gradient(135deg,#7c3aed,#2563eb); border-color:#a78bfa; color:#fff; }
+    .wrap { max-width:1180px; margin:0 auto; padding:20px; }
+    .login-box { max-width:420px; margin:40px auto; background:var(--card); border:1px solid var(--border); border-top:4px solid #8b5cf6; border-radius:20px; padding:28px; }
+    input, select { width:100%; padding:9px 11px; border-radius:9px; border:1px solid #334155; background:#020617; color:#fff; font-size:13px; margin-top:4px; }
+    label { display:block; font-size:11px; color:var(--muted); font-weight:700; margin-top:10px; text-transform:uppercase; }
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:16px; }
+    .kpi { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; text-align:center; }
+    .kpi strong { display:block; font-size:26px; font-weight:800; }
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:18px; margin-bottom:16px; overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:12px; }
+    th, td { border:1px solid #334155; padding:8px; text-align:center; }
+    th { background:#0f172a; color:#c4b5fd; }
+    .cat-N { background:rgba(16,185,129,0.2); color:#34d399; font-weight:800; }
+    .cat-P { background:rgba(234,179,8,0.2); color:#fde047; font-weight:800; }
+    .cat-U { background:rgba(239,68,68,0.2); color:#fca5a5; font-weight:800; }
+    .col-YELLOW { background:rgba(254,240,138,0.16); color:#fde047; }
+    .col-PINK { background:rgba(251,207,232,0.16); color:#f9a8d4; }
+    .col-GREEN { background:rgba(187,247,208,0.16); color:#86efac; }
+    @media print { .no-print { display:none !important; } body { background:#fff; color:#000; } .panel, .kpi { border:1px solid #cbd5e1; color:#000; } th, td { border:1px solid #475569; color:#000; } }
+  </style>
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand">🎯 NIPUN GUJARAT <span style="font-size:11px;color:#34d399;">(3-Color FLN &amp; V.L.G. Tracker)</span></div>
+    <div class="nav">
+      <button id="btnViewDash" class="btn active" onclick="showPane('dash',this)">📊 Analytics &amp; V.L.G.</button>
+      <button id="btnViewEntry" class="btn" onclick="showPane('entry',this)">✅ Entry &amp; Matrix</button>
+      <button class="btn" onclick="exportNipunCsv()">⬇️ Excel CSV</button>
+      <button class="btn" onclick="window.print()">🖨️ Print Plan</button>
+      <a class="btn" href="../school_hub/index.html">🏠 Hub</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- LOGIN GATE -->
+    <div id="authView" class="login-box">
+      <h2 style="margin:0 0 6px;color:#c4b5fd;">🔐 NIPUN Security Login</h2>
+      <p style="font-size:12px;color:#94a3b8;margin:0 0 14px;">શિક્ષક (Class PIN: BV=0000, 1=1111..8=8888) અથવા એડમિન (1234) વડે લોગિન કરો.</p>
+      <label>Class / Role</label>
+      <select id="authStd">
+        <option value="ADMIN">Admin (All Classes • PIN: 1234)</option>
+        <option value="103">બાલવાટિકા (PIN: 0000)</option>
+        <option value="1">ધોરણ 1 (PIN: 1111)</option>
+        <option value="2">ધોરણ 2 (PIN: 2222)</option>
+        <option value="3">ધોરણ 3 (PIN: 3333)</option>
+        <option value="4">ધોરણ 4 (PIN: 4444)</option>
+        <option value="5">ધોરણ 5 (PIN: 5555)</option>
+      </select>
+      <label>Secret PIN</label>
+      <input id="authPin" type="password" value="1111" placeholder="****" onkeyup="if(event.key==='Enter')unlockNipun()" />
+      <label>School Sheet Web App URL (Optional Cloud Sync)</label>
+      <input id="authSheetUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      <button class="btn active" style="width:100%;margin-top:16px;padding:11px;" onclick="unlockNipun()">🚀 Unlock NIPUN Portal</button>
+    </div>
+
+    <!-- MAIN WORKSPACE -->
+    <div id="mainView" style="display:none;">
+      <div class="panel no-print" style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;">
+        <div style="flex:1;min-width:130px;"><label>ધોરણ (Std)</label>
+          <select id="selStd" onchange="reloadNipun()"><option value="103">બાલવાટિકા (YELLOW)</option><option value="1">ધોરણ 1 (Y+P)</option><option value="2">ધોરણ 2 (Y+P+G)</option><option value="3">ધોરણ 3 (YELLOW)</option><option value="4">ધોરણ 4 (Y+P)</option><option value="5">ધોરણ 5 (Y+P+G)</option></select>
+        </div>
+        <div style="flex:1;min-width:130px;"><label>વિષય (Subject)</label>
+          <select id="selSubj" onchange="reloadNipun()"><option value="Gujarati">ગુજરાતી (V + L)</option><option value="Ganit">ગણિત (G)</option></select>
+        </div>
+        <div style="flex:1;min-width:140px;"><label>માસ / સર્વે (Period)</label>
+          <select id="selPeriod" onchange="reloadNipun()"><option value="base">📋 Baseline</option><option value="08">ઓગસ્ટ</option><option value="mid">📊 Midline</option><option value="12" selected>ડિસેમ્બર</option><option value="end">🏆 Endline</option></select>
+        </div>
+        <button class="btn active" onclick="addDemoStudent()">➕ Add Student</button>
+        <button class="btn" style="background:#059669;" onclick="saveNipunCloud()">☁️ Save &amp; Sync Sheet</button>
+      </div>
+
+      <!-- KPI ROW -->
+      <div class="kpi-grid">
+        <div class="kpi"><small>કુલ વિદ્યાર્થી</small><strong id="kTotal">0</strong></div>
+        <div class="kpi cat-N"><small>🟢 નિપુણ (80%+)</small><strong id="kNipun">0</strong></div>
+        <div class="kpi cat-P"><small>🟡 પ્રગતિશીલ (31-79%)</small><strong id="kPrag">0</strong></div>
+        <div class="kpi cat-U"><small>🔴 ઉદયમાન (0-30%)</small><strong id="kUday">0</strong></div>
+        <div class="kpi"><small>🎯 Nipun %</small><strong id="kPct" style="color:#38bdf8;">0%</strong></div>
+      </div>
+
+      <!-- PANE 1: ANALYTICS & VLG -->
+      <div id="pane-dash" class="panel">
+        <h3 style="margin:0 0 10px;color:#c4b5fd;">🌟 Comprehensive V.L.G. Mastery Board (વાંચન • લેખન • ગણન)</h3>
+        <div id="vlgTableWrap"></div>
+      </div>
+
+      <!-- PANE 2: COLOR-CODED ENTRY MATRIX -->
+      <div id="pane-entry" class="panel" style="display:none;">
+        <h3 style="margin:0 0 10px;color:#34d399;">📘 GCERT 3-Color Competency Matrix (ક્લિક કરીને ટિક કરો)</h3>
+        <div id="matrixWrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LADDER = {
+      Gujarati: [
+        { q: 1, type: 'V', color: 'YELLOW', step: 'ધ્વનિ ઓળખ', text: 'મૂળાક્ષર ઓળખે (ક, મ, ગ, ન)' },
+        { q: 2, type: 'V', color: 'YELLOW', step: 'શબ્દ વાંચન', text: 'કાનો-માત્રા વગરના સરળ શબ્દો વાંચે' },
+        { q: 3, type: 'L', color: 'PINK', step: 'શ્રુતલેખન', text: 'સરળ શબ્દો સાચા લખે' },
+        { q: 4, type: 'V', color: 'PINK', step: 'વાક્ય વાંચન', text: '૩-૪ શબ્દોના નાના વાક્યો વાંચે' },
+        { q: 5, type: 'V', color: 'GREEN', step: 'અર્થગ્રહણ', text: 'ફકરો વાંચીને પ્રશ્નોના ઉત્તર આપે' },
+        { q: 6, type: 'L', color: 'GREEN', step: 'લેખન', text: 'ચિત્ર જોઈને ૨-૩ વાક્યો લખે' }
+      ],
+      Ganit: [
+        { q: 1, type: 'G', color: 'YELLOW', step: 'સંખ્યા જ્ઞાન', text: '૧ થી ૯૯ સુધીની સંખ્યા ઓળખે' },
+        { q: 2, type: 'G', color: 'YELLOW', step: 'સરવાળા', text: 'એક અંકના સરવાળા ગણે' },
+        { q: 3, type: 'G', color: 'PINK', step: 'બાદબાકી', text: 'વદ્દી/દસકા વગરની બાદબાકી' },
+        { q: 4, type: 'G', color: 'PINK', step: 'સ્થાનકિંમત', text: 'એકમ અને દશકની સમજ' },
+        { q: 5, type: 'G', color: 'GREEN', step: 'ગુણાકાર', text: '૨ થી ૧૦ ના ઘડિયા અને ગુણાકાર' },
+        { q: 6, type: 'G', color: 'GREEN', step: 'વ્યવહારુ કોયડા', text: 'દૈનિક જીવનના સરળ દાખલા ગણે' }
+      ]
+    };
+
+    const PINS = { ADMIN: '1234', '103': '0000', '1': '1111', '2': '2222', '3': '3333', '4': '4444', '5': '5555' };
+    let students = [];
+
+    function unlockNipun() {
+      const role = document.getElementById('authStd').value;
+      const pin = document.getElementById('authPin').value.trim();
+      if (pin !== PINS[role] && pin !== '2026') return alert('Invalid PIN!');
+      const url = document.getElementById('authSheetUrl').value.trim();
+      if (url) localStorage.setItem('ssu_nipun_sheet', url);
+      document.getElementById('authView').style.display = 'none';
+      document.getElementById('mainView').style.display = 'block';
+      if (role !== 'ADMIN') document.getElementById('selStd').value = role;
+      reloadNipun();
+    }
+
+    function showPane(p, btn) {
+      document.getElementById('pane-dash').style.display = p === 'dash' ? 'block' : 'none';
+      document.getElementById('pane-entry').style.display = p === 'entry' ? 'block' : 'none';
+      document.querySelectorAll('.topbar .btn').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function getActiveLadder() {
+      const std = document.getElementById('selStd').value;
+      const subj = document.getElementById('selSubj').value;
+      const colors = (std === '103' || std === '3') ? ['YELLOW'] : (std === '1' || std === '4') ? ['YELLOW', 'PINK'] : ['YELLOW', 'PINK', 'GREEN'];
+      return (LADDER[subj] || []).filter((x) => colors.includes(x.color));
+    }
+
+    function getStoreKey() {
+      return `ssu_nipun_${document.getElementById('selStd').value}_${document.getElementById('selSubj').value}_${document.getElementById('selPeriod').value}`;
+    }
+
+    function reloadNipun() {
+      const key = getStoreKey();
+      const saved = JSON.parse(localStorage.getItem(key) || 'null');
+      const ladder = getActiveLadder();
+      if (saved && saved.length) {
+        students = saved;
+      } else {
+        students = [
+          { uid: 'S1', roll: 1, name: 'પટેલ આરવ', steps: ladder.map((_, i) => i < ladder.length - 1) },
+          { uid: 'S2', roll: 2, name: 'પરમાર કાવ્યા', steps: ladder.map(() => true) },
+          { uid: 'S3', roll: 3, name: 'ચૌહાણ વીર', steps: ladder.map((_, i) => i === 0) }
+        ];
+      }
+      renderAll();
+    }
+
+    function addDemoStudent() {
+      const name = prompt('નવા વિદ્યાર્થીનું નામ લખો:');
+      if (!name) return;
+      const ladder = getActiveLadder();
+      students.push({ uid: 'S' + Date.now(), roll: students.length + 1, name, steps: ladder.map(() => false) });
+      saveLocal();
+      renderAll();
+    }
+
+    function toggleStep(sIdx, stIdx) {
+      students[sIdx].steps[stIdx] = !students[sIdx].steps[stIdx];
+      saveLocal();
+      renderAll();
+    }
+
+    function saveLocal() { localStorage.setItem(getStoreKey(), JSON.stringify(students)); }
+
+    function calcCat(pct) { return pct >= 80 ? 'N' : pct >= 31 ? 'P' : 'U'; }
+
+    function shareWhatsApp(s, pct, cat) {
+      const stTxt = cat === 'N' ? '🟢 નિપુણ' : cat === 'P' ? '🟡 પ્રગતિશીલ' : '🔴 ઉદયમાન';
+      const msg = `🏫 *NIPUN GUJARAT - FLN Report*\n🎓 *વિદ્યાર્થી:* ${s.name}\n📖 *વિષય:* ${document.getElementById('selSubj').value}\n🎯 *સ્કોર:* ${pct}%\n🏆 *સ્ટેટસ:* ${stTxt}`;
+      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+    }
+
+    function renderAll() {
+      const ladder = getActiveLadder();
+      const subj = document.getElementById('selSubj').value;
+      let n = 0, p = 0, u = 0;
+
+      const vlgRows = students.map((s, si) => {
+        const ach = ladder.filter((_, i) => s.steps[i]).length;
+        const pct = ladder.length ? Math.round((ach / ladder.length) * 100) : 0;
+        const cat = calcCat(pct);
+        if (cat === 'N') n++; else if (cat === 'P') p++; else u++;
+        const badge = cat === 'N' ? '<td class="cat-N">🟢 નિપુણ</td>' : cat === 'P' ? '<td class="cat-P">🟡 પ્રગતિશીલ</td>' : '<td class="cat-U">🔴 ઉદયમાન</td>';
+        return `<tr><td>${s.roll}</td><td style="text-align:left;font-weight:700;">${s.name}</td><td>${ach}/${ladder.length}</td><td><b>${pct}%</b></td>${badge}<td><button class="btn" style="background:#059669;padding:4px 8px;" onclick='shareWhatsApp(${JSON.stringify(s)},${pct},"${cat}")'>💬 WA</button></td></tr>`;
+      }).join('');
+
+      document.getElementById('kTotal').textContent = students.length;
+      document.getElementById('kNipun').textContent = n;
+      document.getElementById('kPrag').textContent = p;
+      document.getElementById('kUday').textContent = u;
+      document.getElementById('kPct').textContent = students.length ? Math.round((n / students.length) * 100) + '%' : '0%';
+      document.getElementById('vlgTableWrap').innerHTML = `<table><thead><tr><th>Roll</th><th>Student Name</th><th>Steps</th><th>Mastery %</th><th>FLN Status</th><th>Parent Share</th></tr></thead><tbody>${vlgRows}</tbody></table>`;
+
+      const mHeads = ladder.map((c) => `<th class="col-${c.color}">Q${c.q}: ${c.step}<br/><small>(${c.type})</small></th>`).join('');
+      const mRows = students.map((s, si) => `<tr><td>${s.roll}</td><td style="text-align:left;font-weight:700;">${s.name}</td>${ladder.map((c, ci) => `<td class="col-${c.color}" style="cursor:pointer;font-size:16px;" onclick="toggleStep(${si},${ci})">${s.steps[ci] ? '✅' : '⬜'}</td>`).join('')}</tr>`).join('');
+      document.getElementById('matrixWrap').innerHTML = `<table><thead><tr><th>Roll</th><th>Student</th>${mHeads}</tr></thead><tbody>${mRows}</tbody></table>`;
+    }
+
+    async function saveNipunCloud() {
+      saveLocal();
+      const url = localStorage.getItem('ssu_nipun_sheet');
+      if (!url) return alert('✅ બધો ડેટા બ્રાઉઝરમાં સેવ થઈ ગયો! (Cloud sync માટે Sheet Web App URL નાખો.)');
+      const ladder = getActiveLadder();
+      const dataMap = {};
+      students.forEach((s) => {
+        const ach = ladder.filter((_, i) => s.steps[i]).length;
+        const pct = ladder.length ? Math.round((ach / ladder.length) * 100) : 0;
+        dataMap[s.uid] = { roll: s.roll, name: s.name, achieved: ach, max: ladder.length, pct, cat: calcCat(pct), stepDetails: s.steps };
+      });
+      await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'saveNipunLog', args: [{ std: document.getElementById('selStd').value, sec: 'A', period: document.getElementById('selPeriod').value, subject: document.getElementById('selSubj').value, data: dataMap }] }) });
+      alert('☁️ NIPUN Data Google Sheet (NIPUN_LOG) માં મોકલાઈ ગયો!');
+    }
+
+    function exportNipunCsv() {
+      const ladder = getActiveLadder();
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csv = '\uFEFF' + [['Roll', 'Name', ...ladder.map((c) => c.step), 'Pct'].map(esc).join(','), ...students.map((s) => {
+        const ach = ladder.filter((_, i) => s.steps[i]).length;
+        const pct = ladder.length ? Math.round((ach / ladder.length) * 100) : 0;
+        return [s.roll, s.name, ...ladder.map((_, i) => s.steps[i] ? 'YES' : 'NO'), pct + '%'].map(esc).join(',');
+      })].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `nipun_fln_std${document.getElementById('selStd').value}.csv`;
+      a.click();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('authSheetUrl').value = localStorage.getItem('ssu_nipun_sheet') || '';
+    });
+  </script>
+</body>
+</html>

@@ -213,7 +213,9 @@ function dispatch(fnName, args) {
     rolloverAcademicYear: rolloverAcademicYear,
     getArchiveHistory: getArchiveHistory,
     autoFillGujaratiNames: autoFillGujaratiNames,
-    createCustomPatrakSheet: createCustomPatrakSheet
+    createCustomPatrakSheet: createCustomPatrakSheet,
+    saveNipunLog: saveNipunLog,
+    getNipunReport: getNipunReport
   };
   var fn = allowed[String(fnName || "").trim()];
   if (typeof fn !== "function") {
@@ -770,5 +772,50 @@ function createCustomPatrakSheet(patrakConfig) {
     return JSON.stringify({ success: true, sheetName: tabName, count: rows.length, msg: "પત્રક '" + tabName + "' Google Sheet માં બની ગયું (" + rows.length + " રેકોર્ડ)!" });
   } catch (e) {
     return JSON.stringify({ success: false, msg: "Patrak Sheet Error: " + e.toString() });
+  }
+}
+
+/**
+ * NIPUN GUJARAT FLN: Save & Retrieve 3-Color Competency & VLG Mastery inside School's Own Sheet
+ */
+function saveNipunLog(payload) {
+  try {
+    var p = typeof payload === "string" ? JSON.parse(payload) : (payload || {});
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName("NIPUN_LOG");
+    if (!sh) {
+      sh = ss.insertSheet("NIPUN_LOG");
+      sh.appendRow(["Timestamp", "Class", "Section", "Period", "Subject", "UID", "Roll", "Name", "Achieved", "Max", "Pct", "Category", "StepDetailsJSON"]);
+      sh.getRange(1, 1, 1, 13).setFontWeight("bold").setBackground("#ede9fe");
+    }
+    var ts = Utilities.formatDate(new Date(), "Asia/Kolkata", "dd/MM/yyyy HH:mm:ss");
+    var rows = [];
+    var dataMap = p.data || {};
+    Object.keys(dataMap).forEach(function(uid) {
+      var s = dataMap[uid];
+      rows.push([ts, p.std, p.sec || "A", p.period || "base", p.subject || "Gujarati", uid, s.roll || "", s.name || "", s.achieved || 0, s.max || 0, s.pct || 0, s.cat || "U", JSON.stringify(s.stepDetails || [])]);
+    });
+    if (rows.length > 0) sh.getRange(sh.getLastRow() + 1, 1, rows.length, 13).setValues(rows);
+    return JSON.stringify({ success: true, count: rows.length, msg: "NIPUN Gujarat FLN ડેટા સેવ થઈ ગયો!" });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
+  }
+}
+
+function getNipunReport(std, subject) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName("NIPUN_LOG");
+    if (!sh) return JSON.stringify({ success: true, data: [] });
+    var vals = sh.getDataRange().getValues();
+    var out = [];
+    for (var i = 1; i < vals.length; i++) {
+      if (std && String(vals[i][1]) !== String(std)) continue;
+      if (subject && String(vals[i][4]) !== String(subject)) continue;
+      out.push({ timestamp: vals[i][0], std: vals[i][1], sec: vals[i][2], period: vals[i][3], subject: vals[i][4], uid: vals[i][5], roll: vals[i][6], name: vals[i][7], achieved: vals[i][8], max: vals[i][9], pct: vals[i][10], cat: vals[i][11] });
+    }
+    return JSON.stringify({ success: true, data: out });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
   }
 }
