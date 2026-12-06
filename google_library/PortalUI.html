@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Smart School Unified Command Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;600;700&family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#0b1120; --panel:#1e293b; --tbl:#0f172a; --acc:#38bdf8; --bdr:#334155; }
+    body { font-family:'Inter','Anek Gujarati',sans-serif; background:var(--bg); color:#f8fafc; overflow:hidden; }
+    h1,h2,h3,h4,.font-outfit { font-family:'Outfit','Anek Gujarati',sans-serif; }
+    .glass-panel { background:var(--panel); border:1px solid var(--bdr); border-radius:12px; }
+    .stat-card { background:var(--panel); border:1px solid var(--bdr); border-radius:12px; transition:0.2s; }
+    .stat-card:hover { border-color:var(--acc); }
+    .status-badge { padding:3px 8px; border-radius:6px; font-size:10px; font-weight:700; text-transform:uppercase; display:inline-flex; align-items:center; }
+    .bg-green { background:rgba(16,185,129,0.15); color:#34d399; border:1px solid rgba(16,185,129,0.3); }
+    .bg-red { background:rgba(244,63,94,0.15); color:#fb7185; border:1px solid rgba(244,63,94,0.3); }
+    .table-wrapper { border-radius:12px; overflow:hidden; border:1px solid var(--bdr); background:var(--tbl); display:flex; flex-direction:column; }
+    .table-container { overflow:auto; flex-grow:1; height:calc(100vh - 280px); }
+    table { width:max-content; min-width:100%; border-collapse:separate; border-spacing:0; }
+    th,td { padding:9px 11px; font-size:12px; white-space:nowrap; border-bottom:1px solid var(--bdr); border-right:1px solid var(--bdr); }
+    th { background:#1e293b; color:#94a3b8; font-weight:700; position:sticky; top:0; z-index:20; font-size:10px; text-transform:uppercase; }
+    .sticky-col-1 { position:sticky; left:0; background:var(--tbl); z-index:10; width:40px; text-align:center; }
+    .sticky-col-2 { position:sticky; left:40px; background:var(--tbl); z-index:10; min-width:170px; max-width:240px; }
+    th.sticky-col-1, th.sticky-col-2 { z-index:30; background:#1e293b; }
+    .form-input { width:100%; background:#0f172a; border:1px solid var(--bdr); color:#f8fafc; padding:8px 12px; border-radius:8px; outline:none; font-size:12px; }
+    .form-input:focus { border-color:var(--acc); }
+    .excel-cell { width:100%; background:transparent; border:1px solid transparent; color:#e2e8f0; padding:5px 7px; border-radius:6px; outline:none; font-size:12px; }
+    .excel-cell:focus { border-color:var(--acc); background:#0f172a; }
+    .nav-item { border-left:3px solid transparent; border-radius:8px; margin-bottom:4px; color:#94a3b8; font-size:13px; font-weight:600; cursor:pointer; }
+    .nav-item.active { background:rgba(56,189,248,0.12); border-left-color:var(--acc); color:var(--acc); }
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(4px); z-index:9999; display:none; justify-content:center; align-items:center; padding:12px; }
+    .modal-content { background:var(--panel); border:1px solid var(--bdr); border-radius:16px; width:100%; max-width:800px; max-height:92vh; overflow:hidden; display:flex; flex-direction:column; }
+  </style>
+</head>
+<body class="flex h-screen w-screen overflow-hidden">
+
+  <!-- LOGIN GATEWAY -->
+  <div id="loginGateway" class="modal-overlay" style="display:flex;">
+    <div class="modal-content !max-w-[390px] p-6 text-center border-t-4 border-t-[#38bdf8]">
+      <h2 class="text-xl font-bold text-white mb-1">Smart School Unified</h2>
+      <p class="text-slate-400 text-xs mb-5">Select your authorized role</p>
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <button onclick="selectRole('Principal')" class="p-3 rounded-xl border border-slate-700 bg-slate-800/60 hover:border-[#38bdf8] text-xs font-bold text-white">👔 Principal</button>
+        <button onclick="selectRole('Teacher')" class="p-3 rounded-xl border border-slate-700 bg-slate-800/60 hover:border-[#38bdf8] text-xs font-bold text-white">👩‍🏫 Teacher</button>
+      </div>
+      <div id="teacherGradeDiv" style="display:none;" class="mb-3 text-left">
+        <select id="teacherGradeSelect" class="form-input">
+          <option value="">-- Select Class --</option>
+          <option value="Balvatika">Balvatika</option>
+          <option value="1">Std 1</option><option value="2">Std 2</option><option value="3">Std 3</option>
+          <option value="4">Std 4</option><option value="5">Std 5</option><option value="6">Std 6</option>
+          <option value="7">Std 7</option><option value="8">Std 8</option><option value="9">Std 9</option>
+          <option value="10">Std 10</option>
+        </select>
+      </div>
+      <div id="pinDiv" style="display:none;" class="mb-4">
+        <input type="password" id="authPin" onkeyup="if(event.key==='Enter') enterSystem()" class="form-input text-center text-xl font-black tracking-[0.8em]" maxlength="4" placeholder="••••">
+      </div>
+      <button id="btnEnterSystem" onclick="enterSystem()" style="display:none;" class="w-full py-2.5 rounded-lg bg-[#38bdf8] text-slate-950 font-bold text-xs uppercase">Enter Command Center</button>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="w-60 bg-[#0f172a] border-r border-slate-800 flex flex-col shrink-0">
+    <div class="p-4 border-b border-slate-800">
+      <h2 class="text-sm font-bold text-white">Smart School Unified</h2>
+      <p id="extStatusBadge" class="text-[10px] text-amber-400 font-semibold mt-1">Checking Extension...</p>
+    </div>
+    <nav class="flex-1 p-3 overflow-y-auto">
+      <div id="userInfoBadge" class="mb-4 px-3 py-2 bg-slate-800/60 rounded-lg text-xs font-semibold text-slate-300 border border-slate-700 text-center">Loading...</div>
+      <button onclick="switchTab('master')" id="nav-master" class="nav-item active w-full flex items-center gap-2 px-3 py-2.5"><i class="fa-solid fa-table-cells-large"></i> Master Grid</button>
+      <button onclick="switchTab('bulk')" id="nav-bulk" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 text-emerald-400"><i class="fa-solid fa-bolt"></i> Fast-Track Entry</button>
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item w-full flex items-center gap-2 px-3 py-2.5"><i class="fa-solid fa-chart-pie"></i> Analytics</button>
+      <button onclick="switchTab('audit')" id="nav-audit" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 text-purple-400"><i class="fa-solid fa-shield-heart"></i> Data Health Audit</button>
+      <button onclick="switchTab('whatsapp')" id="nav-whatsapp" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 text-sky-400"><i class="fa-solid fa-comments"></i> Gujarati CRM Hub</button>
+    </nav>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 flex flex-col min-w-0 h-full">
+    <header class="h-14 border-b border-slate-800 bg-slate-900/90 flex items-center justify-between px-4 shrink-0">
+      <h2 id="pageTitle" class="text-base font-bold text-white">Master Grid</h2>
+      <!-- 2-WAY EXTENSION CONTROLS RIGHT INSIDE PORTAL -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button data-portal="udise" onclick="pickFromPortal('udise')" class="ext-portal-btn bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📥 Pick UDISE+</button>
+        <button data-portal="ss_gujarat" onclick="pickFromPortal('ss_gujarat')" class="ext-portal-btn bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📥 Pick SSA</button>
+        <button data-portal="digital_gujarat" onclick="pickFromPortal('digital_gujarat')" class="ext-portal-btn bg-purple-600 hover:bg-purple-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📥 Pick GSSP</button>
+        <button data-portal="udise" onclick="autoFillStudent('udise', 0)" class="ext-portal-btn bg-sky-700 hover:bg-sky-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold">⚡ Fill UDISE+</button>
+        <button data-portal="ss_gujarat" onclick="autoFillStudent('ss_gujarat', 0)" class="ext-portal-btn bg-teal-700 hover:bg-teal-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold">⚡ Fill SSA</button>
+        <button data-portal="digital_gujarat" onclick="autoFillStudent('digital_gujarat', 0)" class="ext-portal-btn bg-violet-700 hover:bg-violet-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold">⚡ Fill GSSP</button>
+        <button onclick="printClassRegister()" class="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🖨️ Print Register</button>
+        <button onclick="runYearlyRollover()" class="bg-rose-700 hover:bg-rose-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📅 New Year Rollover</button>
+        <button onclick="loadData()" class="bg-slate-800 border border-slate-700 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🔄 Refresh</button>
+      </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-4 relative">
+      <!-- MASTER GRID -->
+      <div id="tab-master" style="display:flex; flex-direction:column; height:100%;">
+        <div class="glass-panel p-3 mb-3 flex flex-wrap gap-2">
+          <input id="filterSearch" oninput="applyFilters()" placeholder="Search Name, PEN, SSA, Mobile..." class="form-input flex-1 min-w-[200px]">
+          <select id="filterGrade" onchange="applyFilters()" class="form-input w-36"><option value="all">All Class</option></select>
+          <select id="filterStatus" onchange="applyFilters()" class="form-input w-44">
+            <option value="all">All Status</option>
+            <option value="botReady">🚀 Bot Queue</option>
+            <option value="pendingAadhar">Stage 3 (ID) Err</option>
+            <option value="pendingNpci">Stage 4 (Bank) Err</option>
+          </select>
+        </div>
+        <div class="table-wrapper flex-1">
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th class="sticky-col-1">Edit</th>
+                  <th class="sticky-col-2">Student Name</th>
+                  <th>Status</th>
+                  <th>Std</th>
+                  <th>PEN (UDISE+)</th>
+                  <th>SSA No.</th>
+                  <th>Aadhar</th>
+                  <th>NPCI</th>
+                  <th>PFMS</th>
+                  <th>APAAR</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAST-TRACK BULK -->
+      <div id="tab-bulk" style="display:none; flex-direction:column; height:100%;">
+        <div class="glass-panel p-3 mb-3 grid grid-cols-2 md:grid-cols-6 gap-2 items-end">
+          <input id="globalInc" type="number" class="form-input" placeholder="Income (Rs)">
+          <select id="globalHst" class="form-input"><option value="Not Applicable">Not Applicable</option><option value="Private Hostel">Private Hostel</option><option value="Government Hostel">Govt Hostel</option></select>
+          <input id="globalWD" type="number" class="form-input" placeholder="W. Days">
+          <input id="globalPD" type="number" class="form-input" placeholder="P. Days">
+          <input id="globalPerc" type="number" step="any" class="form-input" placeholder="Exam %">
+          <button onclick="applyMagicFill()" class="py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">✨ Magic Fill All</button>
+        </div>
+        <div class="table-wrapper flex-1">
+          <div class="table-container">
+            <table>
+              <thead><tr><th class="sticky-col-1">Save</th><th class="sticky-col-2">Student</th><th>Income</th><th>Mobile</th><th>W.Days</th><th>P.Days</th><th>Exam %</th></tr></thead>
+              <tbody id="bulkTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANALYTICS -->
+      <div id="tab-dashboard" style="display:none;">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+          <div class="stat-card p-4"><p class="text-[10px] text-slate-400 uppercase">Total Students</p><h2 id="valTotal" class="text-2xl font-black text-white">0</h2></div>
+          <div class="stat-card p-4"><p class="text-[10px] text-slate-400 uppercase">Bot Queue Ready</p><h2 id="valReady" class="text-2xl font-black text-emerald-400">0</h2></div>
+          <div class="stat-card p-4"><p class="text-[10px] text-slate-400 uppercase">Aadhaar Pending</p><h2 id="valAadhar" class="text-2xl font-black text-rose-400">0</h2></div>
+          <div class="stat-card p-4"><p class="text-[10px] text-slate-400 uppercase">Bank/NPCI Err</p><h2 id="valNpci" class="text-2xl font-black text-orange-400">0</h2></div>
+        </div>
+      </div>
+
+      <!-- AUDIT -->
+      <div id="tab-audit" style="display:none;">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+          <div class="stat-card p-3"><p class="text-[10px] text-slate-400">Perfect Profiles</p><h2 id="auditPerfect" class="text-xl font-black text-emerald-400">0</h2></div>
+          <div class="stat-card p-3"><p class="text-[10px] text-slate-400">Aadhaar Verified</p><h2 id="auditAadhaar" class="text-xl font-black text-blue-400">0</h2></div>
+          <div class="stat-card p-3"><p class="text-[10px] text-slate-400">Bank Verified</p><h2 id="auditBank" class="text-xl font-black text-orange-400">0</h2></div>
+          <div class="stat-card p-3"><p class="text-[10px] text-slate-400">Invalid/Dup Mobile</p><h2 id="auditMobile" class="text-xl font-black text-rose-400">0</h2></div>
+        </div>
+      </div>
+
+      <!-- GUJARATI CRM HUB -->
+      <div id="tab-whatsapp" style="display:none; flex-direction:column; height:100%;">
+        <div class="table-wrapper flex-1">
+          <div class="table-container">
+            <table>
+              <thead><tr><th class="sticky-col-2">Student Name</th><th>Issue</th><th>Mobile</th><th>Send Alert</th></tr></thead>
+              <tbody id="waTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- EDIT MODAL WITH RAZORPAY IFSC AUTO-LOOKUP -->
+  <div id="editModal" class="modal-overlay">
+    <div class="modal-content p-4">
+      <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-3">
+        <h3 id="modalStudentName" class="text-sm font-bold text-white">Edit Student</h3>
+        <button onclick="document.getElementById('editModal').style.display='none'" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="saveModalData(event)" class="grid grid-cols-2 md:grid-cols-3 gap-3">
+        <input type="hidden" id="editSsa"><input type="hidden" id="editPen">
+        <div><label class="text-[10px] text-slate-400">Income</label><input id="editIncome" type="number" class="form-input"></div>
+        <div><label class="text-[10px] text-slate-400">Mobile (10 digits)</label><input id="editMobile" maxlength="10" class="form-input"></div>
+        <div><label class="text-[10px] text-slate-400">Aadhaar</label><input id="editAadhar" maxlength="12" class="form-input"></div>
+        <div><label class="text-[10px] text-slate-400">IFSC (Auto-Lookup)</label><input id="editIfsc" onkeyup="verifyIFSC(this.value)" class="form-input uppercase"></div>
+        <div><label class="text-[10px] text-slate-400">Bank Name</label><input id="editBankName" class="form-input"></div>
+        <div><label class="text-[10px] text-slate-400">Bank Account</label><input id="editBankAcc" class="form-input"></div>
+        <div class="col-span-2 md:col-span-3 flex justify-end gap-2 mt-2">
+          <button type="submit" class="px-5 py-2 rounded-lg bg-[#38bdf8] text-slate-950 font-bold text-xs">💾 Save & Queue for Bot</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-4 right-4 bg-slate-800 border border-[#38bdf8] text-white px-4 py-2.5 rounded-lg text-xs font-bold hidden z-[10000]"></div>
+
+  <script>
+    let masterData = [], filteredData = [], currentUserRole = '', currentTeacherGrade = '';
+    let schoolCfg = { schoolName: 'SMART SCHOOL', udiseCode: '', taluka: '', district: '', academicYear: '2026-27' };
+    const pendingExt = new Map(); let extSeq = 1;
+
+    function callServer(fnName, ...args) {
+      return new Promise((resolve, reject) => {
+        if (typeof google === 'undefined' || !google.script || !google.script.run) {
+          return reject(new Error('Not in Apps Script'));
+        }
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(() => {
+            // Fallback to direct wrapper method if callLib is not yet deployed
+            const direct = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+            if (typeof direct[fnName] === 'function') direct[fnName](...args);
+            else reject(new Error('Function not available: ' + fnName));
+          })
+          .callLib(fnName, args);
+      });
+    }
+
+    callServer('getSchoolConfig').then((c) => { if (c) schoolCfg = Object.assign(schoolCfg, c); }).catch(() => {});
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    // 2-Way Extension Bridge
+    window.addEventListener('message', (e) => {
+      if (e.source !== window || !e.data || e.data.source !== 'SSU_EXTENSION') return;
+      if (e.data.event === 'READY') {
+        document.getElementById('extStatusBadge').textContent = '✅ Extension Connected v' + e.data.version;
+        document.getElementById('extStatusBadge').className = 'text-[10px] text-emerald-400 font-semibold mt-1';
+        callExt('PING').then((r) => {
+          if (r?.ok && Array.isArray(r.data?.allowedPortals)) {
+            const allowed = new Set(r.data.allowedPortals);
+            document.querySelectorAll('.ext-portal-btn').forEach((b) => {
+              if (!allowed.has(b.dataset.portal)) { b.disabled = true; b.style.opacity = '0.4'; b.title = 'Upgrade Plan'; }
+            });
+          }
+        });
+        return;
+      }
+      const res = pendingExt.get(e.data.requestId);
+      if (res) { pendingExt.delete(e.data.requestId); res(e.data); }
+    });
+
+    function callExt(action, payload = {}) {
+      const requestId = 'lib_' + (extSeq++);
+      return new Promise((resolve) => {
+        pendingExt.set(requestId, resolve);
+        window.postMessage({ source: 'SSU_HTML_PORTAL', requestId, action, payload }, '*');
+        setTimeout(() => { if (pendingExt.has(requestId)) { pendingExt.delete(requestId); resolve({ ok: false, error: 'Extension timeout' }); } }, 10000);
+      });
+    }
+
+    async function pickFromPortal(portalId) {
+      toast('Picking live data from ' + portalId + '...');
+      const resp = await callExt('SCRAPE_PORTAL', { portalId });
+      if (resp.ok && resp.data?.students) {
+        if (typeof google !== 'undefined' && google.script) {
+          google.script.run.withSuccessHandler(() => { toast('Synced ' + resp.data.count + ' records to Sheet!'); loadData(); })
+            .saveFromPortal(resp.data.students, portalId);
+        } else {
+          masterData = resp.data.students; applyFilters(); toast('Captured ' + resp.data.count + ' records!');
+        }
+      } else {
+        toast(resp.error || resp.data?.error || 'Open portal tab first!');
+      }
+    }
+
+    async function autoFillStudent(portalId, idx) {
+      await callExt('SET_MASTER_DATA', { students: filteredData });
+      const resp = await callExt('AUTOFILL_PORTAL', { portalId, studentIdx: idx });
+      toast(resp.ok ? (resp.data?.msg || 'Auto-Filled!') : (resp.error || 'Auto-Fill failed'));
+    }
+
+    function selectRole(role) {
+      currentUserRole = role;
+      document.getElementById('teacherGradeDiv').style.display = role === 'Teacher' ? 'block' : 'none';
+      document.getElementById('pinDiv').style.display = 'block';
+      document.getElementById('btnEnterSystem').style.display = 'block';
+      document.getElementById('authPin').focus();
+    }
+
+    function enterSystem() {
+      const pin = document.getElementById('authPin').value.trim();
+      currentTeacherGrade = document.getElementById('teacherGradeSelect').value;
+      if (currentUserRole === 'Teacher' && !currentTeacherGrade) return alert('Select Class!');
+      const finish = (valid) => {
+        if (!valid) return toast('Invalid PIN');
+        document.getElementById('userInfoBadge').textContent = currentUserRole === 'Teacher' ? ('Class ' + currentTeacherGrade) : 'Principal Admin';
+        document.getElementById('loginGateway').style.display = 'none';
+        loadData();
+      };
+      if (typeof google !== 'undefined' && google.script) {
+        google.script.run.withSuccessHandler((r) => finish(r?.valid)).verifyRolePin(currentUserRole, currentTeacherGrade, pin);
+      } else {
+        finish(pin === '9999' || pin === '1234' || pin === '0000' || pin === '5555');
+      }
+    }
+
+    function switchTab(id) {
+      ['master', 'bulk', 'dashboard', 'audit', 'whatsapp'].forEach((t) => {
+        document.getElementById('tab-' + t).style.display = t === id ? (t === 'dashboard' || t === 'audit' ? 'block' : 'flex') : 'none';
+        document.getElementById('nav-' + t).classList.toggle('active', t === id);
+      });
+      document.getElementById('pageTitle').textContent = id.toUpperCase();
+    }
+
+    function loadData() {
+      if (typeof google !== 'undefined' && google.script) {
+        google.script.run.withSuccessHandler(processData).getLiveDashboardData();
+      } else {
+        processData(JSON.stringify({ summary: { totalStudents: 1, aadharPending: 0, npciPending: 0, bankErrors: 0 }, list: [{ name: 'Demo Student', ssa: '240100000000000001', pen: '21000000001', std: '5', aadharStatus: 'Yes', npci: 'Yes', pfms: 'Accepted', apaarStatus: 'Generated', mobile: '9876543210' }] }));
+      }
+    }
+
+    function processData(jsonStr) {
+      const parsed = JSON.parse(jsonStr || '{}');
+      masterData = parsed.list || [];
+      const grades = [...new Set(masterData.map((s) => String(s.std || 'Unassigned').trim()))];
+      const fg = document.getElementById('filterGrade');
+      fg.innerHTML = '<option value="all">All Class</option>' + grades.map((g) => `<option value="${g.toLowerCase()}">${g}</option>`).join('');
+      document.getElementById('valTotal').textContent = masterData.length;
+      document.getElementById('valAadhar').textContent = parsed.summary?.aadharPending || 0;
+      document.getElementById('valNpci').textContent = parsed.summary?.bankErrors || 0;
+      document.getElementById('valReady').textContent = masterData.filter((s) => s.syncFlag === 'PENDING_FOR_PORTAL').length;
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const q = (document.getElementById('filterSearch').value || '').toLowerCase();
+      const g = (document.getElementById('filterGrade').value || 'all').toLowerCase();
+      filteredData = masterData.filter((s) => {
+        if (currentUserRole === 'Teacher' && String(s.std || '').toLowerCase() !== currentTeacherGrade.toLowerCase()) return false;
+        if (g !== 'all' && String(s.std || '').toLowerCase() !== g) return false;
+        if (q && !`${s.name} ${s.pen} ${s.ssa} ${s.newMobile || s.mobile}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      renderMasterTable(); renderBulkTable(); renderAuditAndCrm();
+    }
+
+    function renderMasterTable() {
+      const tb = document.getElementById('tableBody');
+      tb.innerHTML = filteredData.slice(0, 200).map((s, i) => `
+        <tr>
+          <td class="sticky-col-1"><button onclick="openEdit(${i})" class="px-2 py-1 bg-slate-800 rounded text-sky-400">✎</button></td>
+          <td class="sticky-col-2 font-semibold">${s.name || '-'}</td>
+          <td><span class="status-badge ${s.syncFlag === 'SYNCED' ? 'bg-green' : 'bg-red'}">${s.syncFlag || 'Draft'}</span></td>
+          <td>${s.std || '-'}</td>
+          <td class="font-mono text-sky-300">${s.pen || '-'}</td>
+          <td class="font-mono text-slate-300">${s.ssa || '-'}</td>
+          <td>${s.aadharStatus || '-'}</td>
+          <td>${s.npci || '-'}</td>
+          <td>${s.pfms || '-'}</td>
+          <td>${s.apaarStatus || '-'}</td>
+          <td class="flex gap-1">
+            <button data-portal="udise" onclick="autoFillStudent('udise', ${i})" class="ext-portal-btn px-2 py-1 bg-blue-600 rounded text-[10px] font-bold">Fill UDISE+</button>
+            <button data-portal="ss_gujarat" onclick="autoFillStudent('ss_gujarat', ${i})" class="ext-portal-btn px-2 py-1 bg-teal-600 rounded text-[10px] font-bold">Fill SSA</button>
+            <button data-portal="digital_gujarat" onclick="autoFillStudent('digital_gujarat', ${i})" class="ext-portal-btn px-2 py-1 bg-purple-600 rounded text-[10px] font-bold">Fill GSSP</button>
+            <button onclick="printBonafide(${i})" class="px-2 py-1 bg-emerald-600 rounded text-[10px] font-bold">Bonafide</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function renderBulkTable() {
+      document.getElementById('bulkTableBody').innerHTML = filteredData.slice(0, 100).map((s, i) => `
+        <tr>
+          <td class="sticky-col-1"><button onclick="openEdit(${i})" class="text-sky-400">💾</button></td>
+          <td class="sticky-col-2 font-semibold">${s.name || '-'}</td>
+          <td><input class="excel-cell" value="${s.newIncome || s.income || ''}" placeholder="Rs."></td>
+          <td><input class="excel-cell" value="${s.newMobile || s.mobile || ''}" placeholder="Mobile"></td>
+          <td><input class="excel-cell w-16" value="${s.workDays || ''}" placeholder="W"></td>
+          <td><input class="excel-cell w-16" value="${s.presDays || ''}" placeholder="P"></td>
+          <td><input class="excel-cell w-16" value="${s.newPrevPerc || s.prevPerc || ''}" placeholder="%"></td>
+        </tr>`).join('');
+    }
+
+    function renderAuditAndCrm() {
+      let perfect = 0, aa = 0, bk = 0, mobErr = 0;
+      const waRows = [];
+      filteredData.forEach((s) => {
+        const hasAa = /yes|verif/i.test(s.aadharStatus || '');
+        const hasBk = s.accStatus && !/error|fail/i.test(s.accStatus);
+        const mob = String(s.newMobile || s.mobile || '').replace(/\D/g, '');
+        if (hasAa) aa++; if (hasBk) bk++; if (mob.length !== 10) mobErr++;
+        if (hasAa && hasBk && mob.length === 10) perfect++;
+        else {
+          const issue = !hasAa ? 'Aadhaar/APAAR બાકી' : (!hasBk ? 'Bank/PFMS Error' : 'Mobile Number બાકી');
+          const msg = `નમસ્કાર, ${s.name || 'વિદ્યાર્થી'} માટે ${issue} છે. કૃપા કરીને શાળાનો સંપર્ક કરો.`;
+          waRows.push(`<tr><td class="sticky-col-2">${s.name || '-'}</td><td class="text-rose-400">${issue}</td><td>${mob || 'Missing'}</td><td>${mob.length === 10 ? `<a target="_blank" href="https://wa.me/91${mob}?text=${encodeURIComponent(msg)}" class="px-2 py-1 bg-emerald-600 rounded text-[10px] font-bold text-white">WhatsApp</a>` : '-'}</td></tr>`);
+        }
+      });
+      document.getElementById('auditPerfect').textContent = perfect;
+      document.getElementById('auditAadhaar').textContent = aa;
+      document.getElementById('auditBank').textContent = bk;
+      document.getElementById('auditMobile').textContent = mobErr;
+      document.getElementById('waTableBody').innerHTML = waRows.join('');
+    }
+
+    function applyMagicFill() {
+      const inc = document.getElementById('globalInc').value;
+      filteredData.forEach((s) => { if (inc) s.newIncome = inc; });
+      renderBulkTable(); toast('Magic Fill applied!');
+    }
+
+    function openEdit(i) {
+      const s = filteredData[i]; if (!s) return;
+      document.getElementById('editSsa').value = s.ssa || '';
+      document.getElementById('editPen').value = s.pen || '';
+      document.getElementById('modalStudentName').textContent = s.name || 'Edit';
+      document.getElementById('editIncome').value = s.newIncome || s.income || '';
+      document.getElementById('editMobile').value = s.newMobile || s.mobile || '';
+      document.getElementById('editAadhar').value = s.newAadharNo || s.aadharNo || '';
+      document.getElementById('editIfsc').value = s.newIfsc || s.ifsc || '';
+      document.getElementById('editBankName').value = s.newBankName || s.bankName || '';
+      document.getElementById('editBankAcc').value = s.newBankAcc || s.bankAcc || '';
+      document.getElementById('editModal').style.display = 'flex';
+    }
+
+    function verifyIFSC(code) {
+      const c = String(code || '').trim().toUpperCase();
+      if (c.length !== 11) return;
+      fetch('https://ifsc.razorpay.com/' + c).then((r) => r.ok ? r.json() : null).then((d) => {
+        if (d) { document.getElementById('editBankName').value = d.BANK; toast('IFSC Found: ' + d.BANK); }
+      }).catch(() => {});
+    }
+
+    function saveModalData(e) {
+      e.preventDefault();
+      const payload = {
+        ssa: document.getElementById('editSsa').value,
+        pen: document.getElementById('editPen').value,
+        income: document.getElementById('editIncome').value,
+        mobile: document.getElementById('editMobile').value,
+        aadharNo: document.getElementById('editAadhar').value,
+        ifsc: document.getElementById('editIfsc').value.toUpperCase(),
+        bankName: document.getElementById('editBankName').value,
+        bankAcc: document.getElementById('editBankAcc').value,
+        pushToBot: true
+      };
+      if (typeof google !== 'undefined' && google.script) {
+        google.script.run.withSuccessHandler(() => {
+          document.getElementById('editModal').style.display = 'none'; toast('Saved & Queued!'); loadData();
+        }).updateSingleStudentData(payload);
+      } else {
+        document.getElementById('editModal').style.display = 'none'; toast('Saved locally!');
+      }
+    }
+
+    function openSmartPrintWindow(title, bodyHtml, landscape = false) {
+      const w = window.open('', '_blank', 'width=860,height=640');
+      w.document.write(`<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8"><title>${title}</title>
+        <style>
+          @page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: 12mm; }
+          body { font-family: 'Segoe UI', 'Noto Sans Gujarati', sans-serif; color: #0f172a; margin: 0; padding: 16px; }
+          .toolbar { display:flex; gap:8px; justify-content:flex-end; padding:8px 12px; background:#0f172a; border-radius:8px; margin-bottom:14px; }
+          .toolbar button { padding:7px 14px; border:none; border-radius:6px; font-weight:700; cursor:pointer; color:#fff; background:#2563eb; }
+          .toolbar button.edit { background:#d97706; }
+          .sheet { border: 2px solid #0f172a; padding: 24px; border-radius: 6px; }
+          .hdr { text-align:center; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:16px; }
+          .hdr h2 { margin:0; font-size:20px; } .hdr p { margin:4px 0 0; font-size:12px; color:#334155; }
+          table { width:100%; border-collapse:collapse; font-size:11px; margin-top:10px; }
+          th, td { border:1px solid #334155; padding:5px 7px; text-align:left; }
+          th { background:#e2e8f0; }
+          @media print { .toolbar { display:none !important; } body { padding:0; } }
+        </style></head><body>
+        <div class="toolbar">
+          <button class="edit" onclick="const s=document.getElementById('printSheet'); s.contentEditable = s.contentEditable==='true'?'false':'true'; this.textContent = s.contentEditable==='true'?'✅ Live Edit ON':'✏️ Live Edit';">✏️ Live Edit</button>
+          <button onclick="window.print()">🖨️ Print / Save PDF</button>
+        </div>
+        <div id="printSheet" class="sheet">${bodyHtml}</div>
+      </body></html>`);
+      w.document.close();
+    }
+
+    function printBonafide(i) {
+      const s = filteredData[i]; if (!s) return;
+      const body = `
+        <div class="hdr">
+          <h2>${schoolCfg.schoolName || 'SMART SCHOOL'}</h2>
+          <p>UDISE: ${schoolCfg.udiseCode || '-'} | તાલુકો: ${schoolCfg.taluka || '-'} | જિલ્લો: ${schoolCfg.district || '-'} | વર્ષ: ${schoolCfg.academicYear || '2026-27'}</p>
+        </div>
+        <h3 style="text-align:center;text-decoration:underline;margin:14px 0;">BONAFIDE CERTIFICATE / બોનાફાઇડ પ્રમાણપત્ર</h3>
+        <p style="line-height:1.8;font-size:14px;">
+          આથી પ્રમાણપત્ર આપવામાં આવે છે કે <b>${s.name || ''}</b> (GR No: <b>${s.grNo || '-'}</b>, PEN: <b>${s.pen || '-'}</b>, SSA ID: <b>${s.ssa || '-'}</b>) અમારી શાળાના ધોરણ <b>${s.std || '-'}</b> ના નિયમિત વિદ્યાર્થી છે. શાળાના જનરલ રજિસ્ટર મુજબ તેમની જન્મ તારીખ <b>${s.dob || '-'}</b> છે.
+        </p>
+        <p style="line-height:1.8;font-size:13px;color:#334155;">
+          This is to certify that <b>${s.name || ''}</b> is a bonafide student of Std <b>${s.std || '-'}</b> during academic year <b>${schoolCfg.academicYear || '2026-27'}</b>.
+        </p>
+        <div style="display:flex;justify-content:space-between;margin-top:55px;font-weight:700;">
+          <span>તારીખ: ${new Date().toLocaleDateString('en-GB')}</span>
+          <span>આચાર્યશ્રીની સહી અને સિક્કો</span>
+        </div>`;
+      openSmartPrintWindow('Bonafide - ' + (s.name || ''), body, false);
+    }
+
+    function printClassRegister() {
+      const rows = filteredData.map((s, idx) => `
+        <tr><td>${idx + 1}</td><td>${s.name || '-'}</td><td>${s.std || '-'}</td><td>${s.pen || '-'}</td><td>${s.ssa || '-'}</td><td>${s.dob || '-'}</td><td>${s.newMobile || s.mobile || '-'}</td><td>${s.pfms || '-'}</td></tr>
+      `).join('');
+      const body = `
+        <div class="hdr">
+          <h2>${schoolCfg.schoolName || 'SMART SCHOOL'} — Master Student Register</h2>
+          <p>UDISE: ${schoolCfg.udiseCode || '-'} | કુલ વિદ્યાર્થીઓ: ${filteredData.length} | વર્ષ: ${schoolCfg.academicYear || '2026-27'}</p>
+        </div>
+        <table><thead><tr><th>#</th><th>Name</th><th>Std</th><th>PEN</th><th>SSA Code</th><th>DOB</th><th>Mobile</th><th>PFMS</th></tr></thead><tbody>${rows}</tbody></table>`;
+      openSmartPrintWindow('Master Student Register', body, true);
+    }
+
+    function runYearlyRollover() {
+      const nextYr = prompt('નવા શૈક્ષણિક વર્ષનું નામ નાખો (દા.ત. 2027-28):', '2027-28');
+      if (!nextYr) return;
+      if (!confirm('શું તમે વર્તમાન વર્ષનો બેકઅપ Google Drive (SmartSchool_Archives) માં સેવ કરીને બધા વિદ્યાર્થીઓને આગળના ધોરણમાં પ્રમોટ કરવા માંગો છો?')) return;
+      toast('Archiving current year & promoting students...');
+      callServer('rolloverAcademicYear', nextYr).then((res) => {
+        if (res?.success) {
+          toast(res.msg || 'Rollover complete!');
+          loadData();
+        } else {
+          toast(res?.msg || 'Rollover failed');
+        }
+      }).catch((e) => toast(e.message));
+    }
+  </script>
+</body>
+</html>

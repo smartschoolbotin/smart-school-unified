@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart School Hub — Unified Multi-Project Portal</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: #020617; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; }
+    .login-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .login-card { width: 100%; max-width: 410px; background: #0f172a; border: 1px solid #1e293b; border-top: 4px solid #38bdf8; border-radius: 16px; padding: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); }
+    .login-card h1 { margin: 0 0 6px; font-size: 22px; color: #38bdf8; }
+    .login-card p { margin: 0 0 20px; font-size: 13px; color: #94a3b8; }
+    label { display: block; font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase; margin: 10px 0 5px; }
+    input { width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid #334155; background: #020617; color: #fff; font-size: 14px; outline: none; }
+    input:focus { border-color: #38bdf8; }
+    .btn { width: 100%; margin-top: 16px; padding: 12px; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; background: linear-gradient(135deg, #06b6d4, #2563eb); color: #fff; text-transform: uppercase; }
+    .hub-shell { display: none; flex-direction: column; height: 100vh; }
+    .topbar { background: #0f172a; border-bottom: 1px solid #1e293b; padding: 10px 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .school-title { font-size: 15px; font-weight: 800; color: #38bdf8; }
+    .school-sub { font-size: 11px; color: #10b981; }
+    .proj-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .proj-tab { padding: 7px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .proj-tab.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
+    .proj-tab.locked { opacity: 0.45; }
+    .workspace { flex: 1; display: flex; flex-direction: column; background: #0b1120; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; padding: 20px; }
+    .proj-card { background: #111827; border: 1px solid #1e293b; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; }
+    .proj-card h3 { margin: 0 0 6px; font-size: 16px; color: #fff; }
+    .proj-card p { margin: 0 0 14px; font-size: 12px; color: #94a3b8; line-height: 1.5; }
+    .proj-card button { padding: 9px 12px; border: none; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; color: #fff; background: #059669; }
+    .proj-card.locked button { background: #475569; }
+    iframe#appFrame { flex: 1; width: 100%; border: none; display: none; background: #fff; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. SINGLE UNIFIED LOGIN PAGE FOR ALL SCHOOLS -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <h1>🎓 Smart School Hub</h1>
+      <p>તમારો બધો ડેટા તમારી પોતાની Google Sheet &amp; Drive માં જ સુરક્ષિત રહેશે — અહીંથી તમારા બધા પ્રોજેક્ટ્સ જોડો.</p>
+
+      <label>11-Digit UDISE Code</label>
+      <input id="inpUdise" type="text" maxlength="11" placeholder="24xxxxxxxxx" />
+
+      <label>School Secret PIN</label>
+      <input id="inpPin" type="password" maxlength="8" placeholder="••••" onkeyup="if(event.key==='Enter') doUnifiedLogin()" />
+
+      <label>5-in-1 Sheet Web App URL (School's Own Sheet)</label>
+      <input id="inpUrlUnified" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+
+      <label>SNA SPARSH PRO Web App URL (Optional)</label>
+      <input id="inpUrlSparsh" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+
+      <label>Result Portal Web App URL (Optional)</label>
+      <input id="inpUrlResult" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+
+      <button class="btn" onclick="doUnifiedLogin()">🚀 Open My School Hub</button>
+      <p id="loginErr" style="color:#f87171;margin-top:10px;margin-bottom:0;font-size:12px;"></p>
+    </div>
+  </div>
+
+  <!-- 2. MULTI-PROJECT LAUNCHER + EMBEDDED WORKSPACE -->
+  <div id="hubView" class="hub-shell">
+    <header class="topbar">
+      <div>
+        <div id="hdrSchoolName" class="school-title">School Name</div>
+        <div id="hdrSchoolMeta" class="school-sub">UDISE: -</div>
+      </div>
+      <div id="projTabs" class="proj-tabs"></div>
+      <button class="proj-tab" onclick="logoutHub()">🚪 Logout</button>
+    </header>
+
+    <div class="workspace">
+      <div id="cardsGrid" class="cards-grid"></div>
+      <iframe id="appFrame" allow="clipboard-read; clipboard-write"></iframe>
+    </div>
+  </div>
+
+  <script>
+    // Dynamic Project Catalog (add unlimited future projects here or load from GitHub/Cloudflare JSON)
+    const PROJECT_CATALOG = [
+      {
+        id: 'unified_5in1',
+        title: '🤖 5-in-1 School Bot',
+        desc: 'UDISE+ (PAN-India), SS Gujarat, Digital Gujarat, SwiftChat Attendance/MDM & Xamta Marks.',
+        defaultUrl: 'https://script.google.com/macros/s/AKfycbw_JWVjY9K4Ttxx_JTwyiPeEWNLc48zpG-RxjUHQYFXo4S7m1M_zG_bDMqsR3cjs3kg/exec'
+      },
+      {
+        id: 'sna_sparsh',
+        title: '🏛️ SNA SPARSH PRO (ERP)',
+        desc: 'PFMS, Mother Sanction, Orders, Vouchers, SMC & Local Fund Accounting.',
+        defaultUrl: ''
+      },
+      {
+        id: 'result_portal',
+        title: '📊 Exam & Result Portal',
+        desc: 'Patrak A/B/C, SAT, Hajri, Student Result Card & Toppers List.',
+        defaultUrl: 'https://script.google.com/macros/s/AKfycbzzC462hMIS_32PZgYSdDjgFINK14B4roeqUIJnUM8ev7kgBXPyhgwStlC_pg-jLre4/exec'
+      }
+    ];
+
+    let activeSchool = null;
+
+    async function doUnifiedLogin() {
+      const udise = document.getElementById('inpUdise').value.trim();
+      const pin = document.getElementById('inpPin').value.trim();
+      const errEl = document.getElementById('loginErr');
+      if (udise.length < 8 || !pin) {
+        errEl.textContent = 'કૃપા કરીને UDISE Code અને PIN નાખો.';
+        return;
+      }
+      errEl.textContent = '';
+
+      const urls = {
+        unified_5in1: document.getElementById('inpUrlUnified').value.trim(),
+        sna_sparsh: document.getElementById('inpUrlSparsh').value.trim(),
+        result_portal: document.getElementById('inpUrlResult').value.trim()
+      };
+      localStorage.setItem('ssu_hub_' + udise, JSON.stringify(urls));
+
+      // All data lives strictly in the school's own Google Sheet & Drive
+      activeSchool = {
+        udise,
+        name: `School (${udise}) — Own Sheet & Drive`,
+        unlocked: urls
+      };
+      renderHub();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const lastUdise = Object.keys(localStorage).find((k) => k.startsWith('ssu_hub_'));
+      if (lastUdise) {
+        try {
+          const u = lastUdise.replace('ssu_hub_', '');
+          const saved = JSON.parse(localStorage.getItem(lastUdise) || '{}');
+          document.getElementById('inpUdise').value = u;
+          document.getElementById('inpUrlUnified').value = saved.unified_5in1 || '';
+          document.getElementById('inpUrlSparsh').value = saved.sna_sparsh || '';
+          document.getElementById('inpUrlResult').value = saved.result_portal || '';
+        } catch {}
+      }
+    });
+
+    function renderHub() {
+      document.getElementById('loginView').style.display = 'none';
+      document.getElementById('hubView').style.display = 'flex';
+      document.getElementById('hdrSchoolName').textContent = activeSchool.name;
+      document.getElementById('hdrSchoolMeta').textContent = `UDISE: ${activeSchool.udise}`;
+
+      const tabsEl = document.getElementById('projTabs');
+      const gridEl = document.getElementById('cardsGrid');
+      tabsEl.innerHTML = `<button class="proj-tab active" onclick="showOverview()">🏠 All Projects</button>`;
+      gridEl.innerHTML = '';
+
+      PROJECT_CATALOG.forEach((p) => {
+        const url = activeSchool.unlocked[p.id];
+        const isActive = Boolean(url);
+        tabsEl.innerHTML += `<button class="proj-tab ${isActive ? '' : 'locked'}" onclick="openProject('${p.id}')">${isActive ? '' : '🔒 '}${p.title}</button>`;
+
+        const card = document.createElement('div');
+        card.className = `proj-card ${isActive ? '' : 'locked'}`;
+        card.innerHTML = `
+          <div>
+            <h3>${p.title}</h3>
+            <p>${p.desc}</p>
+          </div>
+          <button onclick="openProject('${p.id}')">${isActive ? '🚀 Open Workspace' : '🔒 Request / Upgrade Access'}</button>`;
+        gridEl.appendChild(card);
+      });
+    }
+
+    function showOverview() {
+      document.getElementById('appFrame').style.display = 'none';
+      document.getElementById('cardsGrid').style.display = 'grid';
+    }
+
+    function openProject(id) {
+      const url = activeSchool?.unlocked?.[id];
+      if (!url) {
+        alert('આ પ્રોજેક્ટ તમારા પ્લાનમાં એક્ટિવ નથી. એક્ટિવેટ કરવા એડમિનનો સંપર્ક કરો.');
+        return;
+      }
+      document.getElementById('cardsGrid').style.display = 'none';
+      const frame = document.getElementById('appFrame');
+      frame.src = url;
+      frame.style.display = 'block';
+    }
+
+    function logoutHub() {
+      activeSchool = null;
+      document.getElementById('appFrame').src = 'about:blank';
+      document.getElementById('hubView').style.display = 'none';
+      document.getElementById('loginView').style.display = 'flex';
+    }
+  </script>
+</body>
+</html>

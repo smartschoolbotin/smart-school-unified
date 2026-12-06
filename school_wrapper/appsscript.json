@@ -1,0 +1,18 @@
+{
+  "timeZone": "Asia/Kolkata",
+  "exceptionLogging": "STACKDRIVER",
+  "runtimeVersion": "V8",
+  "dependencies": {
+    "libraries": [
+      {
+        "userSymbol": "SmartSchoolLib",
+        "libraryId": "1ql-iky6kVdx7nkU7_C0qAnKaBWjTlDdFXQ-X1y7xxo_P0hp8_WTYCrsu",
+        "version": "1"
+      }
+    ]
+  },
+  "webapp": {
+    "executeAs": "USER_DEPLOYING",
+    "access": "ANYONE_ANONYMOUS"
+  }
+}

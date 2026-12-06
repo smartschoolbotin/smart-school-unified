@@ -1,0 +1,697 @@
+/**
+ * =====================================================================
+ * SMART SCHOOL UNIFIED - MASTER APPS SCRIPT LIBRARY (Do NOT Share)
+ * Combines:
+ *  - GSSP Enterprise 44-Col Class-Wise Smart Diff Engine + UDISE+ PEN & APAAR (46 Cols)
+ *  - License-Locked Web App (Cloudflare Worker or Apps Script License API)
+ *  - Pending Bot Queue (get_pending / mark_synced / mark_error)
+ *  - Fast-Track Editor, Data Health Audit, & Gujarati WhatsApp/SMS CRM Backend
+ * =====================================================================
+ */
+
+const DEFAULT_LICENSE_API = ""; // Set your Cloudflare Worker or Master License URL here
+const DEFAULT_REMOTE_UI_URL = ""; // Optional Cloudflare Worker / GitHub CDN URL for PortalUI.html (Zero-Touch UI Updates)
+
+const FULL_HEADERS = [
+  "SR NO", "STUDENT NAME", "SSA NO", "CLASS", "ENTRY DONE", "AADHAR NO", "AADHAR STATUS",
+  "RATION NO", "NPCI STATUS", "PFMS STATUS", "PFMS REASON", "PFMS DATE", "ACC STATUS",
+  "ERROR MSG", "ENTRY DATE", "CATEGORY", "CASTE", "BANK ACC", "BANK NAME", "IFSC",
+  "BRANCH", "HABITATION", "DOB", "GENDER", "INCOME", "OCCUPATION", "LAST SYNC",
+  "SYNC FLAG", "NEW INCOME", "NEW HOSTEL TYPE", "NEW MOBILE", "NEW EMAIL",
+  "WORKING DAYS", "PRESENT DAYS", "ATTENDANCE PERC", "PREV PERC", "NEW AADHAAR NO",
+  "NEW AADHAAR NAME", "NEW RATION MEMBER NO", "NEW IFSC CODE", "NEW BANK ACC",
+  "NEW BANK NAME", "NEW BRANCH NAME", "NEW HOLDER NAME",
+  "PEN (UDISE+)", "APAAR STATUS"
+];
+
+function verifyLicense(key, customApiUrl) {
+  var api = customApiUrl || PropertiesService.getDocumentProperties().getProperty('SSU_LICENSE_API') || DEFAULT_LICENSE_API;
+  if (!api) {
+    return {
+      valid: true,
+      planTier: "supreme3",
+      allowedPortals: ["udise", "ss_gujarat", "digital_gujarat"],
+      msg: "Local / Free Mode"
+    };
+  }
+  if (!key) return { valid: false, msg: "License key is missing!" };
+  try {
+    var sep = api.indexOf("?") > -1 ? "&" : "?";
+    var res = UrlFetchApp.fetch(api + sep + "action=verify&key=" + encodeURIComponent(key));
+    return JSON.parse(res.getContentText());
+  } catch (e) {
+    return { valid: false, msg: "Unable to connect to License Server." };
+  }
+}
+
+function buildMenu() {
+  SpreadsheetApp.getUi()
+    .createMenu('🎓 Smart School Unified')
+    .addItem('🚀 Open Unified Command Center', 'openPortalDialog')
+    .addItem('🔑 Initialize Master Tabs', 'initLibraryTabs')
+    .addItem('📅 Archive & Start New Academic Year', 'openPortalDialog')
+    .addToUi();
+}
+
+function getArchiveHistory() {
+  var raw = PropertiesService.getDocumentProperties().getProperty('SSU_ARCHIVE_HISTORY');
+  if (!raw) return [];
+  try { return JSON.parse(raw); } catch (e) { return []; }
+}
+
+/**
+ * Academic Year Rollover & Archive Engine
+ * 1. Saves a full backup copy of the current year's Google Sheet into Drive (`SmartSchool_Archives`).
+ * 2. Promotes students to the next class (Balvatika -> 1, 1 -> 2 ... 11 -> 12) in a fresh clean sheet.
+ * 3. Clears old SYNC FLAG & PFMS status so the new year stays lightning-fast.
+ */
+function rolloverAcademicYear(newYear) {
+  var lock = LockService.getDocumentLock();
+  try { lock.waitLock(15000); } catch (e) { return { success: false, msg: 'Server busy.' }; }
+
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var cfg = getSchoolConfig();
+    var oldYear = cfg.academicYear || 'PREVIOUS';
+    var nextYear = String(newYear || '').trim() || 'NEXT_YEAR';
+
+    // 1. Archive current spreadsheet into School's Google Drive
+    var root = DriveApp.getRootFolder();
+    var archIter = root.getFoldersByName('SmartSchool_Archives');
+    var archFolder = archIter.hasNext() ? archIter.next() : root.createFolder('SmartSchool_Archives');
+
+    var copyName = ss.getName() + ' [ARCHIVE ' + oldYear + ']';
+    var copyFile = DriveApp.getFileById(ss.getId()).makeCopy(copyName, archFolder);
+    var archiveUrl = copyFile.getUrl();
+
+    var history = getArchiveHistory();
+    history.unshift({ year: oldYear, url: archiveUrl, archivedAt: new Date().toISOString() });
+    PropertiesService.getDocumentProperties().setProperty('SSU_ARCHIVE_HISTORY', JSON.stringify(history.slice(0, 15)));
+
+    // 2. Collect active students and promote class + reset yearly sync flags
+    var currentStudents = JSON.parse(getLiveDashboardData()).list || [];
+    var promoted = [];
+    currentStudents.forEach(function (s) {
+      var flag = String(s.syncFlag || '').toUpperCase();
+      if (flag.indexOf('LC') > -1 || flag.indexOf('LEFT') > -1) return;
+      var cls = String(s.std || '').trim();
+      var nextCls = cls;
+      if (cls.toLowerCase().indexOf('bal') > -1 || cls.toLowerCase() === 'bv') nextCls = '1';
+      else {
+        var num = parseInt(cls.replace(/\D/g, ''), 10);
+        if (!isNaN(num)) {
+          if (num >= 12) return; // Passed out Class 12
+          nextCls = String(num + 1);
+        }
+      }
+      promoted.push({
+        srNo: '',
+        name: s.name,
+        ssaCode: s.ssa,
+        pen: s.pen,
+        apaarStatus: s.apaarStatus,
+        stdClass: nextCls,
+        aadharNo: s.newAadharNo || s.aadharNo,
+        aadharStatus: s.aadharStatus,
+        ration: s.newRation || s.ration,
+        npci: s.npci,
+        bankAcc: s.newBankAcc || s.bankAcc,
+        bankName: s.newBankName || s.bankName,
+        bankIfsc: s.newIfsc || s.ifsc,
+        bankBranch: s.newBranchName || s.branch,
+        dob: s.dob,
+        gender: s.gender,
+        category: s.category,
+        caste: s.caste
+      });
+    });
+
+    // 3. Clear old Class sheets & insert promoted students cleanly
+    var sheets = ss.getSheets();
+    sheets.forEach(function (sh) {
+      var n = sh.getName();
+      if ((n.indexOf('Class') > -1 || n === 'Portal_Data') && ss.getSheets().length > 1) {
+        ss.deleteSheet(sh);
+      }
+    });
+    initTabs();
+    if (promoted.length > 0) upsertStudentsByClass(promoted, 'rollover');
+    saveSchoolConfig({ academicYear: nextYear });
+
+    return {
+      success: true,
+      archiveUrl: archiveUrl,
+      promotedCount: promoted.length,
+      msg: 'Archived ' + oldYear + ' & promoted ' + promoted.length + ' students to ' + nextYear + '!'
+    };
+  } catch (err) {
+    return { success: false, msg: err.message };
+  } finally {
+    try { lock.releaseLock(); } catch (e2) {}
+  }
+}
+
+function initTabs() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("Portal_Data");
+  if (!sheet) {
+    sheet = ss.insertSheet("Portal_Data");
+    sheet.getRange(1, 1, 1, FULL_HEADERS.length).setValues([FULL_HEADERS])
+      .setFontWeight("bold").setBackground("#38bdf8").setFontColor("black");
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function openPortalDialog() {
+  var html = HtmlService.createHtmlOutputFromFile('PortalUI')
+    .setWidth(1200)
+    .setHeight(760)
+    .setTitle('Smart School Unified Command Center');
+  SpreadsheetApp.getUi().showModalDialog(html, 'Smart School Unified Command Center');
+}
+
+function getSchoolConfig() {
+  var props = PropertiesService.getDocumentProperties();
+  var raw = props.getProperty('SSU_SCHOOL_CONFIG');
+  if (raw) {
+    try { return JSON.parse(raw); } catch (e) {}
+  }
+  return {
+    schoolName: SpreadsheetApp.getActiveSpreadsheet().getName(),
+    udiseCode: "",
+    village: "",
+    taluka: "",
+    district: "",
+    payCenter: "",
+    crc: "",
+    academicYear: "2026-27"
+  };
+}
+
+function saveSchoolConfig(cfg) {
+  var current = getSchoolConfig();
+  var next = Object.assign({}, current, cfg || {});
+  PropertiesService.getDocumentProperties().setProperty('SSU_SCHOOL_CONFIG', JSON.stringify(next));
+  return { success: true, config: next };
+}
+
+/**
+ * Universal Dispatcher for 10,000+ Schools (Zero-Touch Wrapper)
+ * Allows PortalUI / Remote UI to call any new Library function via `callLib(fnName, args)`
+ * without ever modifying SchoolWrapper.gs on school sheets.
+ */
+function dispatch(fnName, args) {
+  var allowed = {
+    getSchoolConfig: getSchoolConfig,
+    saveSchoolConfig: saveSchoolConfig,
+    verifyRolePin: verifyRolePin,
+    getLiveDashboardData: getLiveDashboardData,
+    updateSingleStudentData: updateSingleStudentData,
+    upsertStudentsByClass: upsertStudentsByClass,
+    initTabs: initTabs,
+    rolloverAcademicYear: rolloverAcademicYear,
+    getArchiveHistory: getArchiveHistory
+  };
+  var fn = allowed[String(fnName || "").trim()];
+  if (typeof fn !== "function") {
+    throw new Error("Unknown or blocked library function: " + fnName);
+  }
+  return fn.apply(null, Array.isArray(args) ? args : []);
+}
+
+function verifyRolePin(role, grade, enteredPin) {
+  var props = PropertiesService.getDocumentProperties();
+  var customPrincipalPin = props.getProperty('SSU_PRINCIPAL_PIN') || "9999";
+  if (role === "Principal") {
+    return { valid: enteredPin === customPrincipalPin };
+  }
+  if (role === "Teacher") {
+    var gradeNum = String(grade || "").replace(/[^0-9]/g, '');
+    if (String(grade || "").toLowerCase().indexOf('balvatika') > -1 && enteredPin === "0000") {
+      return { valid: true };
+    }
+    if (gradeNum !== "") {
+      var expectedPin = (gradeNum + gradeNum + gradeNum + gradeNum).substring(0, 4);
+      if (enteredPin === expectedPin) return { valid: true };
+    }
+    if (enteredPin === "1234") return { valid: true };
+  }
+  return { valid: false };
+}
+
+function handleGet(e) {
+  var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : null;
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  try {
+    if (action === "get_pending" || action === "mark_synced" || action === "mark_error" || action === "get_students") {
+      var check = verifyLicense(e.parameter.key);
+      if (!check.valid) {
+        return ContentService.createTextOutput(JSON.stringify({ success: false, msg: "License Expired: " + check.msg }))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+
+      if (action === "get_students") {
+        return ContentService.createTextOutput(getLiveDashboardData())
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+
+      if (action === "get_pending") {
+        var pendingStudents = [];
+        var sheets = ss.getSheets();
+        for (var i = 0; i < sheets.length; i++) {
+          var name = sheets[i].getName();
+          if (name.indexOf("Class") > -1 || name === "Portal_Data") {
+            var data = sheets[i].getDataRange().getValues();
+            if (data.length <= 1) continue;
+            var headers = data[0].map(function (h) { return String(h).toUpperCase().trim(); });
+            var syncIdx = headers.indexOf("SYNC FLAG");
+            if (syncIdx === -1) continue;
+            var getIdx = function (kws) {
+              for (var k = 0; k < kws.length; k++) {
+                var ix = headers.indexOf(kws[k]);
+                if (ix !== -1) return ix;
+              }
+              return -1;
+            };
+            var uidIdx = getIdx(["NEW AADHAAR NO"]);
+            var uidNameIdx = getIdx(["NEW AADHAAR NAME"]);
+            var ratIdx = getIdx(["NEW RATION MEMBER NO"]);
+            var incIdx = getIdx(["NEW INCOME"]);
+            var mobIdx = getIdx(["NEW MOBILE"]);
+            var emailIdx = getIdx(["NEW EMAIL"]);
+            var wdIdx = getIdx(["WORKING DAYS"]);
+            var pdIdx = getIdx(["PRESENT DAYS"]);
+            var percIdx = getIdx(["PREV PERC"]);
+            var ifscIdx = getIdx(["NEW IFSC CODE"]);
+            var bAccIdx = getIdx(["NEW BANK ACC"]);
+            var penIdx = getIdx(["PEN (UDISE+)"]);
+            for (var r = 1; r < data.length; r++) {
+              if (data[r][syncIdx] === "PENDING_FOR_PORTAL") {
+                pendingStudents.push({
+                  ssa: String(data[r][2]).replace(/\D/g, ''),
+                  pen: penIdx !== -1 ? String(data[r][penIdx]).replace(/\D/g, '') : "",
+                  std: data[r][3],
+                  income: incIdx !== -1 ? data[r][incIdx] : "",
+                  mobile: mobIdx !== -1 ? data[r][mobIdx] : "",
+                  email: emailIdx !== -1 ? data[r][emailIdx] : "",
+                  workDays: wdIdx !== -1 ? data[r][wdIdx] : "",
+                  presDays: pdIdx !== -1 ? data[r][pdIdx] : "",
+                  prevPerc: percIdx !== -1 ? data[r][percIdx] : "",
+                  aadharNo: uidIdx !== -1 ? data[r][uidIdx] : "",
+                  aadharName: uidNameIdx !== -1 ? data[r][uidNameIdx] : "",
+                  ration: ratIdx !== -1 ? data[r][ratIdx] : "",
+                  ifsc: ifscIdx !== -1 ? data[r][ifscIdx] : "",
+                  bankAcc: bAccIdx !== -1 ? data[r][bAccIdx] : ""
+                });
+              }
+            }
+          }
+        }
+        return ContentService.createTextOutput(JSON.stringify({ success: true, count: pendingStudents.length, data: pendingStudents }))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+
+      if (action === "mark_synced" || action === "mark_error") {
+        var targetSsa = String(e.parameter.ssa || "").replace(/\D/g, '');
+        var flagValue = action === "mark_synced" ? "SYNCED" : (e.parameter.msg || "ERROR");
+        var allSheets = ss.getSheets();
+        for (var s = 0; s < allSheets.length; s++) {
+          var sName = allSheets[s].getName();
+          if (sName.indexOf("Class") > -1 || sName === "Portal_Data") {
+            var sData = allSheets[s].getDataRange().getValues();
+            if (sData.length <= 1) continue;
+            var sSyncIdx = sData[0].map(function (h) { return String(h).toUpperCase().trim(); }).indexOf("SYNC FLAG");
+            if (sSyncIdx === -1) continue;
+            for (var row = 1; row < sData.length; row++) {
+              if (String(sData[row][2]).replace(/\D/g, '') === targetSsa) {
+                allSheets[s].getRange(row + 1, sSyncIdx + 1).setValue(flagValue);
+                return ContentService.createTextOutput(JSON.stringify({ success: true }))
+                  .setMimeType(ContentService.MimeType.JSON);
+              }
+            }
+          }
+        }
+        return ContentService.createTextOutput(JSON.stringify({ success: false, msg: "Not found" }))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+    }
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ success: false, error: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // --- SERVE SECURE LICENSE-LOCKED HTML DASHBOARD ---
+  var props = PropertiesService.getDocumentProperties();
+  var storedKey = props.getProperty('SSU_LICENSE_KEY') || props.getProperty('GSSP_LICENSE_KEY');
+  var apiConfigured = props.getProperty('SSU_LICENSE_API') || DEFAULT_LICENSE_API;
+
+  if (apiConfigured && !storedKey) {
+    return HtmlService.createHtmlOutput(
+      "<div style='font-family:sans-serif;text-align:center;padding:50px;background:#0b1120;color:white;height:100vh;'>" +
+      "<h1 style='color:#fbbf24;'>⚠️ System Not Activated</h1>" +
+      "<p>Please enter your License Key in the Chrome Extension and click <b>'Sync to Google Sheet'</b> once to activate your Command Center.</p></div>"
+    );
+  }
+
+  var dashCheck = verifyLicense(storedKey);
+  if (!dashCheck.valid) {
+    return HtmlService.createHtmlOutput(
+      "<div style='font-family:sans-serif;text-align:center;padding:50px;background:#0b1120;color:white;height:100vh;'>" +
+      "<h1 style='color:#f43f5e;'>❌ Access Denied</h1><p style='color:#94a3b8;'>" + dashCheck.msg + "</p></div>"
+    );
+  }
+
+  // 🚀 ZERO-TOUCH REMOTE UI LOADER (Cloudflare Worker / GitHub CDN with Bundled Fallback)
+  var remoteUiUrl = props.getProperty('SSU_REMOTE_UI_URL') || DEFAULT_REMOTE_UI_URL;
+  if (remoteUiUrl) {
+    try {
+      var uiResp = UrlFetchApp.fetch(remoteUiUrl, { muteHttpExceptions: true, followRedirects: true });
+      if (uiResp.getResponseCode() === 200) {
+        var remoteHtml = uiResp.getContentText();
+        if (remoteHtml && remoteHtml.indexOf('</html>') !== -1) {
+          return HtmlService.createHtmlOutput(remoteHtml)
+            .setTitle('Smart School Unified Command Center')
+            .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+            .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+        }
+      }
+    } catch (uiErr) {}
+  }
+
+  return HtmlService.createHtmlOutputFromFile('PortalUI')
+    .setTitle('Smart School Unified Command Center')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function handlePost(e) {
+  try {
+    var payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var check = verifyLicense(payload.key);
+    if (!check.valid) {
+      return ContentService.createTextOutput(JSON.stringify({ success: false, msg: "License Expired: " + check.msg }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (payload.key) {
+      PropertiesService.getDocumentProperties().setProperty('SSU_LICENSE_KEY', payload.key);
+    }
+
+    if (payload.action === "sync_students" || payload.action === "sync_unified_students") {
+      var result = upsertStudentsByClass(payload.data || [], payload.className || "");
+      return ContentService.createTextOutput(JSON.stringify(result))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({ success: false, msg: "Unknown action" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ success: false, msg: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function upsertStudentsByClass(students, payloadClassName) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var classGroups = {};
+
+  students.forEach(function (s) {
+    var cls = s.stdClass || s.std || "";
+    var cName = (cls && String(cls).trim() !== "") ? "Class " + String(cls).trim() : (payloadClassName || "Portal_Data");
+    if (!classGroups[cName]) classGroups[cName] = [];
+    classGroups[cName].push(s);
+  });
+
+  var totalUpdated = 0;
+  var totalInserted = 0;
+  var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd-MM-yyyy HH:mm:ss");
+  var keys = Object.keys(classGroups);
+
+  for (var k = 0; k < keys.length; k++) {
+    var className = keys[k];
+    var classStudents = classGroups[className];
+    var targetSheet = ss.getSheetByName(className);
+
+    if (!targetSheet) {
+      targetSheet = ss.insertSheet(className);
+      targetSheet.getRange(1, 1, 1, FULL_HEADERS.length).setValues([FULL_HEADERS])
+        .setFontWeight("bold").setBackground("#38bdf8").setFontColor("black");
+      targetSheet.setFrozenRows(1);
+    }
+
+    var existingData = targetSheet.getDataRange().getValues();
+    if (existingData[0].length < FULL_HEADERS.length) {
+      for (var r = 0; r < existingData.length; r++) {
+        while (existingData[r].length < FULL_HEADERS.length) existingData[r].push("");
+      }
+      existingData[0] = FULL_HEADERS;
+    }
+
+    var uidMap = {};
+    var penMap = {};
+    if (existingData.length > 1) {
+      for (var i = 1; i < existingData.length; i++) {
+        var ssa = String(existingData[i][2] || "").replace(/\D/g, '');
+        var pen = String(existingData[i][44] || "").replace(/\D/g, '');
+        if (ssa.length > 5) uidMap[ssa] = i;
+        if (pen.length > 5) penMap[pen] = i;
+      }
+    }
+
+    var newRowsToAppend = [];
+
+    classStudents.forEach(function (s) {
+      var cleanSsa = String(s.ssa || s.ssaCode || "").replace(/\D/g, '');
+      var cleanPen = String(s.pen || "").replace(/\D/g, '');
+      if (cleanSsa.length < 6 && cleanPen.length < 6 && !s.name) return;
+
+      var newRow = [
+        s.srNo || "", s.name || "", cleanSsa ? "'" + cleanSsa : "", s.stdClass || s.std || "",
+        s.entryDone || s.entryStatus || "", s.aadharNo || "", s.aadharStatus || "", s.ration || "",
+        s.npci || "", s.pfmsStatus || "", s.pfmsReason || "", s.pfmsDate || "", s.accStatus || "",
+        s.errorMsg || "", s.entryDate || "", s.category || "", s.caste || "",
+        s.bankAcc ? "'" + String(s.bankAcc).replace(/^'/, '') : "", s.bankName || "", s.bankIfsc || "",
+        s.bankBranch || "", s.habitation || "", s.dob || "", s.gender || "", s.income || "",
+        s.occupation || "", "SYNCED_" + timestamp, ""
+      ];
+      while (newRow.length < 44) newRow.push("");
+      newRow[44] = cleanPen ? "'" + cleanPen : "";
+      newRow[45] = s.apaarStatus || "";
+
+      var rIdx = (cleanSsa && uidMap.hasOwnProperty(cleanSsa))
+        ? uidMap[cleanSsa]
+        : (cleanPen && penMap.hasOwnProperty(cleanPen) ? penMap[cleanPen] : -1);
+
+      if (rIdx !== -1) {
+        var oldRow = existingData[rIdx];
+        var isChanged = false;
+        for (var c = 0; c < 26; c++) {
+          if (newRow[c] !== "" && String(oldRow[c]) !== String(newRow[c])) { isChanged = true; break; }
+        }
+        if (newRow[44] && String(oldRow[44]) !== String(newRow[44])) isChanged = true;
+        if (newRow[45] && String(oldRow[45]) !== String(newRow[45])) isChanged = true;
+
+        if (isChanged) {
+          for (var c2 = 0; c2 < 26; c2++) { if (newRow[c2] === "") newRow[c2] = oldRow[c2]; }
+          newRow[27] = oldRow[27];
+          for (var ex = 28; ex < 44; ex++) newRow[ex] = oldRow[ex];
+          if (!newRow[44]) newRow[44] = oldRow[44];
+          if (!newRow[45]) newRow[45] = oldRow[45];
+          existingData[rIdx] = newRow;
+          totalUpdated++;
+        } else {
+          existingData[rIdx][26] = "SYNCED_" + timestamp;
+        }
+      } else {
+        newRowsToAppend.push(newRow);
+        totalInserted++;
+      }
+    });
+
+    if (existingData.length > 1) targetSheet.getRange(1, 1, existingData.length, existingData[0].length).setValues(existingData);
+    if (newRowsToAppend.length > 0) targetSheet.getRange(existingData.length + 1, 1, newRowsToAppend.length, FULL_HEADERS.length).setValues(newRowsToAppend);
+  }
+
+  return { success: true, updated: totalUpdated, inserted: totalInserted };
+}
+
+function getLiveDashboardData() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheets = ss.getSheets();
+  var summary = { totalStudents: 0, aadharPending: 0, npciPending: 0, bankErrors: 0 };
+  var recentData = [];
+
+  for (var i = 0; i < sheets.length; i++) {
+    var name = sheets[i].getName();
+    if (name.indexOf("Class") > -1 || name === "Portal_Data") {
+      var data = sheets[i].getDataRange().getValues();
+      if (data.length <= 1) continue;
+      var headers = data[0].map(function (h) { return String(h).toUpperCase().trim(); });
+      var getIdx = function (kws) {
+        for (var k = 0; k < kws.length; k++) { var ix = headers.indexOf(kws[k]); if (ix !== -1) return ix; }
+        return -1;
+      };
+
+      var incIdx = getIdx(["NEW INCOME"]);
+      var mobIdx = getIdx(["NEW MOBILE"]);
+      var emailIdx = getIdx(["NEW EMAIL"]);
+      var uidIdx = getIdx(["NEW AADHAAR NO"]);
+      var uidNameIdx = getIdx(["NEW AADHAAR NAME"]);
+      var ratIdx = getIdx(["NEW RATION MEMBER NO"]);
+      var ifscIdx = getIdx(["NEW IFSC CODE"]);
+      var bAccIdx = getIdx(["NEW BANK ACC"]);
+      var bNameIdx = getIdx(["NEW BANK NAME"]);
+      var brNameIdx = getIdx(["NEW BRANCH NAME"]);
+      var hNameIdx = getIdx(["NEW HOLDER NAME"]);
+      var hstIdx = getIdx(["NEW HOSTEL TYPE"]);
+      var wdIdx = getIdx(["WORKING DAYS"]);
+      var pdIdx = getIdx(["PRESENT DAYS"]);
+      var attIdx = getIdx(["ATTENDANCE PERC"]);
+      var percIdx = getIdx(["PREV PERC"]);
+      var syncIdx = getIdx(["SYNC FLAG"]);
+      var penIdx = getIdx(["PEN (UDISE+)"]);
+      var apaarIdx = getIdx(["APAAR STATUS"]);
+
+      for (var j = 1; j < data.length; j++) {
+        var row = data[j];
+        var ssaClean = String(row[2] || "").replace(/\D/g, '');
+        var penClean = penIdx !== -1 ? String(row[penIdx] || "").replace(/\D/g, '') : "";
+        if (ssaClean.length < 6 && penClean.length < 6 && !row[1]) continue;
+
+        summary.totalStudents++;
+        var aadharStat = String(row[6] || "").toLowerCase();
+        var npciStat = String(row[8] || "").toLowerCase();
+        var aStat = String(row[12] || "").toLowerCase();
+        if (aadharStat.indexOf("no") > -1 || aadharStat === "") summary.aadharPending++;
+        if (npciStat.indexOf("not") > -1 || npciStat.indexOf("no") > -1 || npciStat === "") summary.npciPending++;
+        if (aStat.indexOf("error") > -1 || aStat.indexOf("fail") > -1 || aStat.indexOf("not") > -1) summary.bankErrors++;
+
+        if (recentData.length < 3000) {
+          recentData.push({
+            srNo: row[0],
+            name: row[1],
+            ssa: String(row[2] || "").replace(/^'/, ''),
+            pen: penClean,
+            apaarStatus: apaarIdx !== -1 ? String(row[apaarIdx] || "") : "",
+            std: row[3],
+            aadharNo: String(row[5] || "").replace(/'/g, ''),
+            aadharStatus: row[6],
+            ration: row[7],
+            npci: row[8],
+            pfms: row[9],
+            pfmsReason: row[10],
+            pfmsDate: row[11],
+            accStatus: row[12],
+            errorMsg: row[13],
+            category: row[15],
+            caste: row[16],
+            bankAcc: String(row[17] || "").replace(/'/g, ''),
+            bankName: row[18],
+            ifsc: row[19],
+            branch: row[20],
+            dob: row[22],
+            gender: row[23],
+            income: row[24],
+            occupation: row[25],
+            syncFlag: syncIdx !== -1 ? row[syncIdx] : "",
+            newMobile: mobIdx !== -1 ? String(row[mobIdx]).replace(/\D/g, '') : "",
+            newEmail: emailIdx !== -1 ? row[emailIdx] : "",
+            newIncome: incIdx !== -1 ? row[incIdx] : "",
+            newAadharNo: uidIdx !== -1 ? String(row[uidIdx]).replace(/'/g, '') : "",
+            newUidName: uidNameIdx !== -1 ? row[uidNameIdx] : "",
+            newRation: ratIdx !== -1 ? String(row[ratIdx]).replace(/\D/g, '') : "",
+            newIfsc: ifscIdx !== -1 ? row[ifscIdx] : "",
+            newBankAcc: bAccIdx !== -1 ? String(row[bAccIdx]).replace(/'/g, '') : "",
+            newBankName: bNameIdx !== -1 ? row[bNameIdx] : "",
+            newBranchName: brNameIdx !== -1 ? row[brNameIdx] : "",
+            newHolderName: hNameIdx !== -1 ? row[hNameIdx] : "",
+            newHostel: hstIdx !== -1 ? row[hstIdx] : "",
+            workDays: wdIdx !== -1 ? row[wdIdx] : "",
+            presDays: pdIdx !== -1 ? row[pdIdx] : "",
+            attPerc: attIdx !== -1 ? row[attIdx] : "",
+            newPrevPerc: percIdx !== -1 ? row[percIdx] : ""
+          });
+        }
+      }
+    }
+  }
+  return JSON.stringify({ summary: summary, list: recentData });
+}
+
+function updateSingleStudentData(data) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheets = ss.getSheets();
+    var targetSheet = null;
+    var targetRow = -1;
+    var headers = [];
+    var sData = [];
+
+    if (data.clearError === true) data.pushToBot = true;
+    var dataSsa = String(data.ssa || "").replace(/\D/g, '');
+    var dataPen = String(data.pen || "").replace(/\D/g, '');
+
+    for (var i = 0; i < sheets.length; i++) {
+      var sName = sheets[i].getName();
+      if (sName.indexOf("Class") > -1 || sName === "Portal_Data") {
+        sData = sheets[i].getDataRange().getValues();
+        if (sData.length <= 1) continue;
+        headers = sData[0].map(function (h) { return String(h).toUpperCase().trim(); });
+        var penColIdx = headers.indexOf("PEN (UDISE+)");
+        for (var j = 1; j < sData.length; j++) {
+          var rowSsa = String(sData[j][2] || "").replace(/\D/g, '');
+          var rowPen = penColIdx !== -1 ? String(sData[j][penColIdx] || "").replace(/\D/g, '') : "";
+          if ((dataSsa.length > 5 && rowSsa === dataSsa) || (dataPen.length > 5 && rowPen === dataPen)) {
+            targetSheet = sheets[i];
+            targetRow = j + 1;
+            break;
+          }
+        }
+        if (targetSheet) break;
+      }
+    }
+
+    if (!targetSheet || targetRow === -1) {
+      return JSON.stringify({ success: false, msg: "Student SSA/PEN not found in any class sheet!" });
+    }
+
+    var updates = {
+      "NEW INCOME": data.income,
+      "NEW HOSTEL TYPE": data.hostel,
+      "NEW MOBILE": data.mobile,
+      "NEW EMAIL": data.email,
+      "WORKING DAYS": data.workDays,
+      "PRESENT DAYS": data.presDays,
+      "ATTENDANCE PERC": data.attPerc,
+      "PREV PERC": data.prevPerc,
+      "NEW AADHAAR NO": data.aadharNo,
+      "NEW AADHAAR NAME": data.aadharName,
+      "NEW RATION MEMBER NO": data.ration,
+      "NEW IFSC CODE": data.ifsc,
+      "NEW BANK ACC": data.bankAcc,
+      "NEW BANK NAME": data.bankName,
+      "NEW BRANCH NAME": data.branchName,
+      "NEW HOLDER NAME": data.bankHolder
+    };
+
+    if (data.pushToBot === true || data.pushToBot === "true") updates["SYNC FLAG"] = "PENDING_FOR_PORTAL";
+    else if (data.unQueue === true || data.unQueue === "true") updates["SYNC FLAG"] = "";
+
+    for (var key in updates) {
+      if (updates[key] !== undefined && updates[key] !== null) {
+        var colIdx = headers.indexOf(key);
+        if (colIdx !== -1) {
+          var incomingVal = String(updates[key]).trim();
+          var existingVal = String(sData[targetRow - 1][colIdx]).trim();
+          if (incomingVal === "" && existingVal !== "" && key !== "SYNC FLAG") continue;
+          if (incomingVal !== existingVal) targetSheet.getRange(targetRow, colIdx + 1).setValue(updates[key]);
+        }
+      }
+    }
+    return JSON.stringify({ success: true, msg: "Data Synced to Google Sheet Successfully!" });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: "Backend Error: " + e.toString() });
+  }
+}

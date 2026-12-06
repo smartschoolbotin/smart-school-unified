@@ -1,0 +1,245 @@
+import { getActiveConfig } from './core/config-loader.js';
+import { detectStateFromUdise, findCrossPortalMismatches, normalizeStudentRecord } from './core/schema.js';
+import {
+  fetchFromSchoolSheet,
+  getSettings,
+  loginWithAdminApi,
+  pushToSchoolSheet,
+  reportErrorToAdmin,
+  saveSettings,
+  verifyLicense
+} from './core/sheet-bridge.js';
+
+const MASTER_STUDENTS_KEY = 'ssu_master_students';
+const PORTAL_KPIS_KEY = 'ssu_portal_kpis';
+
+const PORTAL_URL_PATTERNS = {
+  udise: ['*://*.udiseplus.gov.in/*'],
+  ss_gujarat: ['*://*.ssgujarat.org/*', '*://ssgujarat.org/*', '*://*.ssagujarat.org/*'],
+  digital_gujarat: ['*://gssp.gujarat.gov.in/*', '*://*.gujarat.gov.in/*'],
+  swiftchat_attendance: ['*://web.convegenius.ai/*'],
+  xamta_marks: ['*://*.gujaratvsk.org/*', '*://web.convegenius.ai/*']
+};
+
+async function sendToPortalTab(portalId, payload) {
+  const patterns = PORTAL_URL_PATTERNS[portalId];
+  if (!patterns) throw new Error(`Unknown portalId: ${portalId}`);
+  const tabs = await chrome.tabs.query({ url: patterns });
+  if (!tabs || tabs.length === 0) {
+    throw new Error(`Please open ${portalId} tab in Chrome and log in first.`);
+  }
+  const targetTab = tabs[0];
+  return new Promise((resolve, reject) => {
+    chrome.tabs.sendMessage(targetTab.id, payload, (resp) => {
+      if (chrome.runtime.lastError) {
+        reject(new Error(chrome.runtime.lastError.message));
+      } else {
+        resolve(resp || { ok: false, error: 'No response from portal tab' });
+      }
+    });
+  });
+}
+
+chrome.runtime.onInstalled.addListener(async () => {
+  if (chrome.sidePanel && chrome.sidePanel.setPanelBehavior) {
+    await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+  }
+  await getActiveConfig().catch(() => {});
+});
+
+async function mergeAndStoreStudents(rawList = [], sourcePortal = 'unknown') {
+  const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY]);
+  const existing = stored[MASTER_STUDENTS_KEY] || [];
+  const byKey = new Map();
+
+  for (const item of existing) {
+    const key = item.pen || item.ssaCode || `${item.name}|${item.dob}`;
+    byKey.set(key, item);
+  }
+
+  for (const raw of rawList) {
+    const norm = normalizeStudentRecord(raw, sourcePortal);
+    const key = norm.pen || norm.ssaCode || `${norm.name}|${norm.dob}`;
+    if (!key) continue;
+    const prev = byKey.get(key) || {};
+    const merged = { ...prev };
+    for (const [k, v] of Object.entries(norm)) {
+      if (v !== '' && v !== null && v !== undefined) {
+        merged[k] = v;
+      }
+    }
+    byKey.set(key, merged);
+  }
+
+  const mergedList = Array.from(byKey.values());
+  await chrome.storage.local.set({ [MASTER_STUDENTS_KEY]: mergedList });
+  return mergedList;
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  (async () => {
+    switch (msg?.type) {
+      case 'SSU_GET_CONFIG': {
+        const result = await getActiveConfig({ forceRefresh: Boolean(msg.forceRefresh) });
+        sendResponse({ ok: true, ...result });
+        break;
+      }
+      case 'SSU_GET_SETTINGS': {
+        const settings = await getSettings();
+        sendResponse({ ok: true, settings });
+        break;
+      }
+      case 'SSU_SAVE_SETTINGS': {
+        const patch = { ...(msg.settings || {}) };
+        if (patch.udiseCode && !msg.keepMode) {
+          const stateInfo = detectStateFromUdise(patch.udiseCode);
+          if (stateInfo.stateCode) {
+            patch.stateCode = stateInfo.stateCode;
+            patch.mode = stateInfo.recommendedMode;
+          }
+        }
+        const settings = await saveSettings(patch);
+        sendResponse({ ok: true, settings });
+        break;
+      }
+      case 'SSU_VERIFY_LICENSE': {
+        const settings = await getSettings();
+        const data = await verifyLicense(msg.licenseKey ?? settings.licenseKey, msg.licenseApiUrl ?? settings.licenseApiUrl);
+        if (data?.valid && Array.isArray(data.allowedPortals)) {
+          await saveSettings({
+            planTier: data.planTier || settings.planTier,
+            allowedPortals: data.allowedPortals,
+            features: data.features || settings.features
+          });
+        }
+        sendResponse({ ok: true, data });
+        break;
+      }
+      case 'SSU_ADMIN_LOGIN': {
+        const settings = await getSettings();
+        const data = await loginWithAdminApi(msg.udise || settings.udiseCode, msg.pin || settings.licenseKey, msg.adminApiUrl || settings.licenseApiUrl);
+        if (data?.success) {
+          const stateInfo = detectStateFromUdise(data.udise || msg.udise);
+          await saveSettings({
+            udiseCode: data.udise || msg.udise,
+            licenseKey: msg.pin || settings.licenseKey,
+            mode: stateInfo.recommendedMode,
+            planTier: data.planTier,
+            allowedPortals: data.allowedPortals
+          });
+        }
+        sendResponse({ ok: Boolean(data?.success), data });
+        break;
+      }
+      case 'SSU_STORE_PORTAL_DATA': {
+        const merged = await mergeAndStoreStudents(msg.students || [], msg.portalId || 'unknown');
+        if (msg.kpis) {
+          const prev = (await chrome.storage.local.get([PORTAL_KPIS_KEY]))[PORTAL_KPIS_KEY] || {};
+          prev[msg.portalId] = { ...msg.kpis, updatedAt: new Date().toISOString() };
+          await chrome.storage.local.set({ [PORTAL_KPIS_KEY]: prev });
+        }
+        sendResponse({ ok: true, totalStored: merged.length });
+        break;
+      }
+      case 'SSU_SYNC_TO_SHEET': {
+        const settings = await getSettings();
+        const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY]);
+        const students = msg.students || stored[MASTER_STUDENTS_KEY] || [];
+        const result = await pushToSchoolSheet(settings.sheetWebAppUrl, {
+          action: msg.action || 'sync_unified_students',
+          key: settings.licenseKey || '',
+          udiseCode: settings.udiseCode || '',
+          portalId: msg.portalId || 'unified',
+          data: students
+        });
+        sendResponse({ ok: true, result, count: students.length });
+        break;
+      }
+      case 'SSU_FETCH_FROM_SHEET': {
+        const settings = await getSettings();
+        const result = await fetchFromSchoolSheet(settings.sheetWebAppUrl, msg.action || 'get_students', {
+          key: settings.licenseKey || '',
+          udiseCode: settings.udiseCode || ''
+        });
+        if (Array.isArray(result?.data)) {
+          await mergeAndStoreStudents(result.data, 'google_sheet');
+        }
+        sendResponse({ ok: true, result });
+        break;
+      }
+      case 'SSU_RUN_DATA_DOCTOR': {
+        const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY, PORTAL_KPIS_KEY]);
+        const students = stored[MASTER_STUDENTS_KEY] || [];
+        const issues = findCrossPortalMismatches(students);
+        sendResponse({ ok: true, totalStudents: students.length, issues, kpis: stored[PORTAL_KPIS_KEY] || {} });
+        break;
+      }
+      case 'SSU_OPEN_PORTAL': {
+        if (msg.url) {
+          await chrome.tabs.create({ url: msg.url });
+        }
+        sendResponse({ ok: true });
+        break;
+      }
+      case 'SSU_SEND_TO_ACTIVE_TAB': {
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (!tab?.id) {
+          sendResponse({ ok: false, error: 'No active tab found.' });
+          break;
+        }
+        chrome.tabs.sendMessage(tab.id, msg.payload, (resp) => {
+          if (chrome.runtime.lastError) {
+            sendResponse({ ok: false, error: chrome.runtime.lastError.message });
+          } else {
+            sendResponse({ ok: true, response: resp });
+          }
+        });
+        break;
+      }
+      case 'SSU_HTML_PORTAL_CMD': {
+        const { action, payload } = msg;
+        if (action === 'PING') {
+          const settings = await getSettings();
+          sendResponse({ ok: true, mode: settings.mode, planTier: settings.planTier, allowedPortals: settings.allowedPortals });
+          break;
+        }
+        if (action === 'OPEN_PORTAL' && payload?.url) {
+          await chrome.tabs.create({ url: payload.url });
+          sendResponse({ ok: true });
+          break;
+        }
+        if (action === 'GET_MASTER_DATA') {
+          const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY, PORTAL_KPIS_KEY]);
+          sendResponse({ ok: true, students: stored[MASTER_STUDENTS_KEY] || [], kpis: stored[PORTAL_KPIS_KEY] || {} });
+          break;
+        }
+        if (action === 'SET_MASTER_DATA' && Array.isArray(payload?.students)) {
+          const merged = await mergeAndStoreStudents(payload.students, 'html_portal');
+          sendResponse({ ok: true, totalStored: merged.length });
+          break;
+        }
+        if (action === 'SCRAPE_PORTAL' && payload?.portalId) {
+          const resp = await sendToPortalTab(payload.portalId, { action: 'SSU_SCRAPE' });
+          const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY]);
+          sendResponse({ ...resp, students: stored[MASTER_STUDENTS_KEY] || [] });
+          break;
+        }
+        if (action === 'AUTOFILL_PORTAL' && payload?.portalId) {
+          const resp = await sendToPortalTab(payload.portalId, {
+            action: 'SSU_AUTOFILL',
+            studentIdx: Number.isInteger(payload.studentIdx) ? payload.studentIdx : 0
+          });
+          sendResponse(resp);
+          break;
+        }
+        sendResponse({ ok: false, error: `Unsupported HTML portal action: ${action}` });
+        break;
+      }
+      default:
+        sendResponse({ ok: false, error: 'Unknown message type' });
+    }
+  })().catch((err) => {
+    sendResponse({ ok: false, error: err.message });
+  });
+  return true;
+});

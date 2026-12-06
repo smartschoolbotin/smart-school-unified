@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart School Unified Bot</title>
+  <link rel="stylesheet" href="panel.css" />
+</head>
+<body>
+  <header class="ssu-header">
+    <div>
+      <h1>Smart School Unified</h1>
+      <p id="modeBadge" class="badge">Loading mode...</p>
+    </div>
+    <span id="configBadge" class="config-pill" title="Config Source">bundled</span>
+  </header>
+
+  <nav class="ssu-tabs">
+    <button class="tab-btn active" data-tab="portals">Portals</button>
+    <button class="tab-btn" data-tab="doctor">Data Doctor</button>
+    <button class="tab-btn" data-tab="settings">Settings</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: PORTALS & SYNC -->
+    <section id="tab-portals" class="tab-pane active">
+      <div class="card">
+        <h3>1. Open Government Portals</h3>
+        <div class="portal-grid">
+          <button class="portal-btn udise" data-url="https://sdms.udiseplus.gov.in/one-view/dashboard">
+            🇮🇳 UDISE+ Oneview
+          </button>
+          <button class="portal-btn ssa gj-only" data-url="https://www.ssgujarat.org/CTELogin.aspx">
+            🦁 SS Gujarat (CTS)
+          </button>
+          <button class="portal-btn gssp gj-only" data-url="https://gssp.gujarat.gov.in/LoginApp/SJEDLogin.aspx">
+            🎓 Digital Gujarat (GSSP)
+          </button>
+          <button class="portal-btn swiftchat" data-url="https://web.convegenius.ai/home">
+            🍽️ SwiftChat (Attendance / MDM)
+          </button>
+          <button class="portal-btn xamta gj-only" data-url="https://links.swiftchat.ai/3c7t0v">
+            📝 Xamta (Marks Entry)
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>2. Active Student Queue (Auto-Fill)</h3>
+        <select id="selActiveStudent">
+          <option value="0">-- Scrape or Pull Students First --</option>
+        </select>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="btnPrevStudent" class="btn info">◀ Prev</button>
+          <button id="btnNextStudent" class="btn info">Next ▶</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="btnRunFullQueue" class="btn success">▶ Run Full Queue</button>
+          <button id="btnStopQueue" class="btn warn">⏹ Stop Queue</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>3. Active Tab &amp; Google Sheet Sync</h3>
+        <div class="action-stack">
+          <button id="btnScrapeActive" class="btn primary">📥 Read / Scrape Active Portal</button>
+          <button id="btnSyncSheet" class="btn success">☁️ Push Master Data to Google Sheet</button>
+          <button id="btnFetchSheet" class="btn info">🔄 Pull Pending Data from Google Sheet</button>
+          <button id="btnAutoFillActive" class="btn warn">⚡ Auto-Fill Active Form</button>
+          <button id="btnExportCsv" class="btn info">⬇️ Download Master CSV (No Sheet Needed)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Live Activity Log</h3>
+        <div id="logBox" class="log-box"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DATA DOCTOR -->
+    <section id="tab-doctor" class="tab-pane">
+      <div class="stats-row">
+        <div class="stat-box">
+          <div id="statStudents" class="stat-num">0</div>
+          <div class="stat-lbl">Master Students</div>
+        </div>
+        <div class="stat-box">
+          <div id="statIssues" class="stat-num warn-text">0</div>
+          <div class="stat-lbl">Alerts Found</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Cross-Portal Data Doctor</h3>
+        <p class="hint">UDISE+ (PEN), SS Gujarat (SSA Code) અને Digital Gujarat (PFMS/Bank) વચ્ચેની ખામીઓ શોધે છે.</p>
+        <button id="btnRunDoctor" class="btn primary">🩺 Run Mismatch &amp; PFMS Check</button>
+        <div id="doctorList" class="doctor-list"></div>
+      </div>
+
+      <div class="card">
+        <h3>Captured Portal KPIs</h3>
+        <div id="kpiSummary" class="doctor-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SETTINGS -->
+    <section id="tab-settings" class="tab-pane">
+      <div class="card">
+        <h3>School &amp; Mode Setup</h3>
+        <label>11-Digit UDISE Code (e.g. 24... for Gujarat)</label>
+        <input id="inpUdise" type="text" maxlength="11" placeholder="24xxxxxxxxx" />
+
+        <label>Platform Mode</label>
+        <select id="selMode">
+          <option value="gujarat_3in1">Gujarat 3-in-1 (UDISE+ + SS Gujarat + Digital Gujarat)</option>
+          <option value="pan_india">PAN-India (UDISE+ All-in-One Only)</option>
+        </select>
+
+        <label>School Google Sheet Web App URL</label>
+        <input id="inpSheetUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+
+        <label>License Key (Optional / Pro)</label>
+        <input id="inpLicenseKey" type="text" placeholder="SCHOOL-KEY-XXXX" />
+
+        <label>License API URL (Optional Cloudflare / GAS)</label>
+        <input id="inpLicenseApi" type="url" placeholder="https://your-worker.workers.dev/verify" />
+
+        <label>Remote JSON Config URL (GitHub / jsDelivr CDN)</label>
+        <input id="inpRemoteConfig" type="url" placeholder="https://cdn.jsdelivr.net/gh/.../portals.json" />
+
+        <div class="btn-row">
+          <button id="btnSaveSettings" class="btn success">💾 Save Settings</button>
+          <button id="btnVerifySchool" class="btn warn">🔑 Verify UDISE+PIN</button>
+          <button id="btnRefreshConfig" class="btn info">🔄 Refresh JSON</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="panel.js"></script>
+</body>
+</html>

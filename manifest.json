@@ -1,0 +1,154 @@
+{
+  "manifest_version": 3,
+  "name": "Smart School Unified Bot (UDISE+ & Gujarat 3-in-1)",
+  "short_name": "SmartSchoolBot",
+  "version": "1.0.0",
+  "description": "PAN-India UDISE+ & Gujarat 3-in-1 (UDISE+, SS Gujarat, Digital Gujarat) Unified Automation & Google Sheet Sync.",
+  "permissions": [
+    "storage",
+    "sidePanel",
+    "tabs"
+  ],
+  "host_permissions": [
+    "*://sdms.udiseplus.gov.in/*",
+    "*://teacher.udiseplus.gov.in/*",
+    "*://profile.udiseplus.gov.in/*",
+    "*://udiseplus.gov.in/*",
+    "*://*.udiseplus.gov.in/*",
+    "*://*.ssgujarat.org/*",
+    "*://ssgujarat.org/*",
+    "*://*.ssagujarat.org/*",
+    "*://ssagujarat.org/*",
+    "*://gssp.gujarat.gov.in/*",
+    "*://*.gujarat.gov.in/*",
+    "*://digitalgujarat.gov.in/*",
+    "*://web.convegenius.ai/*",
+    "*://*.gujaratvsk.org/*",
+    "*://script.google.com/*",
+    "*://script.googleusercontent.com/*",
+    "*://cdn.jsdelivr.net/*",
+    "*://raw.githubusercontent.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Open Smart School Unified Panel",
+    "default_icon": {
+      "16": "assets/icon16.png",
+      "48": "assets/icon48.png",
+      "128": "assets/icon128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel/panel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://sdms.udiseplus.gov.in/*",
+        "*://teacher.udiseplus.gov.in/*",
+        "*://profile.udiseplus.gov.in/*",
+        "*://udiseplus.gov.in/*"
+      ],
+      "js": [
+        "core/selector-engine.js",
+        "portals/udise/adapter.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "*://*.ssgujarat.org/*",
+        "*://ssgujarat.org/*",
+        "*://*.ssagujarat.org/*",
+        "*://ssagujarat.org/*"
+      ],
+      "js": [
+        "portals/ss_gujarat/bridge.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://*.ssgujarat.org/*",
+        "*://ssgujarat.org/*",
+        "*://*.ssagujarat.org/*",
+        "*://ssagujarat.org/*"
+      ],
+      "js": [
+        "portals/ss_gujarat/main-world.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://*.ssgujarat.org/*",
+        "*://ssgujarat.org/*",
+        "*://*.ssagujarat.org/*",
+        "*://ssagujarat.org/*"
+      ],
+      "js": [
+        "core/selector-engine.js",
+        "portals/ss_gujarat/adapter.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "*://gssp.gujarat.gov.in/*",
+        "*://*.gujarat.gov.in/*",
+        "*://digitalgujarat.gov.in/*"
+      ],
+      "js": [
+        "portals/digital_gujarat/main-world.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://gssp.gujarat.gov.in/*",
+        "*://*.gujarat.gov.in/*",
+        "*://digitalgujarat.gov.in/*"
+      ],
+      "js": [
+        "core/selector-engine.js",
+        "portals/digital_gujarat/adapter.js"
+      ],
+      "run_at": "document_end"
+    },
+    {
+      "matches": [
+        "*://script.google.com/*",
+        "*://script.googleusercontent.com/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "portals/our_portal/bridge.js"
+      ],
+      "run_at": "document_end"
+    },
+    {
+      "matches": [
+        "*://web.convegenius.ai/*",
+        "*://*.gujaratvsk.org/*"
+      ],
+      "js": [
+        "core/selector-engine.js",
+        "portals/swiftchat_attendance/content.js",
+        "portals/xamta_marks/adapter.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "assets/icon16.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  }
+}

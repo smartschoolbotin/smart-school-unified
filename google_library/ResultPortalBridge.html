@@ -1,0 +1,45 @@
+<!--
+  Drop this lightweight snippet before </body> in ANY School's Result Portal HTML
+  to connect it 2-way with Smart School Unified Extension (Xamta, Digital Gujarat, UDISE+, SS Gujarat).
+-->
+<script>
+(function () {
+  const pending = new Map();
+  let seq = 1;
+
+  window.addEventListener('message', (e) => {
+    if (e.source !== window || !e.data || e.data.source !== 'SSU_EXTENSION') return;
+    if (e.data.event === 'READY') {
+      window.__SSU_READY__ = true;
+      return;
+    }
+    const res = pending.get(e.data.requestId);
+    if (res) { pending.delete(e.data.requestId); res(e.data); }
+  });
+
+  window.SSUPortalBridge = {
+    call(action, payload = {}) {
+      const requestId = 'rp_' + (seq++);
+      return new Promise((resolve) => {
+        pending.set(requestId, resolve);
+        window.postMessage({ source: 'SSU_HTML_PORTAL', requestId, action, payload }, '*');
+        setTimeout(() => {
+          if (pending.has(requestId)) {
+            pending.delete(requestId);
+            resolve({ ok: false, error: 'Extension not responding' });
+          }
+        }, 10000);
+      });
+    },
+    async syncStudentsToExtension(students) {
+      return this.call('SET_MASTER_DATA', { students });
+    },
+    async pushToPortal(portalId, studentIdx = 0) {
+      return this.call('AUTOFILL_PORTAL', { portalId, studentIdx });
+    },
+    async pullFromPortal(portalId) {
+      return this.call('SCRAPE_PORTAL', { portalId });
+    }
+  };
+})();
+</script>

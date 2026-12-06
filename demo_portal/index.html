@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart School Unified - 2-Way HTML Portal Demo</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; background: #0b1120; color: #e2e8f0; padding: 24px; max-width: 960px; margin: 0 auto; }
+    h1 { color: #38bdf8; margin-bottom: 6px; }
+    .status { font-size: 13px; color: #10b981; margin-bottom: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    button { padding: 11px 14px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; color: #fff; background: #2563eb; }
+    button.ssa { background: #059669; }
+    button.gssp { background: #7c3aed; }
+    button.warn { background: #d97706; }
+    button:hover { filter: brightness(1.1); }
+    pre { background: #020617; border: 1px solid #1e293b; padding: 12px; border-radius: 8px; max-height: 300px; overflow: auto; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Smart School Unified — 2-Way HTML Portal</h1>
+  <div id="extStatus" class="status">Waiting for Chrome Extension bridge...</div>
+
+  <div class="grid">
+    <button onclick="sendCmd('PING')">🔌 Ping Extension</button>
+    <button onclick="sendCmd('SCRAPE_PORTAL', { portalId: 'udise' })">🇮🇳 Pick Data from UDISE+</button>
+    <button class="ssa" onclick="sendCmd('SCRAPE_PORTAL', { portalId: 'ss_gujarat' })">🦁 Pick Data from SS Gujarat</button>
+    <button class="gssp" onclick="sendCmd('SCRAPE_PORTAL', { portalId: 'digital_gujarat' })">🎓 Pick Data from Digital Gujarat</button>
+    <button class="warn" onclick="sendCmd('AUTOFILL_PORTAL', { portalId: 'digital_gujarat', studentIdx: 0 })">⚡ Auto-Fill Digital Gujarat</button>
+    <button onclick="sendCmd('GET_MASTER_DATA')">📊 Load Master Students</button>
+  </div>
+
+  <h3>Response from Extension / Real Website:</h3>
+  <pre id="output">Click any button above...</pre>
+
+  <script>
+    const pending = new Map();
+    let seq = 1;
+
+    window.addEventListener('message', (e) => {
+      if (e.source !== window || !e.data || e.data.source !== 'SSU_EXTENSION') return;
+      if (e.data.event === 'READY') {
+        document.getElementById('extStatus').textContent = '✅ Connected to Smart School Unified Extension v' + e.data.version;
+        return;
+      }
+      const resolver = pending.get(e.data.requestId);
+      if (resolver) {
+        pending.delete(e.data.requestId);
+        resolver(e.data);
+      }
+    });
+
+    async function sendCmd(action, payload = {}) {
+      const requestId = 'req_' + (seq++);
+      document.getElementById('output').textContent = 'Sending ' + action + '...';
+      const resp = await new Promise((resolve) => {
+        pending.set(requestId, resolve);
+        window.postMessage({ source: 'SSU_HTML_PORTAL', requestId, action, payload }, '*');
+        setTimeout(() => {
+          if (pending.has(requestId)) {
+            pending.delete(requestId);
+            resolve({ ok: false, error: 'Timeout waiting for extension (open via http://localhost or script.google.com).' });
+          }
+        }, 8000);
+      });
+      document.getElementById('output').textContent = JSON.stringify(resp, null, 2);
+    }
+  </script>
+</body>
+</html>

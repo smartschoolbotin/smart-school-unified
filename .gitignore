@@ -1,0 +1,13 @@
+# Reference & Admin Private Folders
+_ref_sparsh_print/
+admin_script/
+
+# Clasp Script IDs & Local Secrets
+**/.clasp.json
+.clasprc.json
+
+# Build Artifacts & OS Files
+*.zip
+node_modules/
+.DS_Store
+Thumbs.db

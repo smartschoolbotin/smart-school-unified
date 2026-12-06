@@ -1,0 +1,190 @@
+/**
+ * Digital Gujarat (GSSP) Portal Adapter (Phase 2)
+ * Supports:
+ * - studentdatashow.aspx (29-column scraping)
+ * - dashboardprinci.aspx (Pre-Metric KPI capture)
+ * - PreMatricStudentEntry.aspx (5-tab full Auto-Fill)
+ * - Safe in-app __doPostBack menu navigation
+ */
+(function () {
+  if (window.__SSU_GSSP_ADAPTER__) return;
+  window.__SSU_GSSP_ADAPTER__ = true;
+
+  const PORTAL_ID = 'digital_gujarat';
+
+  async function getConfig() {
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage({ type: 'SSU_GET_CONFIG' }, (res) => {
+        resolve(res?.config?.portals?.[PORTAL_ID] || {});
+      });
+    });
+  }
+
+  function getSmartIdx(ths, keywords) {
+    const cleanThs = ths.map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+    for (const kw of keywords) {
+      const cleanKw = kw.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const idx = cleanThs.findIndex((h) => h.includes(cleanKw));
+      if (idx !== -1) return idx;
+    }
+    return -1;
+  }
+
+  function scrapeDashboardKpis() {
+    if (!window.location.href.toLowerCase().includes('dashboardprinci')) return null;
+    const readNum = (suffix) => {
+      const el = document.querySelector(`[id$="${suffix}"]`);
+      return el ? (el.innerText || el.value || '').trim() : '';
+    };
+    return {
+      totalStudents: readNum('btnStuCount'),
+      entrySaved: readNum('btnEntrySaved'),
+      aadharVerified: readNum('btnAadharVerified'),
+      npciVerified: readNum('btnNPCIVerified'),
+      paymentDone: readNum('btnPaymentDone'),
+      paymentPending: readNum('btnPaymentPending')
+    };
+  }
+
+  function scrapeGsspTable(selectors) {
+    const table = window.SSUSelectorEngine.queryFirst(
+      selectors.studentGrid || ['#ctl00_ContentPlaceHolder1_dgDisplay', 'table[id*="gvStudentDetails"]', '.table']
+    );
+    if (!table) return [];
+
+    let ths = Array.from(table.querySelectorAll('th')).map((th) => th.innerText.trim());
+    if (ths.length === 0 && table.querySelector('tr')) {
+      ths = Array.from(table.querySelector('tr').querySelectorAll('td')).map((td) => td.innerText.trim());
+    }
+
+    const map = {
+      name: getSmartIdx(ths, ['Student Name', 'Name']),
+      ssa: getSmartIdx(ths, ['UniqueCode (SSA StudentCode)', 'UniqueCode', 'SSA']),
+      aadharNo: getSmartIdx(ths, ['UID(Aadhaar Number)', 'Aadhaar Number', 'UID']),
+      aadharStatus: getSmartIdx(ths, ['Verification Status Of Aadhar', 'Status Of Aadhar']),
+      pfmsStatus: getSmartIdx(ths, ['PFMS Status', 'PFMS']),
+      stdClass: getSmartIdx(ths, ['Class', 'Standard']),
+      caste: getSmartIdx(ths, ['Caste']),
+      bankAcc: getSmartIdx(ths, ['Bank AccountNo', 'AccountNo']),
+      bankIfsc: getSmartIdx(ths, ['Bank IFSCCode', 'IFSCCode', 'IFSC']),
+      dob: getSmartIdx(ths, ['DOB', 'Date of Birth']),
+      gender: getSmartIdx(ths, ['Gender'])
+    };
+
+    const rows = Array.from(table.querySelectorAll('tr'));
+    const students = [];
+    for (let i = 1; i < rows.length; i++) {
+      const cells = rows[i].querySelectorAll('td');
+      if (cells.length < 5 || rows[i].innerText.includes('Page')) continue;
+      const getCell = (idx) => (idx !== -1 && cells[idx]) ? cells[idx].innerText.trim().replace(/[\r\n\t]+/g, ' ') : '';
+      const ssaRaw = getCell(map.ssa);
+      const ssaMatch = ssaRaw.match(/\d{18}/);
+      if (!ssaMatch && ssaRaw.length < 10) continue;
+
+      students.push({
+        ssaCode: ssaMatch ? ssaMatch[0] : ssaRaw,
+        name: getCell(map.name),
+        stdClass: getCell(map.stdClass),
+        aadharNo: getCell(map.aadharNo),
+        aadharStatus: getCell(map.aadharStatus),
+        pfmsStatus: getCell(map.pfmsStatus),
+        caste: getCell(map.caste),
+        bankAcc: getCell(map.bankAcc),
+        bankIfsc: getCell(map.bankIfsc),
+        dob: getCell(map.dob),
+        gender: getCell(map.gender)
+      });
+    }
+    return students;
+  }
+
+  async function handleScrape() {
+    const cfg = await getConfig();
+    const selectors = cfg.selectors || {};
+    const kpis = scrapeDashboardKpis();
+    const students = scrapeGsspTable(selectors);
+
+    if (students.length === 0 && !kpis) {
+      return {
+        ok: false,
+        portalId: PORTAL_ID,
+        error: 'No student rows or dashboard KPIs found. Open "Edit Student Entry" or "DashBoard -> Pre-Metric" first.'
+      };
+    }
+
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage(
+        {
+          type: 'SSU_STORE_PORTAL_DATA',
+          portalId: PORTAL_ID,
+          students,
+          kpis: kpis || { totalRecords: students.length }
+        },
+        (res) => resolve({
+          ok: Boolean(res?.ok),
+          portalId: PORTAL_ID,
+          count: students.length,
+          mode: kpis ? 'KPI + Table' : 'Table'
+        })
+      );
+    });
+  }
+
+  async function handleAutoFill(msg = {}) {
+    const stored = await chrome.storage.local.get(['ssu_master_students', 'ssu_active_student_idx']);
+    const list = stored.ssu_master_students || [];
+    if (list.length === 0) {
+      return { ok: false, error: 'Master student list is empty.' };
+    }
+    const idx = Number.isInteger(msg.studentIdx) ? msg.studentIdx : (stored.ssu_active_student_idx || 0);
+    const stu = list[idx] || list[0];
+    const E = window.SSUSelectorEngine;
+    let filled = 0;
+
+    // Split name parts if needed
+    const parts = String(stu.name || '').trim().split(/\s+/);
+    const firstName = parts[0] || '';
+    const lastName = parts.length > 2 ? parts[1] : '';
+    const surname = parts.length > 1 ? parts[parts.length - 1] : '';
+
+    const fieldPairs = [
+      // Tab 1: Student Basic
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_txtUniqueCode', stu.ssaCode],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_txtFirstName', firstName],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_txtLastName', lastName || stu.fatherName],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_txtSurname', surname],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_txtStdntMotherNm', stu.motherName],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_txtDOB', stu.dob],
+      // Tab 2: Student Details
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtmobileno', stu.mobile],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtnoofworkingday', stu.workDays],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtnoofpresentday', stu.presDays],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtPreviousPercentage', stu.prevPerc],
+      // Tab 3: Aadhar Details
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtnameasperAadhar', stu.name],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtUID', stu.aadharNo],
+      // Tab 4: Bank Details
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtIFSCCd', stu.bankIfsc],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtBankAccountNumber', stu.bankAcc],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtConfrimBankAccountNumber', stu.bankAcc],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtnameasbank', stu.bankHolder || stu.name]
+    ];
+
+    for (const [id, val] of fieldPairs) {
+      if (val && E.setInputValue(document.getElementById(id), val)) filled++;
+    }
+
+    return { ok: true, msg: `GSSP Auto-Fill updated ${filled} fields for ${stu.name || 'student'}.` };
+  }
+
+  chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg?.action === 'SSU_SCRAPE') {
+      handleScrape().then(sendResponse);
+      return true;
+    }
+    if (msg?.action === 'SSU_AUTOFILL') {
+      handleAutoFill(msg).then(sendResponse);
+      return true;
+    }
+  });
+})();

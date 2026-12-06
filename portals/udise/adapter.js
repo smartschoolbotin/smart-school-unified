@@ -1,0 +1,185 @@
+/**
+ * UDISE+ PAN-India Portal Adapter (Phase 2: Turbo JSON Sync + DOM Fallback + Teacher & Add/Edit Auto-Fill)
+ * Supports SDMS (sdms.udiseplus.gov.in), Teacher Module (teacher.udiseplus.gov.in),
+ * and Profile & Facilities (profile.udiseplus.gov.in).
+ */
+(function () {
+  if (window.__SSU_UDISE_LOADED__) return;
+  window.__SSU_UDISE_LOADED__ = true;
+
+  const PORTAL_ID = 'udise';
+
+  async function getConfig() {
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage({ type: 'SSU_GET_CONFIG' }, (res) => {
+        resolve(res?.config?.portals?.[PORTAL_ID] || {});
+      });
+    });
+  }
+
+  function extractSchoolIdFromUrl() {
+    const m = window.location.href.match(/\/school\/(\d+)\//i);
+    return m ? m[1] : '';
+  }
+
+  async function tryTurboJsonSync(schoolId) {
+    if (!schoolId || !window.location.hostname.includes('sdms.udiseplus.gov.in')) return null;
+    try {
+      const [stuRes, enrRes] = await Promise.all([
+        fetch(`/p2/api/cy/students/all/${schoolId}`, { credentials: 'include' }),
+        fetch(`/p2/api/v2/school/total-enr/class-wise/${schoolId}`, { credentials: 'include' }).catch(() => null)
+      ]);
+      if (!stuRes.ok) return null;
+      const stuJson = await stuRes.json();
+      const rawArr = Array.isArray(stuJson) ? stuJson : (stuJson?.data || stuJson?.students || []);
+      if (!Array.isArray(rawArr) || rawArr.length === 0) return null;
+
+      const students = rawArr.map((r) => ({
+        pen: String(r.studentPen || r.pen || r.nationalCode || '').trim(),
+        name: String(r.studentName || r.name || '').trim(),
+        fatherName: String(r.fatherName || '').trim(),
+        motherName: String(r.motherName || '').trim(),
+        dob: String(r.dob || '').trim(),
+        gender: String(r.genderName || r.gender || '').trim(),
+        stdClass: String(r.className || r.classId || r.class || '').trim(),
+        aadharNo: String(r.uid || r.aadhaarNo || '').trim(),
+        aadharStatus: String(r.aadhaarStatus || r.uidStatus || '').trim(),
+        apaarStatus: String(r.apaarStatus || '').trim(),
+        mobile: String(r.primaryMobile || r.mobileNo || '').trim()
+      })).filter((s) => s.pen || s.name);
+
+      let kpis = null;
+      if (enrRes && enrRes.ok) {
+        const enrJson = await enrRes.json().catch(() => null);
+        kpis = { totalRecords: students.length, source: 'turbo-json', classWise: enrJson?.data || enrJson || null };
+      } else {
+        kpis = { totalRecords: students.length, source: 'turbo-json' };
+      }
+
+      return { students, kpis };
+    } catch {
+      return null;
+    }
+  }
+
+  function scrapeActiveStudentsTable(selectors) {
+    const table = window.SSUSelectorEngine.queryFirst(selectors.studentTable || ['table']);
+    if (!table) return [];
+    const rows = Array.from(table.querySelectorAll('tbody tr'));
+    const students = [];
+
+    for (const row of rows) {
+      const cells = Array.from(row.querySelectorAll('td'));
+      if (cells.length < 6) continue;
+      const basicText = cells[1]?.innerText || '';
+      const penCellText = cells[2]?.innerText || '';
+      const parentsText = cells[3]?.innerText || '';
+      const statusText = cells[6]?.innerText || '';
+      const aadhaarText = cells[7]?.innerText || '';
+
+      const penMatch = penCellText.match(/\b\d{11}\b/);
+      const nameLine = basicText.split('\n').map((s) => s.trim()).filter(Boolean)[0] || '';
+      const dobMatch = basicText.match(/\b\d{2}[-/]\d{2}[-/]\d{4}\b/);
+
+      if (!nameLine && !penMatch) continue;
+      students.push({
+        pen: penMatch ? penMatch[0] : '',
+        name: nameLine,
+        dob: dobMatch ? dobMatch[0] : '',
+        parentsInfo: parentsText.replace(/\s+/g, ' ').trim(),
+        entryStatus: statusText.replace(/\s+/g, ' ').trim(),
+        aadharStatus: aadhaarText.replace(/\s+/g, ' ').trim()
+      });
+    }
+    return students;
+  }
+
+  async function handleScrape() {
+    const cfg = await getConfig();
+    const selectors = cfg.selectors || {};
+    const schoolId = extractSchoolIdFromUrl();
+
+    // 1. Try PAN-India Turbo JSON Sync first on SDMS
+    const turbo = await tryTurboJsonSync(schoolId);
+    if (turbo && turbo.students.length > 0) {
+      return new Promise((resolve) => {
+        chrome.runtime.sendMessage(
+          { type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: turbo.students, kpis: turbo.kpis },
+          (res) => resolve({
+            ok: Boolean(res?.ok),
+            portalId: PORTAL_ID,
+            count: turbo.students.length,
+            mode: 'Turbo JSON'
+          })
+        );
+      });
+    }
+
+    // 2. Fallback to DOM table scraping
+    const students = scrapeActiveStudentsTable(selectors);
+    if (students.length === 0) {
+      return {
+        ok: false,
+        portalId: PORTAL_ID,
+        error: 'No student rows detected. Open SDMS Dashboard or Active Students list first.'
+      };
+    }
+
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage(
+        {
+          type: 'SSU_STORE_PORTAL_DATA',
+          portalId: PORTAL_ID,
+          students,
+          kpis: { totalRecords: students.length, source: 'dom-table' }
+        },
+        (res) => resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: students.length, mode: 'DOM' })
+      );
+    });
+  }
+
+  async function handleAutoFill(msg = {}) {
+    const cfg = await getConfig();
+    const selectors = cfg.selectors || {};
+    const stored = await chrome.storage.local.get(['ssu_master_students', 'ssu_active_student_idx']);
+    const list = stored.ssu_master_students || [];
+    if (list.length === 0) {
+      return { ok: false, error: 'Master student list is empty. Sync from Google Sheet or another portal first.' };
+    }
+
+    const idx = Number.isInteger(msg.studentIdx) ? msg.studentIdx : (stored.ssu_active_student_idx || 0);
+    const stu = list[idx] || list[0];
+    const E = window.SSUSelectorEngine;
+    let filled = 0;
+
+    // General Profile + Enrolment + Facility fields
+    const fieldMap = [
+      [selectors.addStuName, stu.name],
+      [selectors.addDob, stu.dob],
+      [selectors.addMotherName, stu.motherName],
+      [selectors.addFatherName, stu.fatherName],
+      [selectors.addUuid, stu.aadharNo],
+      [selectors.addMobile, stu.mobile],
+      [['#stuCode', 'input[formcontrolname="studentCodeState"]'], stu.ssaCode],
+      [['#admNo', 'input[formcontrolname="admnNumber"]'], stu.grNo],
+      [['#nameAsUuid', 'input[formcontrolname="nameAsUuid"]'], stu.name]
+    ];
+
+    for (const [selList, val] of fieldMap) {
+      if (val && E.setInputValue(E.queryFirst(selList), val)) filled++;
+    }
+
+    return { ok: true, msg: `UDISE+ Auto-Fill applied to ${filled} fields for ${stu.name || 'student'}.` };
+  }
+
+  chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg?.action === 'SSU_SCRAPE') {
+      handleScrape().then(sendResponse);
+      return true;
+    }
+    if (msg?.action === 'SSU_AUTOFILL') {
+      handleAutoFill(msg).then(sendResponse);
+      return true;
+    }
+  });
+})();

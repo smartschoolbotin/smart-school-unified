@@ -1,0 +1,154 @@
+/**
+ * SS Gujarat (CTS) Portal Adapter (Phase 2)
+ * Supports:
+ * - SchoolDashboard.aspx (KPI capture)
+ * - StudentContentDetails.aspx (45-col master roster) & ManageStudents.aspx (GvReport)
+ * - ManageStudents.aspx (5-tab 85-field wizard all mounted in DOM simultaneously)
+ */
+(function () {
+  if (window.__SSU_SSA_ADAPTER__) return;
+  window.__SSU_SSA_ADAPTER__ = true;
+
+  const PORTAL_ID = 'ss_gujarat';
+
+  async function getConfig() {
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage({ type: 'SSU_GET_CONFIG' }, (res) => {
+        resolve(res?.config?.portals?.[PORTAL_ID] || {});
+      });
+    });
+  }
+
+  function scrapeDashboardKpis() {
+    if (!window.location.href.toLowerCase().includes('schooldashboard')) return null;
+    const readText = (idSuffix) => {
+      const el = document.querySelector(`[id$="${idSuffix}"]`);
+      return el ? el.innerText.trim() : '';
+    };
+    return {
+      totalStudents: readText('TotalStudent'),
+      pendingUpdation: readText('LnkPendingUpdation'),
+      cwsnStudents: readText('LnkTotalCWSN'),
+      gsosStudents: readText('anTotalGSOS')
+    };
+  }
+
+  function scrapeStudentGrid(selectors) {
+    const table = window.SSUSelectorEngine.queryFirst(
+      selectors.studentGrid || ['#ctl00_ContentPlaceHolder1_GvReport', 'table']
+    );
+    if (!table) return [];
+    const rows = Array.from(table.querySelectorAll('tr'));
+    if (rows.length < 2) return [];
+
+    const headers = Array.from(rows[0].querySelectorAll('th, td')).map((el) => el.innerText.trim().toLowerCase());
+    const idxOf = (kw) => headers.findIndex((h) => h.includes(kw));
+
+    const idxUid = idxOf('aadhaar') !== -1 ? idxOf('aadhaar') : idxOf('uid');
+    const idxName = idxOf('name');
+    const idxDob = idxOf('dob') !== -1 ? idxOf('dob') : idxOf('birth');
+    const idxGender = idxOf('gender');
+    const idxBank = idxOf('bank');
+    const idxIfsc = idxOf('ifsc');
+
+    const students = [];
+    for (let i = 1; i < rows.length; i++) {
+      const cells = Array.from(rows[i].querySelectorAll('td'));
+      if (cells.length < 4) continue;
+      const uidRaw = idxUid !== -1 ? (cells[idxUid]?.innerText || '').trim() : '';
+      const name = idxName !== -1 ? (cells[idxName]?.innerText || '').trim() : '';
+      const dob = idxDob !== -1 ? (cells[idxDob]?.innerText || '').trim() : '';
+      const gender = idxGender !== -1 ? (cells[idxGender]?.innerText || '').trim() : '';
+
+      if (!name && !uidRaw) continue;
+      const ssaMatch = uidRaw.match(/\d{18}/);
+      students.push({
+        ssaCode: ssaMatch ? ssaMatch[0] : '',
+        aadharNo: !ssaMatch && /\d{12}/.test(uidRaw) ? uidRaw.match(/\d{12}/)[0] : '',
+        name,
+        dob,
+        gender,
+        bankAcc: idxBank !== -1 ? (cells[idxBank]?.innerText || '').trim() : '',
+        bankIfsc: idxIfsc !== -1 ? (cells[idxIfsc]?.innerText || '').trim() : ''
+      });
+    }
+    return students;
+  }
+
+  async function handleScrape() {
+    const cfg = await getConfig();
+    const selectors = cfg.selectors || {};
+    const kpis = scrapeDashboardKpis();
+    const students = scrapeStudentGrid(selectors);
+
+    if (students.length === 0 && !kpis) {
+      return {
+        ok: false,
+        portalId: PORTAL_ID,
+        error: 'No student rows or dashboard KPIs found. Open SchoolDashboard or Manage Students first.'
+      };
+    }
+
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage(
+        {
+          type: 'SSU_STORE_PORTAL_DATA',
+          portalId: PORTAL_ID,
+          students,
+          kpis: kpis || { totalRecords: students.length }
+        },
+        (res) => resolve({
+          ok: Boolean(res?.ok),
+          portalId: PORTAL_ID,
+          count: students.length,
+          mode: kpis ? 'KPI + Table' : 'Table'
+        })
+      );
+    });
+  }
+
+  async function handleAutoFill(msg = {}) {
+    const stored = await chrome.storage.local.get(['ssu_master_students', 'ssu_active_student_idx']);
+    const list = stored.ssu_master_students || [];
+    if (list.length === 0) {
+      return { ok: false, error: 'Master student list is empty.' };
+    }
+
+    const idx = Number.isInteger(msg.studentIdx) ? msg.studentIdx : (stored.ssu_active_student_idx || 0);
+    const stu = list[idx] || list[0];
+    const E = window.SSUSelectorEngine;
+    let filled = 0;
+
+    // All 5 tabs of ManageStudents.aspx stay mounted in DOM simultaneously
+    const fieldPairs = [
+      // Tab 1: Personal
+      ['ctl00_ContentPlaceHolder1_txt_aadharId', stu.aadharNo],
+      ['ctl00_ContentPlaceHolder1_txtStudentNameasperAadharcard', stu.name],
+      ['ctl00_ContentPlaceHolder1_txtParentsMobile', stu.mobile],
+      // Tab 2: Education
+      ['ctl00_ContentPlaceHolder1_TxtAdmissionNo', stu.grNo],
+      ['ctl00_ContentPlaceHolder1_TxtAadhaarUniqueId', stu.ssaCode],
+      // Tab 3: Bank
+      ['ctl00_ContentPlaceHolder1_txt_BankAccountNumber', stu.bankAcc],
+      ['ctl00_ContentPlaceHolder1_txt_AccountHolderName', stu.bankHolder || stu.name],
+      ['ctl00_ContentPlaceHolder1_txt_IFCSCODE', stu.bankIfsc]
+    ];
+
+    for (const [id, val] of fieldPairs) {
+      if (val && E.setInputValue(document.getElementById(id), val)) filled++;
+    }
+
+    return { ok: true, msg: `SS Gujarat Auto-Fill updated ${filled} fields for ${stu.name || 'student'}.` };
+  }
+
+  chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg?.action === 'SSU_SCRAPE') {
+      handleScrape().then(sendResponse);
+      return true;
+    }
+    if (msg?.action === 'SSU_AUTOFILL') {
+      handleAutoFill(msg).then(sendResponse);
+      return true;
+    }
+  });
+})();

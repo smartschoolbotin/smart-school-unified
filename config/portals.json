@@ -1,0 +1,130 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-06",
+  "remoteConfigUrl": "",
+  "cacheTtlMinutes": 360,
+  "modes": {
+    "pan_india": {
+      "label": "PAN-India (UDISE+ All-in-One)",
+      "portals": ["udise"]
+    },
+    "gujarat_3in1": {
+      "label": "Gujarat 3-in-1 (UDISE+ + SS Gujarat + Digital Gujarat)",
+      "portals": ["udise", "ss_gujarat", "digital_gujarat"]
+    }
+  },
+  "portals": {
+    "udise": {
+      "id": "udise",
+      "name": "UDISE+ (PAN-India)",
+      "scope": "pan_india",
+      "entryUrls": {
+        "oneview": "https://sdms.udiseplus.gov.in/one-view/dashboard",
+        "sdms": "https://sdms.udiseplus.gov.in/g2/#/academic-choice",
+        "teacher": "https://teacher.udiseplus.gov.in/",
+        "profile": "https://profile.udiseplus.gov.in/"
+      },
+      "apis": {
+        "sdmsStudentsAll": "/p2/api/cy/students/all/{schoolId}",
+        "sdmsTotalEnr": "/p2/api/v2/school/total-enr/class-wise/{schoolId}",
+        "sdmsProgressionStatus": "/p2/api/school/progression/status/{schoolId}",
+        "sdmsCertifyStatus": "/p2/api/cy/certify/status/school/{schoolId}",
+        "teacherList": "/teacher_module_backend/teacher/emp-staff/teacher-details/{schoolId}/{staffType}",
+        "profileForm1": "/udiseplus/school/{schoolId}/profile/form1"
+      },
+      "selectors": {
+        "downloadExcelBtn": [
+          "button:has-text('Download Excel')",
+          "button.btn-success",
+          "[title*='Excel']"
+        ],
+        "searchInput": [
+          "#mat-input-0",
+          "input[placeholder*='Search']",
+          "input[type='search']"
+        ],
+        "studentTable": [
+          "table",
+          ".mat-table"
+        ],
+        "addStuName": ["#stuName", "input[formcontrolname='studentName']"],
+        "addGender": ["#genderField", "select[formcontrolname='gender']"],
+        "addDob": ["#dob", "input[formcontrolname='dob']"],
+        "addMotherName": ["#motherName", "input[formcontrolname='motherName']"],
+        "addFatherName": ["#fatherName", "input[formcontrolname='fatherName']"],
+        "addUuid": ["#uuid", "input[formcontrolname='uuid']"],
+        "addMobile": ["#phoneNo", "input[formcontrolname='primaryMobile']"],
+        "addEmail": ["#email", "input[formcontrolname='email']"],
+        "addPincode": ["#pincodeField", "input[name='pincode']"]
+      }
+    },
+    "ss_gujarat": {
+      "id": "ss_gujarat",
+      "name": "SS Gujarat (CTS)",
+      "scope": "GJ",
+      "entryUrls": {
+        "login": "https://www.ssgujarat.org/CTELogin.aspx",
+        "dashboard": "https://www.ssgujarat.org/SchoolDashboard.aspx"
+      },
+      "selectors": {
+        "sidebarLinks": ["#sidebar a", "#sidebar .list-unstyled a"],
+        "studentGrid": ["#ctl00_ContentPlaceHolder1_GvReport", "table[id*='GvReport']"],
+        "exportExcelLink": ["#ctl00_ContentPlaceHolder1_lnkExportToExcel", "a[id*='lnkExportToExcel']"],
+        "attendanceExportBtn": ["#ctl00_ContentPlaceHolder1_btnExport", "input[value*='Export']"],
+        "manageBtnSubmit": ["#ctl00_ContentPlaceHolder1_BtnSubmit", "input[id*='BtnSubmit']"],
+        "ssaUniqueId": ["#ctl00_ContentPlaceHolder1_TxtAadhaarUniqueId"],
+        "admissionNo": ["#ctl00_ContentPlaceHolder1_TxtAdmissionNo"],
+        "aadharNo": ["#ctl00_ContentPlaceHolder1_txt_aadharId"],
+        "mobile": ["#ctl00_ContentPlaceHolder1_txtParentsMobile"],
+        "bankName": ["#ctl00_ContentPlaceHolder1_txt_NameofBank"],
+        "bankAcc": ["#ctl00_ContentPlaceHolder1_txt_BankAccountNumber"],
+        "bankHolder": ["#ctl00_ContentPlaceHolder1_txt_AccountHolderName"],
+        "bankIfsc": ["#ctl00_ContentPlaceHolder1_txt_IFCSCODE"]
+      }
+    },
+    "digital_gujarat": {
+      "id": "digital_gujarat",
+      "name": "Digital Gujarat (GSSP)",
+      "scope": "GJ",
+      "requiresPostbackNavigation": true,
+      "entryUrls": {
+        "login": "https://gssp.gujarat.gov.in/LoginApp/SJEDLogin.aspx",
+        "home": "https://gssp.gujarat.gov.in/SJEDApp/SJEDfrmmain.aspx"
+      },
+      "selectors": {
+        "navbarLinks": ["#NavbarMainUl a", "nav a"],
+        "classDropdown": ["select[id*='ddlClass']", "select[id*='Class']", "select[id*='Std']"],
+        "casteDropdown": ["select[id*='ddlCaste']", "select[id*='Caste']"],
+        "showBtn": ["#ctl00_ContentPlaceHolder1_btnShow", "input[id*='btnShow']", "input[value='Show']"],
+        "studentGrid": ["#ctl00_ContentPlaceHolder1_dgDisplay", "table[id*='gvStudentDetails']", "table[id*='dgDisplay']"],
+        "activeTab": [".ajax__tab_active", ".ajax__tab_tab"],
+        "proposalFilterScheme": ["#ctl00_ContentPlaceHolder1_ddlfilterscheme", "select[id*='ddlfilterscheme']"],
+        "proposalScheme": ["#ctl00_ContentPlaceHolder1_ddlScheme", "select[id*='ddlScheme']"],
+        "proposalAddBtn": ["#ctl00_ContentPlaceHolder1_btnadd", "input[value*='Add To Proposal']"],
+        "pfmsExportBtn": ["#ctl00_ContentPlaceHolder1_btnExport", "input[value*='Export to Excel']"]
+      }
+    },
+    "swiftchat_attendance": {
+      "id": "swiftchat_attendance",
+      "name": "PM SHRI SwiftChat (Attendance & MDM)",
+      "scope": "pan_india",
+      "entryUrls": {
+        "home": "https://web.convegenius.ai/home"
+      }
+    },
+    "xamta_marks": {
+      "id": "xamta_marks",
+      "name": "Xamta Marks Entry (Saral VSK)",
+      "scope": "GJ",
+      "entryUrls": {
+        "home": "https://links.swiftchat.ai/3c7t0v"
+      },
+      "selectors": {
+        "studentSelect": ["ng-select[placeholder='Select Student'] div[role='combobox'] input[type='text']"],
+        "studentUid": ["#studentAadhaeUuid"],
+        "presentLabel": ["label[for='radioPresent']"],
+        "absentLabel": ["label[for='radioAbsent']"]
+      }
+    }
+  }
+}

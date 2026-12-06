@@ -1,0 +1,226 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background: #0b1120;
+  color: #e2e8f0;
+  padding: 12px;
+  font-size: 13px;
+}
+
+.ssu-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #1e293b;
+  margin-bottom: 10px;
+}
+
+.ssu-header h1 {
+  font-size: 16px;
+  font-weight: 800;
+  color: #38bdf8;
+}
+
+.badge {
+  font-size: 11px;
+  color: #10b981;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.config-pill {
+  font-size: 10px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #94a3b8;
+}
+
+.ssu-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 8px;
+  border: 1px solid #1e293b;
+  background: #111827;
+  color: #94a3b8;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tab-btn.active {
+  background: #1e3a8a;
+  color: #ffffff;
+  border-color: #3b82f6;
+}
+
+.tab-pane {
+  display: none;
+}
+
+.tab-pane.active {
+  display: block;
+}
+
+.card {
+  background: #111827;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.card h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #94a3b8;
+  margin-bottom: 8px;
+}
+
+.portal-grid, .action-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.portal-btn, .btn {
+  width: 100%;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 12px;
+  color: #ffffff;
+  cursor: pointer;
+  text-align: left;
+  transition: filter 0.15s;
+}
+
+.portal-btn:hover, .btn:hover {
+  filter: brightness(1.1);
+}
+
+.portal-btn.udise { background: linear-gradient(135deg, #2563eb, #1e40af); }
+.portal-btn.ssa { background: linear-gradient(135deg, #059669, #065f46); }
+.portal-btn.gssp { background: linear-gradient(135deg, #7c3aed, #5b21b6); }
+.portal-btn.swiftchat { background: linear-gradient(135deg, #d97706, #92400e); }
+.portal-btn.xamta { background: linear-gradient(135deg, #db2777, #9d174d); }
+
+.btn { text-align: center; }
+.btn.primary { background: #2563eb; }
+.btn.success { background: #059669; }
+.btn.info { background: #0284c7; }
+.btn.warn { background: #d97706; }
+
+.log-box {
+  height: 150px;
+  overflow-y: auto;
+  background: #020617;
+  border: 1px solid #1e293b;
+  border-radius: 8px;
+  padding: 8px;
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.log-info { color: #38bdf8; }
+.log-ok { color: #10b981; }
+.log-err { color: #f87171; }
+
+.stats-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.stat-box {
+  flex: 1;
+  background: #111827;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  padding: 10px;
+  text-align: center;
+}
+
+.stat-num {
+  font-size: 20px;
+  font-weight: 800;
+  color: #38bdf8;
+}
+
+.stat-num.warn-text { color: #fbbf24; }
+.stat-lbl { font-size: 10px; color: #94a3b8; text-transform: uppercase; margin-top: 2px; }
+
+.hint {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-bottom: 8px;
+}
+
+.doctor-list {
+  margin-top: 10px;
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.doctor-item {
+  background: #020617;
+  border-left: 3px solid #f59e0b;
+  padding: 7px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+label {
+  display: block;
+  font-size: 11px;
+  color: #94a3b8;
+  margin: 8px 0 4px;
+  font-weight: 600;
+}
+
+input, select {
+  width: 100%;
+  background: #020617;
+  border: 1px solid #334155;
+  color: #f8fafc;
+  padding: 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  outline: none;
+}
+
+input:focus, select:focus {
+  border-color: #38bdf8;
+}
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.hidden {
+  display: none !important;
+}
