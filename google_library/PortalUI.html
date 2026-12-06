@@ -816,7 +816,14 @@
         bankErrors: payError,
         aadhaarPending: list.length - list.filter((s) => /yes|verif|valid/i.test(s.aadharStatus || '')).length,
         apaarPending: list.length - apaarDone,
-        teachersCount: teachersData.length
+        teachersCount: teachersData.length,
+        udisePenReady: udiseDone,
+        ssaReady: ssaDone,
+        attendancePct: 0,
+        xamtaDone: mobileDone,
+        nipunUdayman: Number(window._nipunStats?.udayman || 0),
+        nipunPragati: Number(window._nipunStats?.pragati || 0),
+        nipunNidan: Number(window._nipunStats?.nidan || 0)
       });
       const execSub = document.getElementById('execOverviewSub');
       if (execSub) {
