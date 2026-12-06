@@ -110,7 +110,7 @@
       },
       {
         "fieldId": "ctl00_ContentPlaceHolder1_ddlCategory",
-        "label": "Category",
+        "label": "Social Category",
         "tabName": "Tab1",
         "options": [
           { "value": "GEN", "text": "GEN" },
@@ -121,6 +121,82 @@
         ]
       },
       {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlReligion",
+        "label": "Religion",
+        "tabName": "Tab1",
+        "options": [
+          { "value": "Hindu", "text": "Hindu" },
+          { "value": "Muslim", "text": "Muslim" },
+          { "value": "Christian", "text": "Christian" },
+          { "value": "Sikh", "text": "Sikh" },
+          { "value": "Buddhist", "text": "Buddhist" },
+          { "value": "Jain", "text": "Jain" },
+          { "value": "Other", "text": "Other" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlMotherTongue",
+        "label": "Mother Tongue",
+        "tabName": "Tab1",
+        "options": [
+          { "value": "Gujarati", "text": "Gujarati" },
+          { "value": "Hindi", "text": "Hindi" },
+          { "value": "English", "text": "English" },
+          { "value": "Marathi", "text": "Marathi" },
+          { "value": "Urdu", "text": "Urdu" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlBPL",
+        "label": "BPL Status",
+        "tabName": "Tab1",
+        "options": [
+          { "value": "No", "text": "No" },
+          { "value": "Yes", "text": "Yes" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlCWSN",
+        "label": "CWSN / Disability",
+        "tabName": "Tab1",
+        "options": [
+          { "value": "Not Applicable", "text": "Not Applicable" },
+          { "value": "No", "text": "No" },
+          { "value": "Yes", "text": "Yes" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlStd",
+        "label": "Standard / Class",
+        "tabName": "Tab2",
+        "options": [
+          { "value": "0", "text": "Balvatika" },
+          { "value": "1", "text": "Std 1" },
+          { "value": "2", "text": "Std 2" },
+          { "value": "3", "text": "Std 3" },
+          { "value": "4", "text": "Std 4" },
+          { "value": "5", "text": "Std 5" },
+          { "value": "6", "text": "Std 6" },
+          { "value": "7", "text": "Std 7" },
+          { "value": "8", "text": "Std 8" },
+          { "value": "9", "text": "Std 9" },
+          { "value": "10", "text": "Std 10" },
+          { "value": "11", "text": "Std 11" },
+          { "value": "12", "text": "Std 12" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlDivision",
+        "label": "Division / Section",
+        "tabName": "Tab2",
+        "options": [
+          { "value": "A", "text": "A" },
+          { "value": "B", "text": "B" },
+          { "value": "C", "text": "C" },
+          { "value": "D", "text": "D" }
+        ]
+      },
+      {
         "fieldId": "ctl00_ContentPlaceHolder1_ddlMedium",
         "label": "Medium",
         "tabName": "Tab2",
@@ -128,6 +204,22 @@
           { "value": "Gujarati", "text": "Gujarati" },
           { "value": "English", "text": "English" },
           { "value": "Hindi", "text": "Hindi" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlBankName",
+        "label": "Bank Name",
+        "tabName": "Tab3",
+        "options": [
+          { "value": "STATE BANK OF INDIA", "text": "STATE BANK OF INDIA" },
+          { "value": "BANK OF BARODA", "text": "BANK OF BARODA" },
+          { "value": "BANK OF INDIA", "text": "BANK OF INDIA" },
+          { "value": "PUNJAB NATIONAL BANK", "text": "PUNJAB NATIONAL BANK" },
+          { "value": "HDFC BANK", "text": "HDFC BANK" },
+          { "value": "ICICI BANK", "text": "ICICI BANK" },
+          { "value": "INDIA POST PAYMENTS BANK", "text": "INDIA POST PAYMENTS BANK" },
+          { "value": "BARODA GUJARAT GRAMIN BANK", "text": "BARODA GUJARAT GRAMIN BANK" },
+          { "value": "SAURASHTRA GRAMIN BANK", "text": "SAURASHTRA GRAMIN BANK" }
         ]
       }
     ]

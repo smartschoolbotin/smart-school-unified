@@ -177,19 +177,19 @@
       if (val && E.setInputValue(document.getElementById(id), val)) filled++;
     }
 
-    // Universal Cascading Dropdowns across GSSP Tabs (matches exact value, text, or fuzzy alias)
-    const selectPairs = [
-      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlGender', 'select[id*="ddlGender"]']), stu.gender],
-      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCategory', 'select[id*="ddlCategory"]']), stu.category],
-      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCaste', 'select[id*="ddlCaste"]']), stu.caste],
-      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlStd', 'select[id*="ddlStd"]', 'select[id*="ddlClass"]']), stu.stdClass],
-      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlHosteller', 'select[id*="Hostel"]']), stu.hostelType],
-      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlDistrict', 'select[id*="ddlDistrict"]']), stu.district],
-      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlTaluka', 'select[id*="ddlTaluka"]']), stu.taluka],
-      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlVillage', 'select[id*="ddlVillage"]']), stu.village || stu.habitation],
-      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_ddlBankName', 'select[id*="ddlBank"]']), stu.bankName]
+    // Universal Cascading Dropdowns across GSSP Tabs (ID + Smart Label Fallback)
+    const dropdownRules = [
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlGender', 'select[id*="ddlGender"]'], labelPattern: /gender/i, value: stu.gender },
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCategory', 'select[id*="ddlCategory"]'], labelPattern: /category/i, value: stu.category },
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCaste', 'select[id*="ddlCaste"]'], labelPattern: /caste/i, value: stu.caste },
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlStd', 'select[id*="ddlStd"]', 'select[id*="ddlClass"]'], labelPattern: /standard|class/i, value: stu.stdClass },
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlHosteller', 'select[id*="Hostel"]'], labelPattern: /hostel/i, value: stu.hostelType },
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlDistrict', 'select[id*="ddlDistrict"]'], labelPattern: /district/i, value: stu.district },
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlTaluka', 'select[id*="ddlTaluka"]'], labelPattern: /taluka|block/i, value: stu.taluka },
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlVillage', 'select[id*="ddlVillage"]'], labelPattern: /village|habitation/i, value: stu.village || stu.habitation },
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_ddlBankName', 'select[id*="ddlBank"]'], labelPattern: /bank\s*name|ddlbank/i, value: bankLocked ? '' : stu.bankName }
     ];
-    filled += await E.fillCascadingSelects(selectPairs, 650);
+    filled += await E.fillDropdownsByRules(dropdownRules, 650);
 
     return { ok: true, msg: `GSSP Auto-Fill updated ${filled} fields (text + dropdowns) for ${stu.name || 'student'}.` };
   }

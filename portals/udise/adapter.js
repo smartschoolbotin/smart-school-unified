@@ -171,12 +171,14 @@
       if (val && E.setInputValue(E.queryFirst(selList), val)) filled++;
     }
 
-    const selectPairs = [
-      [() => E.queryFirst(['select[formcontrolname="gender"]', '#gender']), stu.gender],
-      [() => E.queryFirst(['select[formcontrolname="socialCategory"]', 'select[formcontrolname="socCatId"]', '#socialCategory']), stu.category],
-      [() => E.queryFirst(['select[formcontrolname="classId"]', '#classId']), stu.stdClass]
+    const dropdownRules = [
+      { selectors: ['select[formcontrolname="gender"]', '#gender'], labelPattern: /gender/i, value: stu.gender },
+      { selectors: ['select[formcontrolname="socialCategory"]', 'select[formcontrolname="socCatId"]', '#socialCategory'], labelPattern: /social\s*category|category/i, value: stu.category },
+      { selectors: ['select[formcontrolname="motherTongue"]', '#motherTongue'], labelPattern: /mother\s*tongue/i, value: stu.motherTongue },
+      { selectors: ['select[formcontrolname="mediumOfInstr"]', '#mediumOfInstr'], labelPattern: /medium/i, value: stu.medium },
+      { selectors: ['select[formcontrolname="classId"]', '#classId'], labelPattern: /class|standard/i, value: stu.stdClass }
     ];
-    filled += await E.fillCascadingSelects(selectPairs, 450);
+    filled += await E.fillDropdownsByRules(dropdownRules, 450);
 
     return { ok: true, msg: `UDISE+ Auto-Fill applied to ${filled} fields (text + dropdowns) for ${stu.name || 'student'}.` };
   }

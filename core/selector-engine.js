@@ -224,12 +224,39 @@
     }
   }
 
+  async function fillDropdownsByRules(rules = [], waitMs = 550) {
+    let filled = 0;
+    const allSelects = () => Array.from(document.querySelectorAll('select'));
+
+    for (const rule of rules) {
+      if (rule.value === undefined || rule.value === null || String(rule.value).trim() === '') continue;
+      let el = rule.selectors ? queryFirst(rule.selectors) : null;
+      if (!el && rule.labelPattern) {
+        el = allSelects().find((s) => {
+          const hay = `${s.id || ''} ${s.name || ''} ${findSelectLabel(s)}`.toLowerCase();
+          return rule.labelPattern.test(hay);
+        }) || null;
+      }
+      if (!el) continue;
+      const changed = setSelectValue(el, rule.value);
+      if (changed) {
+        filled++;
+        const hasPostBack = Boolean(el.getAttribute('onchange') || el.dataset?.cascading);
+        if (hasPostBack) {
+          await new Promise((r) => setTimeout(r, waitMs));
+        }
+      }
+    }
+    return filled;
+  }
+
   global.SSUSelectorEngine = {
     queryFirst,
     queryAllFirst,
     setInputValue,
     setSelectValue,
     fillCascadingSelects,
+    fillDropdownsByRules,
     scrapeAllSelects,
     isVerifiedStatus,
     showStatusPill

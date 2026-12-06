@@ -141,13 +141,21 @@
       if (val && E.setInputValue(document.getElementById(id), val)) filled++;
     }
 
-    const selectPairs = [
-      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_ddlGender', 'select[id*="Gender"]']), stu.gender],
-      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_ddlCategory', 'select[id*="Category"]']), stu.category],
-      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_ddlCaste', 'select[id*="Caste"]']), stu.caste],
-      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_ddlBankName', 'select[id*="Bank"]']), stu.bankName]
+    const dropdownRules = [
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlGender', 'select[id*="Gender"]'], labelPattern: /gender/i, value: stu.gender },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlCategory', 'select[id*="Category"]'], labelPattern: /category/i, value: stu.category },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlCaste', 'select[id*="Caste"]'], labelPattern: /caste/i, value: stu.caste },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlReligion', 'select[id*="Religion"]'], labelPattern: /religion/i, value: stu.religion },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlMotherTongue', 'select[id*="Tongue"]'], labelPattern: /tongue|language/i, value: stu.motherTongue },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlStd', 'select[id*="Std"]', 'select[id*="Class"]'], labelPattern: /standard|class/i, value: stu.stdClass },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlDivision', 'select[id*="Div"]'], labelPattern: /division|section/i, value: stu.section || stu.division },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlMedium', 'select[id*="Medium"]'], labelPattern: /medium/i, value: stu.medium },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlDistrict', 'select[id*="District"]'], labelPattern: /district/i, value: stu.district },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlTaluka', 'select[id*="Taluka"]'], labelPattern: /taluka|block/i, value: stu.taluka },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlVillage', 'select[id*="Village"]'], labelPattern: /village|habitation/i, value: stu.village || stu.habitation },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlBankName', 'select[id*="Bank"]'], labelPattern: /bank\s*name|ddlbank/i, value: bankLocked ? '' : stu.bankName }
     ];
-    filled += await E.fillCascadingSelects(selectPairs, 500);
+    filled += await E.fillDropdownsByRules(dropdownRules, 500);
 
     return { ok: true, msg: `SS Gujarat Auto-Fill updated ${filled} fields (text + dropdowns) for ${stu.name || 'student'}.` };
   }
