@@ -146,13 +146,14 @@
 
       <!-- FAST-TRACK BULK -->
       <div id="tab-bulk" style="display:none; flex-direction:column; height:100%;">
-        <div class="glass-panel p-3 mb-3 grid grid-cols-2 md:grid-cols-6 gap-2 items-end">
+        <div class="glass-panel p-3 mb-3 grid grid-cols-2 md:grid-cols-7 gap-2 items-end">
           <input id="globalInc" type="number" class="form-input" placeholder="Income (Rs)">
           <select id="globalHst" class="form-input"><option value="Not Applicable">Not Applicable</option><option value="Private Hostel">Private Hostel</option><option value="Government Hostel">Govt Hostel</option></select>
           <input id="globalWD" type="number" class="form-input" placeholder="W. Days">
           <input id="globalPD" type="number" class="form-input" placeholder="P. Days">
           <input id="globalPerc" type="number" step="any" class="form-input" placeholder="Exam %">
-          <button onclick="applyMagicFill()" class="py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">✨ Magic Fill All</button>
+          <button onclick="applyMagicFill()" class="py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">✨ Magic Fill</button>
+          <button onclick="saveAllBulkChanges()" class="py-2 rounded-lg bg-[#38bdf8] text-slate-950 text-xs font-bold">💾 Save All Bulk</button>
         </div>
         <div class="table-wrapper flex-1">
           <div class="table-container">
@@ -280,6 +281,26 @@
           <div class="stat-card p-3"><p class="text-[10px] text-slate-400">Aadhaar Verified</p><h2 id="auditAadhaar" class="text-xl font-black text-blue-400">0</h2></div>
           <div class="stat-card p-3"><p class="text-[10px] text-slate-400">Bank Verified</p><h2 id="auditBank" class="text-xl font-black text-orange-400">0</h2></div>
           <div class="stat-card p-3"><p class="text-[10px] text-slate-400">Invalid/Dup Mobile</p><h2 id="auditMobile" class="text-xl font-black text-rose-400">0</h2></div>
+        </div>
+        <div class="glass-panel p-4 mt-3">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-rose-400">🚨 Duplicate Aadhaar, Bank Account &amp; Same Mobile Audit</h3>
+              <p class="text-[11px] text-slate-400">એક જ આધાર નંબર, બેંક એકાઉન્ટ કે મોબાઇલ નંબર કયા-કયા વિદ્યાર્થીઓમાં છે તેની સંપૂર્ણ યાદી</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="printDuplicateAudit()" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold">🖨️ Print Duplicates</button>
+              <button onclick="exportFullSchoolBackup()" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">💾 Backup JSON</button>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <div class="table-container !h-72">
+              <table>
+                <thead><tr><th>Type</th><th>Shared Value</th><th>Count</th><th>Students Sharing This (Name • Std)</th></tr></thead>
+                <tbody id="dupAuditBody"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -453,7 +474,14 @@
       await callExt('SET_MASTER_DATA', { students: filteredData });
       const resp = await callExt('SMART_PUSH_QUEUE', { portalId, indices: pendingIndices }, 300000);
       if (resp.ok) {
-        toast(`✅ Queue Complete: ${resp.data?.pushedCount || 0} Filled, ${resp.data?.failedCount || 0} Failed`);
+        const pushedIds = (resp.data?.pushedIndices || []).map((idx) => ({
+          ssa: filteredData[idx]?.ssa || '',
+          pen: filteredData[idx]?.pen || ''
+        })).filter((x) => x.ssa || x.pen);
+        if (pushedIds.length > 0) {
+          callServer('markStudentsSynced', pushedIds).then(() => loadData()).catch(() => {});
+        }
+        toast(`✅ Queue Complete: ${resp.data?.pushedCount || 0} Filled & Marked SYNCED, ${resp.data?.failedCount || 0} Failed`);
       } else {
         toast(resp.error || resp.data?.error || 'Batch queue failed.');
       }
@@ -907,12 +935,39 @@
         <tr>
           <td class="sticky-col-1"><button onclick="openEdit(${i})" class="text-sky-400">💾</button></td>
           <td class="sticky-col-2 font-semibold">${s.name || '-'}</td>
-          <td><input class="excel-cell" value="${s.newIncome || s.income || ''}" placeholder="Rs."></td>
-          <td><input class="excel-cell" value="${s.newMobile || s.mobile || ''}" placeholder="Mobile"></td>
-          <td><input class="excel-cell w-16" value="${s.workDays || ''}" placeholder="W"></td>
-          <td><input class="excel-cell w-16" value="${s.presDays || ''}" placeholder="P"></td>
-          <td><input class="excel-cell w-16" value="${s.newPrevPerc || s.prevPerc || ''}" placeholder="%"></td>
+          <td><input class="excel-cell" onchange="filteredData[${i}].newIncome=this.value;filteredData[${i}]._dirty=true" value="${s.newIncome || s.income || ''}" placeholder="Rs."></td>
+          <td><input class="excel-cell" onchange="filteredData[${i}].newMobile=this.value;filteredData[${i}]._dirty=true" value="${s.newMobile || s.mobile || ''}" placeholder="Mobile"></td>
+          <td><input class="excel-cell w-16" onchange="filteredData[${i}].workDays=this.value;filteredData[${i}]._dirty=true" value="${s.workDays || ''}" placeholder="W"></td>
+          <td><input class="excel-cell w-16" onchange="filteredData[${i}].presDays=this.value;filteredData[${i}]._dirty=true" value="${s.presDays || ''}" placeholder="P"></td>
+          <td><input class="excel-cell w-16" onchange="filteredData[${i}].newPrevPerc=this.value;filteredData[${i}]._dirty=true" value="${s.newPrevPerc || s.prevPerc || ''}" placeholder="%"></td>
         </tr>`).join('');
+    }
+
+    function computeDuplicateGroups() {
+      const mobMap = new Map(), accMap = new Map(), uidMap = new Map();
+      const add = (map, key, s, idx) => {
+        if (!key) return;
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push({ name: s.name || '-', std: s.std || '-', idx });
+      };
+      (filteredData || []).forEach((s, i) => {
+        const mob = String(s.newMobile || s.mobile || '').replace(/\D/g, '');
+        if (mob.length === 10) add(mobMap, mob, s, i);
+        const acc = String(s.newBankAcc || s.bankAcc || '').replace(/\s+/g, '');
+        if (acc.length >= 6) add(accMap, acc, s, i);
+        const uid = String(s.newAadharNo || s.aadharNo || '').replace(/\D/g, '');
+        if (uid.length === 12) add(uidMap, uid, s, i);
+      });
+      const dups = [];
+      const pushDups = (map, label, maskFn) => {
+        map.forEach((arr, val) => {
+          if (arr.length > 1) dups.push({ type: label, value: maskFn ? maskFn(val) : val, count: arr.length, students: arr });
+        });
+      };
+      pushDups(uidMap, '🆔 Duplicate Aadhaar', (v) => 'XXXX-' + v.slice(-4));
+      pushDups(accMap, '🏦 Same Bank Account', (v) => 'XXXX-' + v.slice(-4));
+      pushDups(mobMap, '📱 Same Mobile No', (v) => v);
+      return dups;
     }
 
     function renderAuditAndCrm() {
@@ -935,12 +990,79 @@
       document.getElementById('auditBank').textContent = bk;
       document.getElementById('auditMobile').textContent = mobErr;
       document.getElementById('waTableBody').innerHTML = waRows.join('');
+
+      const dups = computeDuplicateGroups();
+      const dupEl = document.getElementById('dupAuditBody');
+      if (dupEl) {
+        dupEl.innerHTML = dups.map((d) => `
+          <tr>
+            <td class="font-bold text-rose-300">${d.type}</td>
+            <td class="font-mono text-amber-300">${d.value}</td>
+            <td><span class="px-2 py-0.5 rounded bg-rose-900/50 text-rose-200 font-bold">${d.count}</span></td>
+            <td class="text-left text-[11px] whitespace-normal">${d.students.map((st) => `<button onclick="openStudentProfile360(${st.idx})" class="text-sky-300 hover:underline mr-2">${st.name} (Std ${st.std})</button>`).join(' • ')}</td>
+          </tr>`).join('') || '<tr><td colspan="4" class="text-center text-emerald-400 py-4">🎉 No Duplicate Aadhaar, Bank Account, or Mobile found!</td></tr>';
+      }
+    }
+
+    function printDuplicateAudit() {
+      const dups = computeDuplicateGroups();
+      const rows = dups.map((d) => `<tr><td>${d.type}</td><td>${d.value}</td><td>${d.count}</td><td>${d.students.map((s) => `${s.name} (Std ${s.std})`).join(', ')}</td></tr>`).join('');
+      openSmartPrintWindow('Duplicate Audit Report', `<h2>${schoolCfg.schoolName} — Duplicate Aadhaar / Bank / Mobile Audit</h2><table border="1" cellspacing="0" cellpadding="6" style="width:100%;font-size:12px;"><thead><tr><th>Type</th><th>Value</th><th>Count</th><th>Students</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No duplicates found</td></tr>'}</tbody></table>`, true);
+    }
+
+    function exportFullSchoolBackup() {
+      const backup = {
+        exportedAt: new Date().toISOString(),
+        schoolConfig: schoolCfg,
+        students: masterData,
+        teachers: teachersData,
+        portalDropdowns
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `smart_school_backup_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+      URL.revokeObjectURL(url);
+      toast('💾 Full School Backup JSON downloaded!');
     }
 
     function applyMagicFill() {
       const inc = document.getElementById('globalInc').value;
-      filteredData.forEach((s) => { if (inc) s.newIncome = inc; });
-      renderBulkTable(); toast('Magic Fill applied!');
+      const hst = document.getElementById('globalHst').value;
+      const wd = document.getElementById('globalWD').value;
+      const pd = document.getElementById('globalPD').value;
+      const perc = document.getElementById('globalPerc').value;
+      filteredData.forEach((s) => {
+        if (inc) { s.newIncome = inc; s._dirty = true; }
+        if (hst) { s.newHostel = hst; s._dirty = true; }
+        if (wd) { s.workDays = wd; s._dirty = true; }
+        if (pd) { s.presDays = pd; s._dirty = true; }
+        if (perc) { s.newPrevPerc = perc; s._dirty = true; }
+      });
+      renderBulkTable(); toast('Magic Fill applied! Click Save All Bulk to sync to Sheet.');
+    }
+
+    function saveAllBulkChanges() {
+      const dirty = (filteredData || []).filter((s) => s._dirty).map((s) => ({
+        ssa: s.ssa || '',
+        pen: s.pen || '',
+        income: s.newIncome || s.income || '',
+        hostel: s.newHostel || '',
+        mobile: s.newMobile || s.mobile || '',
+        workDays: s.workDays || '',
+        presDays: s.presDays || '',
+        prevPerc: s.newPrevPerc || s.prevPerc || '',
+        pushToBot: true
+      }));
+      if (dirty.length === 0) { toast('No bulk changes to save.'); return; }
+      toast(`Saving ${dirty.length} students to Google Sheet...`);
+      callServer('bulkUpdateStudents', dirty)
+        .then((raw) => {
+          const r = typeof raw === 'string' ? JSON.parse(raw) : raw;
+          filteredData.forEach((s) => { s._dirty = false; });
+          toast(r?.msg || `✅ Saved ${dirty.length} students!`);
+          loadData();
+        })
+        .catch(() => toast('Bulk save requires Google Sheet deployment.'));
     }
 
     function openEdit(i) {

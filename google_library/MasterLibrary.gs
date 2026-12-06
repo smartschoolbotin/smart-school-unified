@@ -224,7 +224,9 @@ function dispatch(fnName, args) {
     saveTeachersMaster: saveTeachersMaster,
     getTeachersMaster: getTeachersMaster,
     syncPortalDropdowns: syncPortalDropdowns,
-    getPortalDropdowns: getPortalDropdowns
+    getPortalDropdowns: getPortalDropdowns,
+    markStudentsSynced: markStudentsSynced,
+    bulkUpdateStudents: bulkUpdateStudents
   };
   var fn = allowed[String(fnName || "").trim()];
   if (typeof fn !== "function") {
@@ -1123,6 +1125,60 @@ function getActivityAhevals() {
       out.push({ ts: vals[i][0], date: vals[i][1], school: vals[i][2], activity: vals[i][3], teacher: vals[i][4], isSqaaf: vals[i][5], sqaafCat: vals[i][6], descGu: vals[i][7], descEn: vals[i][8] });
     }
     return JSON.stringify({ success: true, data: out.slice(0, 200) });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
+  }
+}
+
+function markStudentsSynced(idList) {
+  try {
+    var list = typeof idList === "string" ? JSON.parse(idList) : (idList || []);
+    if (!list.length) return JSON.stringify({ success: true, updated: 0 });
+    var idSet = {};
+    list.forEach(function (it) {
+      var ssa = String(it.ssa || "").replace(/\D/g, "");
+      var pen = String(it.pen || "").replace(/\D/g, "");
+      if (ssa) idSet["S:" + ssa] = true;
+      if (pen) idSet["P:" + pen] = true;
+    });
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheets = ss.getSheets();
+    var updated = 0;
+    for (var i = 0; i < sheets.length; i++) {
+      var sh = sheets[i];
+      var sName = sh.getName();
+      if (sName.indexOf("Class") === -1 && sName !== "Portal_Data") continue;
+      var data = sh.getDataRange().getValues();
+      if (data.length <= 1) continue;
+      var headers = data[0].map(function (h) { return String(h).toUpperCase().trim(); });
+      var syncIdx = headers.indexOf("SYNC FLAG");
+      var penIdx = headers.indexOf("PEN (UDISE+)");
+      if (syncIdx === -1) continue;
+      for (var r = 1; r < data.length; r++) {
+        var rowSsa = String(data[r][2] || "").replace(/\D/g, "");
+        var rowPen = penIdx !== -1 ? String(data[r][penIdx] || "").replace(/\D/g, "") : "";
+        if ((rowSsa && idSet["S:" + rowSsa]) || (rowPen && idSet["P:" + rowPen])) {
+          sh.getRange(r + 1, syncIdx + 1).setValue("SYNCED");
+          updated++;
+        }
+      }
+    }
+    return JSON.stringify({ success: true, updated: updated, msg: updated + " વિદ્યાર્થીઓ Google Sheet માં SYNCED માર્ક થયા!" });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
+  }
+}
+
+function bulkUpdateStudents(rows) {
+  try {
+    var list = typeof rows === "string" ? JSON.parse(rows) : (rows || []);
+    var saved = 0;
+    list.forEach(function (item) {
+      var res = JSON.parse(updateSingleStudentData(item));
+      if (res && res.success) saved++;
+    });
+    return JSON.stringify({ success: true, saved: saved, msg: saved + " વિદ્યાર્થીઓનો Bulk ડેટા સેવ થઈ ગયો!" });
   } catch (e) {
     return JSON.stringify({ success: false, msg: e.toString() });
   }
