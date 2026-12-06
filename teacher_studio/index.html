@@ -121,6 +121,14 @@
         </div>
 
         <hr style="border:none;border-top:1px solid #1e293b;margin:14px 0;" />
+        <label>Teaching Style (શિક્ષણ પદ્ધતિ)</label>
+        <select id="selTeachStyle">
+          <option value="activity">🎯 Activity &amp; Play-Way (પ્રવૃત્તિમય)</option>
+          <option value="story">📖 Story &amp; Real-Life (વાર્તા &amp; જીવન જોડાણ)</option>
+          <option value="visual">🧠 Visual Lab &amp; Concept Map (દ્રશ્ય-શ્રાવ્ય)</option>
+          <option value="exam">🏆 Exam &amp; CET/NMMS Mastery (પરીક્ષા લક્ષી)</option>
+        </select>
+
         <label>Quiz Difficulty Level</label>
         <select id="selQuizLevel">
           <option value="chapter">📘 Chapter Practice (5–10 MCQs)</option>
@@ -590,7 +598,8 @@
       if (!sel) return;
       const { std, sub, subObj, chObj } = sel;
       const level = document.getElementById('selQuizLevel').value;
-      const topicKey = `GCERT_${std}_${sub.toUpperCase()}_CH${chObj.ch}_${level.toUpperCase()}`;
+      const style = document.getElementById('selTeachStyle')?.value || 'activity';
+      const topicKey = `GCERT_${std}_${sub.toUpperCase()}_CH${chObj.ch}_${level.toUpperCase()}_${style.toUpperCase()}`;
       const statusEl = document.getElementById('bankStatusBadge');
       document.getElementById('planHeading').textContent = `Std ${std} • ${sub} — Ch ${chObj.ch}: ${chObj.title}`;
 
@@ -640,7 +649,13 @@
             ? `\n\nSTRICTLY ground the lesson plan and ALL quiz MCQs in these GCERT textbook excerpts and cite textbook page numbers (e.g., "Pg 36"):\n` +
               ragChunks.map((c) => `[Pg ${c.page} | ${c.id}]\n${c.text}`).join('\n\n')
             : '';
-          const prompt = `Create a structured Gujarati school lesson plan anchored centrally to GCERT Learning Outcome (LO) ${chObj.loCode}: "${chObj.loGu}" for Std ${std} ${sub}, Chapter ${chObj.ch} "${chObj.title}", Month Activity: "${chObj.activityGu || ''}". Every objective, activity, and MCQ MUST directly measure/achieve LO ${chObj.loCode}.${ragBlock}\n\nReturn pure JSON with keys: objectives (array of 3 strings tied to ${chObj.loCode}), tlm (array of 3 strings), warmUp (string), mainActivity (string), homework (string), quizMcq (array of ${quizDesc} objects with q, options array of 4, ansIndex 0-3, pageRef string like "Pg 36", explain string citing textbook page and LO ${chObj.loCode}).`;
+          const styleDesc = {
+            activity: 'Hands-on classroom activity, group games, and Play-Way method',
+            story: 'Storytelling, local Gujarati real-life examples, and dialogue',
+            visual: 'Visual diagrams, concept mapping, and interactive Smartboard lab demos',
+            exam: 'Exam scoring tricks, key definitions, and CET/NMMS problem solving'
+          }[style] || 'Activity-based';
+          const prompt = `Create a structured Gujarati school lesson plan using Teaching Style: "${styleDesc}", anchored centrally to GCERT Learning Outcome (LO) ${chObj.loCode}: "${chObj.loGu}" for Std ${std} ${sub}, Chapter ${chObj.ch} "${chObj.title}", Month Activity: "${chObj.activityGu || ''}". Every objective, activity, and MCQ MUST directly measure/achieve LO ${chObj.loCode}.${ragBlock}\n\nReturn pure JSON with keys: objectives (array of 3 strings tied to ${chObj.loCode}), tlm (array of 3 strings), warmUp (string), mainActivity (string), homework (string), quizMcq (array of ${quizDesc} objects with q, options array of 4, ansIndex 0-3, pageRef string like "Pg 36", explain string citing textbook page and LO ${chObj.loCode}).`;
           const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -663,6 +678,13 @@
 
       if (!plan) {
         plan = buildOfflineRagPlan(sel, ragChunks, ragRefs);
+        const stylePrefix = {
+          activity: '🎯 પ્રવૃત્તિમય પદ્ધતિ: ',
+          story: '📖 વાર્તા & રોજિંદા જીવન જોડાણ: ',
+          visual: '🧠 Visual Lab (Math/Science/Social Lab) દ્વારા સમજ: ',
+          exam: '🏆 CET/NMMS શોર્ટકટ & પરીક્ષા મુદ્દા: '
+        }[style] || '';
+        if (plan.mainActivity && stylePrefix) plan.mainActivity = stylePrefix + plan.mainActivity;
       }
 
       localBank[topicKey] = plan;
