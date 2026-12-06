@@ -170,6 +170,13 @@
         descEn: 'Self-Paced Zero-to-Pro Labs: Cyber Security, Share Market, Blockchain, Space & Agentic AI.',
         descGu: 'Self-Paced Zero→Pro: સાયબર સુરક્ષા, શેરબજાર/SIP, Blockchain, Space/ISRO & Agentic AI.',
         defaultUrl: '../teacher_studio/future_lab.html'
+      },
+      {
+        id: 'student_portal',
+        title: '🎓 Smart Student Portal',
+        descEn: 'Grade-filtered Student Workspace, Wordwall Games, Teacher Sync & Printable Gold Certificates.',
+        descGu: 'ધોરણ મુજબ વિદ્યાર્થી પોર્ટલ, Wordwall ગેમ્સ, Teacher Sync અને 🏆 ગોલ્ડ સર્ટિફિકેટ.',
+        defaultUrl: '../student_portal/index.html'
       }
     ];
 
@@ -279,7 +286,8 @@
         sna_sparsh: document.getElementById('inpUrlSparsh').value.trim(),
         result_portal: document.getElementById('inpUrlResult').value.trim(),
         teacher_studio: '../teacher_studio/index.html',
-        future_skills: '../teacher_studio/future_lab.html'
+        future_skills: '../teacher_studio/future_lab.html',
+        student_portal: '../student_portal/index.html'
       };
       localStorage.setItem('ssu_hub_' + udise, JSON.stringify(urls));
 
@@ -336,6 +344,7 @@
         if (e.key === '3') openProject('result_portal');
         if (e.key === '4') openProject('teacher_studio');
         if (e.key === '5') openProject('future_skills');
+        if (e.key === '6') openProject('student_portal');
       });
     });
 

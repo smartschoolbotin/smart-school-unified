@@ -71,6 +71,7 @@
       <a class="tab-btn" href="./language_lab.html" style="text-decoration:none;">🗣️ Language</a>
       <a class="tab-btn" href="./future_lab.html" style="text-decoration:none;">🚀 Future AI</a>
       <a class="tab-btn" href="./games_lab.html" style="text-decoration:none;">🎮 Games</a>
+      <button class="tab-btn" onclick="openStudentControlModal()">🎓 Student Control</button>
       <button id="langBtn" class="tab-btn" onclick="toggleLang()">🌐 English</button>
       <a class="tab-btn" href="../school_hub/index.html" style="text-decoration:none;">🏠 Hub</a>
     </div>
@@ -894,6 +895,75 @@
       document.getElementById('langBtn').textContent = studioLang === 'gu' ? '🌐 English' : '🌐 ગુજરાતી';
       loadGcertCatalog();
     });
+
+    const STU_MOD_LIST = [
+      { id: 'math', lbl: '📐 Math Lab' },
+      { id: 'science', lbl: '🔬 Science & EVS' },
+      { id: 'social', lbl: '🌍 Social Science' },
+      { id: 'lang', lbl: '🗣️ Language & Spoken' },
+      { id: 'games', lbl: '🎮 Wordwall Games' },
+      { id: 'future', lbl: '🚀 Future Tech & AI' }
+    ];
+
+    function openStudentControlModal() {
+      let m = document.getElementById('stuCtrlModal');
+      if (!m) {
+        m = document.createElement('div');
+        m.id = 'stuCtrlModal';
+        m.style.cssText = 'display:none;position:fixed;inset:0;z-index:999;background:rgba(2,6,23,0.85);align-items:center;justify-content:center;padding:16px;';
+        m.innerHTML = `<div style="width:100%;max-width:640px;max-height:90vh;overflow:auto;background:#0f172a;border:1px solid #334155;border-radius:16px;padding:20px;color:#fff;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 style="margin:0;color:#34d399;">🎓 Student Access Rules &amp; Live Progress</h3>
+            <button onclick="document.getElementById('stuCtrlModal').style.display='none'" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer;">✕</button>
+          </div>
+          <label>ધોરણ મુજબ મોડ્યુલ નક્કી કરો (Select Standard):</label>
+          <select id="scStd" onchange="loadStuRuleChecks()">
+            ${[1,2,3,4,5,6,7,8].map((n) => `<option value="${n}">ધોરણ ${n} (Std ${n})</option>`).join('')}
+          </select>
+          <div id="scChecks" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-green" onclick="saveStuRules()">💾 Save Rules</button>
+            <button class="btn btn-cyan" onclick="copyStuMagicLink()">🔗 Copy Student Link</button>
+            <a class="btn btn-amber" href="../student_portal/index.html" target="_blank" style="text-decoration:none;">🚀 Open Student Portal</a>
+          </div>
+          <hr style="border:none;border-top:1px solid #1e293b;margin:14px 0;"/>
+          <h4 style="margin:0 0 8px;color:#38bdf8;">📊 વિદ્યાર્થીઓની લાઇવ પ્રગતિ (XP &amp; Activity)</h4>
+          <div id="scProgress" style="font-size:12px;max-height:160px;overflow:auto;"></div>
+        </div>`;
+        document.body.appendChild(m);
+      }
+      loadStuRuleChecks();
+      const logs = JSON.parse(localStorage.getItem('ssu_student_progress') || '[]');
+      document.getElementById('scProgress').innerHTML = logs.length
+        ? logs.map((l) => `<div style="padding:6px;border-bottom:1px solid #1e293b;"><b>${l.name}</b> (Std ${l.std}) • ⚡ ${l.xp} XP • ${l.lastActivity} (${l.at})</div>`).join('')
+        : '<span style="color:#94a3b8;">હજુ કોઈ વિદ્યાર્થી લોગિન નથી.</span>';
+      m.style.display = 'flex';
+    }
+
+    function loadStuRuleChecks() {
+      const std = document.getElementById('scStd').value;
+      const rules = JSON.parse(localStorage.getItem('ssu_student_rules') || '{}');
+      const cur = new Set(rules[std] || STU_MOD_LIST.map((x) => x.id));
+      document.getElementById('scChecks').innerHTML = STU_MOD_LIST.map((x) =>
+        `<label style="display:flex;align-items:center;gap:6px;margin:0;text-transform:none;color:#e2e8f0;">
+          <input type="checkbox" class="sc-chk" value="${x.id}" ${cur.has(x.id) ? 'checked' : ''} style="width:auto;"/> ${x.lbl}
+        </label>`).join('');
+    }
+
+    function saveStuRules() {
+      const std = document.getElementById('scStd').value;
+      const rules = JSON.parse(localStorage.getItem('ssu_student_rules') || '{}');
+      rules[std] = Array.from(document.querySelectorAll('.sc-chk:checked')).map((el) => el.value);
+      localStorage.setItem('ssu_student_rules', JSON.stringify(rules));
+      alert(`✅ ધોરણ ${std} માટે મોડ્યુલ નિયમો સેવ થઈ ગયા!`);
+    }
+
+    function copyStuMagicLink() {
+      const std = document.getElementById('scStd').value;
+      const allow = Array.from(document.querySelectorAll('.sc-chk:checked')).map((el) => el.value).join(',');
+      const url = new URL(`../student_portal/index.html?std=${std}&allow=${encodeURIComponent(allow)}`, location.href).href;
+      navigator.clipboard?.writeText(url).then(() => alert('✅ Student Magic Link કોપી થઈ ગઈ!')).catch(() => prompt('Copy Link:', url));
+    }
   </script>
 </body>
 </html>

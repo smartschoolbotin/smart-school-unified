@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Student Portal — Grade-Wise Interactive Learning &amp; Certificates</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#020617; --card:rgba(15,23,42,0.9); --border:rgba(148,163,184,0.18); --cyan:#38bdf8; --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; font-family:'Anek Gujarati','Plus Jakarta Sans',system-ui,sans-serif; }
+    body { margin:0; background:radial-gradient(circle at 18% 12%,rgba(56,189,248,0.14),transparent 42%),radial-gradient(circle at 85% 85%,rgba(16,185,129,0.12),transparent 45%),#020617; color:var(--text); min-height:100vh; }
+    .login-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+    .login-card { width:100%; max-width:440px; background:var(--card); border:1px solid var(--border); border-top:4px solid #10b981; border-radius:20px; padding:28px; box-shadow:0 20px 50px rgba(0,0,0,0.65); }
+    label { display:block; font-size:11px; color:var(--muted); font-weight:700; margin:10px 0 4px; text-transform:uppercase; }
+    input, select { width:100%; padding:10px 12px; border-radius:10px; border:1px solid #334155; background:#020617; color:#fff; font-size:14px; outline:none; }
+    .btn { padding:10px 14px; border-radius:10px; border:none; font-weight:700; font-size:13px; cursor:pointer; color:#fff; background:linear-gradient(135deg,#06b6d4,#10b981); }
+    .btn-sm { padding:7px 12px; border-radius:8px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:12px; font-weight:700; cursor:pointer; }
+    .shell { display:none; flex-direction:column; height:100vh; }
+    .topbar { background:rgba(15,23,42,0.94); border-bottom:1px solid var(--border); padding:10px 18px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; padding:22px; max-width:1160px; margin:0 auto; width:100%; }
+    .mod-card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:20px; display:flex; flex-direction:column; justify-content:space-between; transition:transform 0.2s, border-color 0.2s; }
+    .mod-card:hover { transform:translateY(-3px); border-color:#38bdf8; }
+    .mod-card h3 { margin:0 0 6px; font-size:18px; }
+    .mod-card p { margin:0 0 14px; font-size:13px; color:var(--muted); }
+    iframe#stuFrame { flex:1; width:100%; border:none; display:none; background:#020617; }
+    .badge { padding:4px 10px; border-radius:999px; background:rgba(16,185,129,0.16); color:#34d399; font-size:11px; font-weight:800; }
+  </style>
+</head>
+<body>
+  <!-- STUDENT LOGIN -->
+  <div id="stuLogin" class="login-wrap">
+    <div class="login-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h1 style="margin:0;font-size:22px;color:#34d399;">🎓 Smart Student Portal</h1>
+        <button id="langBtn" class="btn-sm" onclick="toggleLang()">🌐 English</button>
+      </div>
+      <p id="subTxt" style="font-size:13px;color:#94a3b8;margin:6px 0 16px;">તમારું નામ અને ધોરણ પસંદ કરો — તમારા શિક્ષકે નક્કી કરેલા મોડ્યુલ્સ અને ગેમ્સ અહીં ખૂલશે!</p>
+
+      <label>વિદ્યાર્થીનું નામ (Student Name)</label>
+      <input id="inpStuName" placeholder="દા.ત. પટેલ આરવ" />
+
+      <label>ધોરણ (Standard)</label>
+      <select id="selStuStd">
+        <option value="1">ધોરણ 1 (Std 1)</option>
+        <option value="2">ધોરણ 2 (Std 2)</option>
+        <option value="3">ધોરણ 3 (Std 3)</option>
+        <option value="4">ધોરણ 4 (Std 4)</option>
+        <option value="5">ધોરણ 5 (Std 5)</option>
+        <option value="6" selected>ધોરણ 6 (Std 6)</option>
+        <option value="7">ધોરણ 7 (Std 7)</option>
+        <option value="8">ધોરણ 8 (Std 8)</option>
+      </select>
+
+      <label>શાળાનું નામ / UDISE (Optional)</label>
+      <input id="inpStuSchool" placeholder="દા.ત. પ્રા. શાળા • 24xxxxxxxxx" />
+
+      <button class="btn" style="width:100%;margin-top:16px;" onclick="enterStudentPortal()">🚀 Start Learning (શરૂ કરો)</button>
+      <div style="margin-top:12px;text-align:center;">
+        <a href="../index.html" style="color:#38bdf8;font-size:12px;text-decoration:none;">← Back to Home</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDENT WORKSPACE -->
+  <div id="stuShell" class="shell">
+    <header class="topbar">
+      <div>
+        <div id="hdrStu" style="font-size:15px;font-weight:800;color:#34d399;">🎓 Student</div>
+        <div id="hdrMeta" style="font-size:11px;color:#94a3b8;">Std 6 • School</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <span id="xpBadge" class="badge">⚡ 0 XP</span>
+        <button class="btn-sm" onclick="showModulesGrid()">🏠 My Modules</button>
+        <button class="btn-sm" onclick="generateGoldCertificate()" style="background:#b45309;border-color:#f59e0b;color:#fff;">🏆 Gold Certificate</button>
+        <button class="btn-sm" onclick="logoutStudent()">🚪 Exit</button>
+      </div>
+    </header>
+    <div id="modGrid" class="grid"></div>
+    <iframe id="stuFrame" allow="microphone"></iframe>
+  </div>
+
+  <script>
+    const STUDENT_MODULES = [
+      { id: 'math', minStd: 1, title: '📐 Visual Math Lab', descGu: 'સ્થાનકિંમત, ઘડિયાળ, ખૂણા, અપૂર્ણાંક, ક્ષેત્રફળ અને પાયથાગોરસ.', descEn: 'Interactive Angles, Fractions, Place Value, Clock, Area & Pythagoras.', url: '../teacher_studio/math_lab.html' },
+      { id: 'science', minStd: 3, title: '🔬 Science & EVS Sim', descGu: 'જળચક્ર, દિવસ-રાત, વિદ્યુત પરિપથ, ઉષ્મા, પ્રકાશસંશ્લેષણ & ઘનતા.', descEn: 'Water Cycle, Electric Circuit, States of Matter, Photosynthesis & Density.', url: '../teacher_studio/science_sim.html' },
+      { id: 'social', minStd: 5, title: '🌍 Social Science Lab', descGu: 'ગુજરાત નકશો ક્વિઝ, ઇતિહાસ ટાઇમલાઇન, નાગરિકશાસ્ત્ર & હોકાયંત્ર.', descEn: 'Gujarat Map Quiz, History Timeline, Civics & 8-Direction Compass.', url: '../teacher_studio/social_lab.html' },
+      { id: 'lang', minStd: 1, title: '🗣️ Language & Spoken', descGu: 'Spoken English (માઇક સાથે), Tense Machine, ગુજરાતી વ્યાકરણ & સંસ્કૃત.', descEn: 'Spoken English Mic Practice, Tense Machine, Gujarati & Sanskrit.', url: '../teacher_studio/language_lab.html' },
+      { id: 'games', minStd: 1, title: '🎮 Wordwall Games', descGu: 'Spin Wheel, જોડકાં જોડો અને 3D Flashcards રમતો.', descEn: 'Spin Wheel, Match Pairs & 3D Flashcards across all subjects.', url: '../teacher_studio/games_lab.html' },
+      { id: 'future', minStd: 5, title: '🚀 Future Tech & AI', descGu: 'સાયબર સુરક્ષા, શેરબજાર/SIP, Blockchain, Space & Agentic AI.', descEn: 'Cyber Security, Finance/SIP, Blockchain, Space & Agentic AI.', url: '../teacher_studio/future_lab.html' }
+    ];
+
+    let stuLang = localStorage.getItem('ssu_lang') || 'gu';
+    let student = null;
+    let allowedSet = null;
+
+    function toggleLang() {
+      stuLang = stuLang === 'gu' ? 'en' : 'gu';
+      localStorage.setItem('ssu_lang', stuLang);
+      document.getElementById('langBtn').textContent = stuLang === 'gu' ? '🌐 English' : '🌐 ગુજરાતી';
+      if (student) renderModules();
+    }
+
+    function getTeacherAllowedModules(stdNum) {
+      // 1. Check URL override (?allow=math,lang,games)
+      const qp = new URLSearchParams(location.search);
+      const qAllow = qp.get('allow');
+      if (qAllow) return new Set(qAllow.split(',').map((s) => s.trim()).filter(Boolean));
+      // 2. Check Teacher-saved per-grade config in localStorage
+      try {
+        const rules = JSON.parse(localStorage.getItem('ssu_student_rules') || '{}');
+        if (Array.isArray(rules[String(stdNum)])) return new Set(rules[String(stdNum)]);
+      } catch {}
+      // 3. Default grade-appropriate modules
+      return new Set(STUDENT_MODULES.filter((m) => stdNum >= m.minStd).map((m) => m.id));
+    }
+
+    function enterStudentPortal() {
+      const name = document.getElementById('inpStuName').value.trim();
+      const std = Number(document.getElementById('selStuStd').value) || 6;
+      const school = document.getElementById('inpStuSchool').value.trim() || 'Smart School';
+      if (!name) return alert('કૃપા કરીને તમારું નામ લખો.');
+      student = { name, std, school };
+      localStorage.setItem('ssu_active_student', JSON.stringify(student));
+      allowedSet = getTeacherAllowedModules(std);
+      document.getElementById('stuLogin').style.display = 'none';
+      document.getElementById('stuShell').style.display = 'flex';
+      document.getElementById('hdrStu').textContent = `🎓 ${name}`;
+      document.getElementById('hdrMeta').textContent = `ધોરણ ${std} (Std ${std}) • ${school}`;
+      renderModules();
+      syncProgressToTeacher('PORTAL_OPEN');
+    }
+
+    function renderModules() {
+      const doneFuture = JSON.parse(localStorage.getItem('ssu_future_done') || '[]').length * 20;
+      const xp = Number(localStorage.getItem('ssu_stu_xp_' + student.name) || 0) + doneFuture;
+      document.getElementById('xpBadge').textContent = `⚡ ${xp} XP`;
+      const grid = document.getElementById('modGrid');
+      grid.innerHTML = STUDENT_MODULES.filter((m) => allowedSet.has(m.id)).map((m) => `
+        <div class="mod-card">
+          <div>
+            <h3>${m.title}</h3>
+            <p>${stuLang === 'gu' ? m.descGu : m.descEn}</p>
+          </div>
+          <button class="btn" onclick="openModule('${m.id}','${m.url}')">▶ Open Module (+10 XP)</button>
+        </div>`).join('');
+    }
+
+    function openModule(id, url) {
+      const key = 'ssu_stu_xp_' + student.name;
+      localStorage.setItem(key, String(Number(localStorage.getItem(key) || 0) + 10));
+      syncProgressToTeacher(id.toUpperCase());
+      document.getElementById('modGrid').style.display = 'none';
+      const frame = document.getElementById('stuFrame');
+      frame.src = url;
+      frame.style.display = 'block';
+    }
+
+    function showModulesGrid() {
+      document.getElementById('stuFrame').style.display = 'none';
+      document.getElementById('modGrid').style.display = 'grid';
+      renderModules();
+    }
+
+    function syncProgressToTeacher(activity) {
+      try {
+        const logs = JSON.parse(localStorage.getItem('ssu_student_progress') || '[]');
+        const xp = Number(localStorage.getItem('ssu_stu_xp_' + student.name) || 0);
+        const idx = logs.findIndex((x) => x.name === student.name && x.std === student.std);
+        const entry = { name: student.name, std: student.std, xp, lastActivity: activity, at: new Date().toLocaleTimeString('en-US', { hour12: false }) };
+        if (idx >= 0) logs[idx] = entry; else logs.unshift(entry);
+        localStorage.setItem('ssu_student_progress', JSON.stringify(logs.slice(0, 100)));
+      } catch {}
+    }
+
+    function generateGoldCertificate() {
+      const xp = document.getElementById('xpBadge').textContent;
+      const w = window.open('', '_blank', 'width=900,height=650');
+      w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Certificate</title>
+        <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@600;800&display=swap" rel="stylesheet">
+        <style>body{font-family:'Anek Gujarati',sans-serif;background:#fffbeb;display:flex;align-items:center;justify-content:center;min-height:95vh;margin:0;}
+        .cert{width:760px;border:10px double #d97706;padding:36px;text-align:center;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,0.15);}
+        h1{color:#b45309;font-size:34px;margin:0 0 8px;} .name{font-size:32px;font-weight:800;color:#0f172a;border-bottom:2px solid #d97706;display:inline-block;padding:4px 28px;margin:14px 0;}</style></head>
+        <body><div class="cert">
+          <div style="font-size:44px;">🏆</div>
+          <h1>પ્રશંસા પ્રમાણપત્ર (Certificate of Excellence)</h1>
+          <p style="font-size:16px;color:#475569;">${student.school}</p>
+          <p style="font-size:18px;margin-top:18px;">આથી પ્રમાણિત કરવામાં આવે છે કે</p>
+          <div class="name">${student.name}</div>
+          <p style="font-size:18px;"><b>ધોરણ ${student.std} (Std ${student.std})</b> એ Smart Student Portal પર <b>${xp}</b> સાથે ઉત્કૃષ્ટ પ્રદર્શન કર્યું છે.</p>
+          <div style="display:flex;justify-content:space-between;margin-top:44px;font-size:14px;color:#334155;">
+            <span>તારીખ: ${new Date().toLocaleDateString('gu-IN')}</span>
+            <span>શિક્ષક / આચાર્યશ્રીની સહી</span>
+          </div>
+        </div><script>setTimeout(()=>window.print(),400);<\/script></body></html>`);
+      w.document.close();
+    }
+
+    function logoutStudent() {
+      student = null;
+      document.getElementById('stuFrame').src = 'about:blank';
+      document.getElementById('stuShell').style.display = 'none';
+      document.getElementById('stuLogin').style.display = 'flex';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const qp = new URLSearchParams(location.search);
+      if (qp.get('std')) document.getElementById('selStuStd').value = qp.get('std');
+      if (qp.get('school')) document.getElementById('inpStuSchool').value = qp.get('school');
+      document.getElementById('langBtn').textContent = stuLang === 'gu' ? '🌐 English' : '🌐 ગુજરાતી';
+    });
+  </script>
+</body>
+</html>
