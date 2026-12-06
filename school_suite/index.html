@@ -37,6 +37,7 @@
     <div class="brand">🏛️ Principal &amp; School Smart Suite <span style="font-size:11px;color:#34d399;">(Multi-School v2.0)</span></div>
     <div class="nav">
       <button class="btn active" onclick="showTab('logbook',this)">📔 AI અહેવાલ &amp; SQAAF</button>
+      <button class="btn" onclick="showTab('teachers',this)">👩‍🏫 Teachers &amp; Settings</button>
       <button class="btn" onclick="showTab('cert',this)">📜 LC / Bonafide</button>
       <button class="btn" onclick="showTab('paper',this)">📝 Exam Paper</button>
       <button class="btn" onclick="showTab('news',this)">📰 Daily News &amp; પ્રાર્થના</button>
@@ -54,7 +55,7 @@
         <input id="aSchool" value="શ્રી પ્રાથમિક શાળા" oninput="localStorage.setItem('ssu_school_name',this.value);renderAheval()" />
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <div><label>તારીખ</label><input id="lDate" type="date" onchange="renderAheval()" /></div>
-          <div><label>શિક્ષક / રજૂ કરનાર</label><input id="aTeacher" value="શિક્ષકશ્રી" oninput="renderAheval()" /></div>
+          <div><label>શિક્ષક / રજૂ કરનાર</label><select id="aTeacher" onchange="renderAheval()"></select></div>
         </div>
         <label>પ્રવૃત્તિનું નામ</label>
         <input id="lTitle" value="વિજ્ઞાન પ્રદર્શન અને સ્માર્ટબોર્ડ પ્રવૃત્તિ" oninput="renderAheval()" />
@@ -104,6 +105,35 @@
             <button class="btn" style="background:#059669;" onclick="window.open('https://wa.me/?text='+encodeURIComponent(document.getElementById('socialOut').value),'_blank')">💬 WhatsApp Share</button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- 1B. DYNAMIC TEACHERS & SCHOOL SETTINGS -->
+    <div id="tab-teachers" class="pane">
+      <div class="card no-print">
+        <h3 style="margin:0 0 8px;color:#38bdf8;">👩‍🏫 શાળા સેટિંગ્સ &amp; ડાયનેમિક શિક્ષક યાદી</h3>
+        <label>શાળાનું નામ (School Name)</label><input id="setSchool" oninput="syncSettingsLocal()" />
+        <label>UDISE Code</label><input id="setUdise" placeholder="24xxxxxxxxx" oninput="syncSettingsLocal()" />
+        <label>Google Sheet Web App URL</label><input id="setSheet" placeholder="https://script.google.com/macros/s/.../exec" oninput="syncSettingsLocal()" />
+        <hr style="border:none;border-top:1px solid #1e293b;margin:12px 0;" />
+        <h4 style="margin:0 0 6px;color:#34d399;">➕ નવા શિક્ષક ઉમેરો (UDISE / SSA)</h4>
+        <label>શિક્ષકનું નામ</label><input id="tName" placeholder="દા.ત. રમેશભાઈ પટેલ" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div><label>મોબાઇલ</label><input id="tMob" placeholder="98xxxxxxxx" /></div>
+          <div><label>ઈમેલ</label><input id="tEmail" placeholder="name@gmail.com" /></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div><label>વિષયો</label><input id="tSubj" placeholder="Maths, Science" /></div>
+          <div><label>ધોરણ</label><input id="tCls" placeholder="6, 7, 8" /></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button class="btn active" style="flex:1;" onclick="addTeacherRow()">➕ Add Teacher</button>
+          <button class="btn" style="flex:1;background:#059669;" onclick="syncTeachersToSheet()">☁️ Sync Sheet</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 10px;color:#38bdf8;">📋 નોંધાયેલા શિક્ષકો (Aheval &amp; Timetable માં આપોઆપ જોડાશે)</h3>
+        <div id="teachersTableWrap" style="overflow-x:auto;"></div>
       </div>
     </div>
 
@@ -327,8 +357,72 @@
         <div class="stat-pill">🏛️ <b>SQAAF Ready Count:</b> ${logs.filter((l) => l.isSqaaf).length} SQAAF અહેવાલો તૈયાર.</div>`;
     }
 
+    function getTeachers() {
+      try {
+        const s = JSON.parse(localStorage.getItem('ssu_teachers_master') || 'null');
+        return Array.isArray(s) && s.length ? s : [
+          { name: 'શિક્ષકશ્રી ૧', mobile: '', email: '', subjects: 'ગુજરાતી, ગણિત', classes: '1-5' },
+          { name: 'આચાર્યશ્રી', mobile: '', email: '', subjects: 'તમામ', classes: '1-8' }
+        ];
+      } catch { return []; }
+    }
+
+    function renderTeachersUI() {
+      const list = getTeachers();
+      const sel = document.getElementById('aTeacher');
+      if (sel) {
+        const cur = sel.value;
+        sel.innerHTML = list.map((t) => `<option value="${t.name}">${t.name}</option>`).join('');
+        if (cur && list.some((t) => t.name === cur)) sel.value = cur;
+      }
+      const wrap = document.getElementById('teachersTableWrap');
+      if (wrap) {
+        wrap.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr style="background:#0f172a;color:#38bdf8;"><th>#</th><th>નામ</th><th>વિષયો</th><th>ધોરણ</th><th>મોબાઇલ</th><th>Action</th></tr></thead><tbody>` +
+          list.map((t, i) => `<tr><td style="border:1px solid #334155;padding:6px;">${i + 1}</td><td style="border:1px solid #334155;padding:6px;"><b>${t.name}</b></td><td style="border:1px solid #334155;padding:6px;">${t.subjects || '-'}</td><td style="border:1px solid #334155;padding:6px;">${t.classes || '-'}</td><td style="border:1px solid #334155;padding:6px;">${t.mobile || '-'}</td><td style="border:1px solid #334155;padding:6px;"><button class="btn" style="background:#dc2626;padding:3px 7px;" onclick="removeTeacher(${i})">✕</button></td></tr>`).join('') +
+          `</tbody></table>`;
+      }
+    }
+
+    function addTeacherRow() {
+      const name = document.getElementById('tName').value.trim();
+      if (!name) return alert('શિક્ષકનું નામ લખો.');
+      const list = getTeachers();
+      list.push({ name, mobile: document.getElementById('tMob').value.trim(), email: document.getElementById('tEmail').value.trim(), subjects: document.getElementById('tSubj').value.trim(), classes: document.getElementById('tCls').value.trim() });
+      localStorage.setItem('ssu_teachers_master', JSON.stringify(list));
+      document.getElementById('tName').value = '';
+      renderTeachersUI();
+      renderAheval();
+    }
+
+    function removeTeacher(i) {
+      const list = getTeachers();
+      list.splice(i, 1);
+      localStorage.setItem('ssu_teachers_master', JSON.stringify(list));
+      renderTeachersUI();
+    }
+
+    function syncSettingsLocal() {
+      const sName = document.getElementById('setSchool').value;
+      localStorage.setItem('ssu_school_name', sName);
+      localStorage.setItem('ssu_udise_code', document.getElementById('setUdise').value);
+      localStorage.setItem('ssu_suite_sheet', document.getElementById('setSheet').value);
+      document.getElementById('aSchool').value = sName;
+      renderAheval();
+    }
+
+    async function syncTeachersToSheet() {
+      const url = document.getElementById('setSheet').value.trim();
+      if (!url) return alert('Google Sheet Web App URL નાખો.');
+      await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'saveTeachersMaster', args: [getTeachers()] }) });
+      alert('☁️ બધા શિક્ષકો Google Sheet (TEACHERS_MASTER) માં મોકલાઈ ગયા!');
+    }
+
     document.getElementById('aSchool').value = localStorage.getItem('ssu_school_name') || 'શ્રી પ્રાથમિક શાળા';
+    document.getElementById('setSchool').value = document.getElementById('aSchool').value;
+    document.getElementById('setUdise').value = localStorage.getItem('ssu_udise_code') || '';
+    document.getElementById('setSheet').value = localStorage.getItem('ssu_suite_sheet') || '';
     document.getElementById('lDate').value = new Date().toISOString().slice(0, 10);
+    renderTeachersUI();
     renderAheval(); renderCert(); generateBlueprintPaper(); loadDailyNewsBoard();
   </script>
 </body>

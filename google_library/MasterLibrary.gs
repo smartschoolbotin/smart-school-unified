@@ -219,7 +219,9 @@ function dispatch(fnName, args) {
     publishYearlyResults: publishYearlyResults,
     verifyStudentLogin: verifyStudentLogin,
     saveActivityAheval: saveActivityAheval,
-    getActivityAhevals: getActivityAhevals
+    getActivityAhevals: getActivityAhevals,
+    saveTeachersMaster: saveTeachersMaster,
+    getTeachersMaster: getTeachersMaster
   };
   var fn = allowed[String(fnName || "").trim()];
   if (typeof fn !== "function") {
@@ -926,6 +928,51 @@ function getActivityAhevals() {
       out.push({ ts: vals[i][0], date: vals[i][1], school: vals[i][2], activity: vals[i][3], teacher: vals[i][4], isSqaaf: vals[i][5], sqaafCat: vals[i][6], descGu: vals[i][7], descEn: vals[i][8] });
     }
     return JSON.stringify({ success: true, data: out.slice(0, 200) });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
+  }
+}
+
+/**
+ * DYNAMIC TEACHERS & SCHOOL SETTINGS (UDISE+ / SSA Teachers Sync inside School's Own Sheet)
+ */
+function saveTeachersMaster(teachers) {
+  try {
+    var list = typeof teachers === "string" ? JSON.parse(teachers) : (teachers || []);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName("TEACHERS_MASTER");
+    if (!sh) {
+      sh = ss.insertSheet("TEACHERS_MASTER");
+      sh.appendRow(["Name", "Email", "Mobile", "Designation", "Subjects", "Classes", "TeacherID"]);
+      sh.getRange(1, 1, 1, 7).setFontWeight("bold").setBackground("#dcfce7");
+    } else if (sh.getLastRow() > 1) {
+      sh.getRange(2, 1, sh.getLastRow() - 1, 7).clearContent();
+    }
+    var rows = [];
+    for (var i = 0; i < list.length; i++) {
+      var t = list[i];
+      if (!t || !t.name) continue;
+      rows.push([String(t.name).trim(), String(t.email || "").trim(), String(t.mobile || "").trim(), String(t.role || "Teacher").trim(), String(t.subjects || "").trim(), String(t.classes || "").trim(), String(t.teacherId || "").trim()]);
+    }
+    if (rows.length > 0) sh.getRange(2, 1, rows.length, 7).setValues(rows).setNumberFormat("@");
+    return JSON.stringify({ success: true, count: rows.length, msg: rows.length + " શિક્ષકો TEACHERS_MASTER શીટમાં સેવ થયા!" });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
+  }
+}
+
+function getTeachersMaster() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName("TEACHERS_MASTER");
+    if (!sh || sh.getLastRow() < 2) return JSON.stringify({ success: true, data: [] });
+    var vals = sh.getDataRange().getDisplayValues();
+    var out = [];
+    for (var i = 1; i < vals.length; i++) {
+      if (!vals[i][0]) continue;
+      out.push({ name: vals[i][0], email: vals[i][1], mobile: vals[i][2], role: vals[i][3], subjects: vals[i][4], classes: vals[i][5], teacherId: vals[i][6] });
+    }
+    return JSON.stringify({ success: true, data: out });
   } catch (e) {
     return JSON.stringify({ success: false, msg: e.toString() });
   }
