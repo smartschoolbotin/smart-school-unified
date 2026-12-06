@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visual Math &amp; Science Lab — GeoGebra-Style Smartboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#020617; --card:rgba(15,23,42,0.88); --border:rgba(148,163,184,0.18); --cyan:#38bdf8; --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; font-family:'Anek Gujarati','Plus Jakarta Sans',system-ui,sans-serif; }
+    body { margin:0; background:radial-gradient(circle at 20% 10%,rgba(56,189,248,0.12),transparent 42%),#020617; color:var(--text); min-height:100vh; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 20px; background:rgba(15,23,42,0.92); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:30; backdrop-filter:blur(12px); }
+    .brand { font-size:18px; font-weight:800; color:var(--cyan); }
+    .nav { display:flex; flex-wrap:wrap; gap:8px; }
+    .btn { padding:8px 14px; border-radius:10px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:12px; font-weight:700; cursor:pointer; text-decoration:none; transition:transform 0.15s ease, background 0.2s ease; }
+    .btn:hover { transform:translateY(-1px); }
+    .btn.active { background:linear-gradient(135deg,#06b6d4,#2563eb); border-color:#60a5fa; color:#fff; }
+    .wrap { max-width:1100px; margin:0 auto; padding:22px 20px; }
+    .lab-card { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:22px; display:grid; grid-template-columns:1fr 330px; gap:22px; align-items:center; }
+    .stage { background:#030712; border:1px solid #1e293b; border-radius:16px; min-height:360px; display:flex; align-items:center; justify-content:center; padding:16px; overflow:hidden; }
+    .controls h2 { margin:0 0 8px; font-size:20px; color:var(--cyan); }
+    .stat-pill { background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.35); border-radius:12px; padding:12px; margin:12px 0; font-size:15px; font-weight:700; color:#e0f2fe; }
+    label { display:flex; justify-content:space-between; font-size:13px; color:#cbd5e1; font-weight:700; margin-top:12px; }
+    input[type="range"] { width:100%; accent-color:#38bdf8; cursor:pointer; margin-top:4px; }
+    @media (max-width:820px) { .lab-card { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">📐 Visual Math Lab <span style="font-size:12px;color:#34d399;">(GeoGebra Style)</span></div>
+    <div class="nav">
+      <button class="btn active" onclick="showLab('angle', this)">📐 ખૂણા (Angles)</button>
+      <button class="btn" onclick="showLab('fraction', this)">🍕 અપૂર્ણાંક (Fractions)</button>
+      <button class="btn" onclick="showLab('area', this)">📏 ક્ષેત્રફળ (Area/Grid)</button>
+      <button class="btn" onclick="showLab('numline', this)">🐸 સંખ્યારેખા (Integers)</button>
+      <a class="btn" href="./games_lab.html">🎮 Games</a>
+      <a class="btn" href="./index.html">← Teacher Studio</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- 1. ANGLE EXPLORER -->
+    <div id="lab-angle" class="lab-card">
+      <div class="stage">
+        <svg id="svgAngle" viewBox="0 0 360 320" width="100%" height="320"></svg>
+      </div>
+      <div class="controls">
+        <h2>📐 ખૂણા માપક (Angle Explorer)</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0;">સ્લાઇડર ખસેડીને ખૂણાનો પ્રકાર અને માપ લાઇવ જુઓ.</p>
+        <div id="angleReadout" class="stat-pill">90° — કાટકોણ (Right Angle)</div>
+        <label><span>ખૂણો (Angle):</span><span id="lblAngle">90°</span></label>
+        <input id="rngAngle" type="range" min="0" max="360" value="90" oninput="drawAngle()" />
+      </div>
+    </div>
+
+    <!-- 2. FRACTION VISUALIZER -->
+    <div id="lab-fraction" class="lab-card" style="display:none;">
+      <div class="stage" style="flex-direction:column;gap:14px;">
+        <svg id="svgFrac" viewBox="0 0 240 240" width="220" height="220"></svg>
+        <svg id="svgFracBar" viewBox="0 0 320 36" width="320" height="36"></svg>
+      </div>
+      <div class="controls">
+        <h2>🍕 અપૂર્ણાંક વિઝ્યુઅલ (Fractions)</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0;">અંશ અને છેદ બદલીને અપૂર્ણાંક આકૃતિમાં સમજો.</p>
+        <div id="fracReadout" class="stat-pill">3 / 4 = 75% (0.75)</div>
+        <label><span>અંશ (Numerator):</span><span id="lblNum">3</span></label>
+        <input id="rngNum" type="range" min="0" max="12" value="3" oninput="drawFraction()" />
+        <label><span>છેદ (Denominator):</span><span id="lblDen">4</span></label>
+        <input id="rngDen" type="range" min="1" max="12" value="4" oninput="drawFraction()" />
+      </div>
+    </div>
+
+    <!-- 3. PERIMETER & AREA GRID -->
+    <div id="lab-area" class="lab-card" style="display:none;">
+      <div class="stage">
+        <svg id="svgArea" viewBox="0 0 360 280" width="100%" height="280"></svg>
+      </div>
+      <div class="controls">
+        <h2>📏 પરિમિતિ અને ક્ષેત્રફળ (Grid)</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0;">લંબાઈ અને પહોળાઈ બદલીને ચોરસ ગણો.</p>
+        <div id="areaReadout" class="stat-pill">ક્ષેત્રફળ: 24 • પરિમિતિ: 20</div>
+        <label><span>લંબાઈ (Length):</span><span id="lblW">6</span></label>
+        <input id="rngW" type="range" min="1" max="12" value="6" oninput="drawArea()" />
+        <label><span>પહોળાઈ (Width):</span><span id="lblH">4</span></label>
+        <input id="rngH" type="range" min="1" max="9" value="4" oninput="drawArea()" />
+      </div>
+    </div>
+
+    <!-- 4. NUMBER LINE JUMPER -->
+    <div id="lab-numline" class="lab-card" style="display:none;">
+      <div class="stage">
+        <svg id="svgNumLine" viewBox="0 0 440 200" width="100%" height="220"></svg>
+      </div>
+      <div class="controls">
+        <h2>🐸 સંખ્યારેખા Jumper (Integers)</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0;">ધન અને ઋણ પૂર્ણાંકોના સરવાળા-બાદબાકી કૂદકાથી જુઓ.</p>
+        <div id="numReadout" class="stat-pill">-2 + 5 = 3</div>
+        <label><span>શરૂઆત (Start):</span><span id="lblStart">-2</span></label>
+        <input id="rngStart" type="range" min="-8" max="8" value="-2" oninput="drawNumLine()" />
+        <label><span>કૂદકો (Jump +/-):</span><span id="lblJump">5</span></label>
+        <input id="rngJump" type="range" min="-8" max="8" value="5" oninput="drawNumLine()" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showLab(id, btn) {
+      ['angle', 'fraction', 'area', 'numline'].forEach((k) => {
+        document.getElementById('lab-' + k).style.display = k === id ? 'grid' : 'none';
+      });
+      document.querySelectorAll('.topbar .btn').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function drawAngle() {
+      const deg = Number(document.getElementById('rngAngle').value);
+      document.getElementById('lblAngle').textContent = deg + '°';
+      let label = 'પૂર્ણકોણ (Full)';
+      if (deg === 0) label = 'શૂન્યકોણ (Zero)';
+      else if (deg < 90) label = 'લઘુકોણ (Acute Angle)';
+      else if (deg === 90) label = 'કાટકોણ (Right Angle)';
+      else if (deg < 180) label = 'ગુરુકોણ (Obtuse Angle)';
+      else if (deg === 180) label = 'સરળકોણ (Straight Angle)';
+      else if (deg < 360) label = 'પ્રતિબિંબકોણ (Reflex Angle)';
+      document.getElementById('angleReadout').textContent = `${deg}° — ${label}`;
+
+      const cx = 180, cy = 180, r = 115;
+      const rad = (-deg * Math.PI) / 180;
+      const x2 = cx + r * Math.cos(rad);
+      const y2 = cy + r * Math.sin(rad);
+      const ar = 42;
+      const ax2 = cx + ar * Math.cos(rad);
+      const ay2 = cy + ar * Math.sin(rad);
+      const largeArc = deg > 180 ? 1 : 0;
+      const arcPath = deg === 360
+        ? `<circle cx="${cx}" cy="${cy}" r="${ar}" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="3"/>`
+        : deg > 0
+          ? `<path d="M ${cx + ar} ${cy} A ${ar} ${ar} 0 ${largeArc} 0 ${ax2} ${ay2} L ${cx} ${cy} Z" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="2.5"/>`
+          : '';
+
+      document.getElementById('svgAngle').innerHTML = `
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(148,163,184,0.16)" stroke-dasharray="4 4"/>
+        ${arcPath}
+        <line x1="${cx}" y1="${cy}" x2="${cx + r}" y2="${cy}" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+        <line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="${cx}" cy="${cy}" r="6" fill="#38bdf8"/>
+        <text x="${cx}" y="38" text-anchor="middle" fill="#38bdf8" font-size="22" font-weight="800">${deg}°</text>`;
+    }
+
+    function drawFraction() {
+      const den = Number(document.getElementById('rngDen').value);
+      let num = Number(document.getElementById('rngNum').value);
+      if (num > den) { num = den; document.getElementById('rngNum').value = num; }
+      document.getElementById('rngNum').max = den;
+      document.getElementById('lblNum').textContent = num;
+      document.getElementById('lblDen').textContent = den;
+      const pct = Math.round((num / den) * 100);
+      document.getElementById('fracReadout').textContent = `${num} / ${den} = ${pct}% (${(num / den).toFixed(2)})`;
+
+      const cx = 120, cy = 120, r = 100;
+      let slices = '';
+      if (den === 1) {
+        slices = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${num === 1 ? '#06b6d4' : '#1e293b'}" stroke="#020617" stroke-width="2"/>`;
+      } else {
+        for (let i = 0; i < den; i++) {
+          const a1 = ((i * 360) / den - 90) * Math.PI / 180;
+          const a2 = (((i + 1) * 360) / den - 90) * Math.PI / 180;
+          const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+          const x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
+          const fill = i < num ? '#06b6d4' : '#1e293b';
+          slices += `<path d="M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2} Z" fill="${fill}" stroke="#020617" stroke-width="2.5"/>`;
+        }
+      }
+      document.getElementById('svgFrac').innerHTML = slices;
+
+      const bw = 300 / den;
+      let bars = '';
+      for (let i = 0; i < den; i++) {
+        bars += `<rect x="${10 + i * bw}" y="4" width="${bw - 2}" height="28" rx="4" fill="${i < num ? '#10b981' : '#1e293b'}"/>`;
+      }
+      document.getElementById('svgFracBar').innerHTML = bars;
+    }
+
+    function drawArea() {
+      const w = Number(document.getElementById('rngW').value);
+      const h = Number(document.getElementById('rngH').value);
+      document.getElementById('lblW').textContent = w;
+      document.getElementById('lblH').textContent = h;
+      document.getElementById('areaReadout').textContent = `ક્ષેત્રફળ: ${w * h} ચો.એકમ • પરિમિતિ: ${2 * (w + h)} એકમ`;
+
+      const size = 25;
+      const ox = (360 - w * size) / 2;
+      const oy = (280 - h * size) / 2;
+      let cells = '';
+      for (let r = 0; r < h; r++) {
+        for (let c = 0; c < w; c++) {
+          cells += `<rect x="${ox + c * size}" y="${oy + r * size}" width="${size - 1.5}" height="${size - 1.5}" rx="3" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="1"/>`;
+        }
+      }
+      document.getElementById('svgArea').innerHTML = cells +
+        `<text x="180" y="${oy - 10}" text-anchor="middle" fill="#34d399" font-size="14" font-weight="700">L = ${w}</text>` +
+        `<text x="${ox - 14}" y="145" text-anchor="end" fill="#fcd34d" font-size="14" font-weight="700">W = ${h}</text>`;
+    }
+
+    function drawNumLine() {
+      const s = Number(document.getElementById('rngStart').value);
+      const j = Number(document.getElementById('rngJump').value);
+      const end = Math.max(-10, Math.min(10, s + j));
+      document.getElementById('lblStart').textContent = s;
+      document.getElementById('lblJump').textContent = (j >= 0 ? '+' : '') + j;
+      document.getElementById('numReadout').textContent = `${s} ${j >= 0 ? '+' : '-'} ${Math.abs(j)} = ${end}`;
+
+      const toX = (n) => 220 + n * 19;
+      let ticks = `<line x1="20" y1="145" x2="420" y2="145" stroke="#64748b" stroke-width="3"/>`;
+      for (let n = -10; n <= 10; n++) {
+        const x = toX(n);
+        ticks += `<line x1="${x}" y1="138" x2="${x}" y2="152" stroke="#94a3b8" stroke-width="2"/>
+                  <text x="${x}" y="172" text-anchor="middle" fill="${n === 0 ? '#38bdf8' : '#cbd5e1'}" font-size="11">${n}</text>`;
+      }
+      const x1 = toX(s), x2 = toX(end), mx = (x1 + x2) / 2;
+      const curve = `<path d="M ${x1} 140 Q ${mx} 45 ${x2} 140" fill="none" stroke="#10b981" stroke-width="3" stroke-dasharray="5 3"/>
+        <circle cx="${x1}" cy="145" r="6" fill="#38bdf8"/>
+        <circle cx="${x2}" cy="145" r="7" fill="#f59e0b"/>
+        <text x="${x2}" y="128" text-anchor="middle" fill="#fcd34d" font-size="14" font-weight="800">${end}</text>`;
+      document.getElementById('svgNumLine').innerHTML = ticks + curve;
+    }
+
+    drawAngle(); drawFraction(); drawArea(); drawNumLine();
+  </script>
+</body>
+</html>

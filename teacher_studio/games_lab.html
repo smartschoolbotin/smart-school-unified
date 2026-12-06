@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classroom Games Lab — Wordwall-Style Interactive Games</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#020617; --card:rgba(15,23,42,0.88); --border:rgba(148,163,184,0.18); --cyan:#38bdf8; --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; font-family:'Anek Gujarati','Plus Jakarta Sans',system-ui,sans-serif; }
+    body { margin:0; background:radial-gradient(circle at 80% 10%,rgba(139,92,246,0.14),transparent 42%),#020617; color:var(--text); min-height:100vh; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 20px; background:rgba(15,23,42,0.92); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:30; backdrop-filter:blur(12px); }
+    .brand { font-size:18px; font-weight:800; color:#c084fc; }
+    .nav { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .btn { padding:8px 14px; border-radius:10px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:12px; font-weight:700; cursor:pointer; text-decoration:none; transition:transform 0.15s ease; }
+    .btn:hover { transform:translateY(-1px); }
+    .btn.active { background:linear-gradient(135deg,#8b5cf6,#2563eb); border-color:#a78bfa; color:#fff; }
+    .wrap { max-width:980px; margin:0 auto; padding:22px 20px; }
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:22px; }
+    select { padding:8px 12px; border-radius:10px; border:1px solid #334155; background:#020617; color:#fff; font-size:13px; }
+    /* Spin Wheel */
+    .wheel-wrap { display:flex; flex-direction:column; align-items:center; gap:14px; }
+    .wheel-box { position:relative; width:310px; height:310px; }
+    .pointer { position:absolute; top:-10px; left:50%; transform:translateX(-50%); width:0; height:0; border-left:12px solid transparent; border-right:12px solid transparent; border-top:22px solid #f59e0b; z-index:5; }
+    #wheelCanvas { transition:transform 3.6s cubic-bezier(0.16, 1, 0.3, 1); border-radius:50%; box-shadow:0 0 32px rgba(139,92,246,0.35); }
+    /* Match Up */
+    .match-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
+    .m-card { padding:14px; border-radius:12px; border:1px solid #334155; background:#0f172a; color:#f8fafc; font-size:14px; font-weight:700; cursor:pointer; text-align:center; transition:transform 0.15s, border-color 0.2s, background 0.2s; }
+    .m-card:hover { transform:scale(1.02); border-color:#38bdf8; }
+    .m-card.sel { border-color:#f59e0b; background:rgba(245,158,11,0.2); }
+    .m-card.done { border-color:#10b981; background:rgba(16,185,129,0.2); color:#6ee7b7; pointer-events:none; }
+    /* 3D Flashcard */
+    .fc-scene { perspective:1000px; max-width:520px; height:230px; margin:18px auto; cursor:pointer; }
+    .fc-card { width:100%; height:100%; position:relative; transition:transform 0.55s cubic-bezier(0.4,0.2,0.2,1); transform-style:preserve-3d; }
+    .fc-card.flipped { transform:rotateY(180deg); }
+    .fc-face { position:absolute; inset:0; backface-visibility:hidden; border-radius:18px; border:1px solid rgba(56,189,248,0.35); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; font-size:20px; font-weight:700; background:linear-gradient(145deg,#0f172a,#1e1b4b); }
+    .fc-back { transform:rotateY(180deg); background:linear-gradient(145deg,#064e3b,#0f172a); border-color:#34d399; color:#a7f3d0; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🎮 Classroom Games Lab <span style="font-size:12px;color:#38bdf8;">(Wordwall Style)</span></div>
+    <div class="nav">
+      <select id="selDeck" onchange="loadDeck()"></select>
+      <button class="btn active" onclick="showGame('wheel', this)">🎡 Spin Wheel</button>
+      <button class="btn" onclick="showGame('match', this)">🃏 Match Pairs</button>
+      <button class="btn" onclick="showGame('flash', this)">⚡ Flashcards</button>
+      <a class="btn" href="./math_lab.html">📐 Math Lab</a>
+      <a class="btn" href="./index.html">← Teacher Studio</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- 1. SPIN THE WHEEL -->
+    <div id="game-wheel" class="panel">
+      <div class="wheel-wrap">
+        <div class="wheel-box">
+          <div class="pointer"></div>
+          <canvas id="wheelCanvas" width="310" height="310"></canvas>
+        </div>
+        <button class="btn active" style="padding:12px 28px;font-size:15px;" onclick="spinWheel()">🎡 ચક્ર ફેરવો (Spin!)</button>
+        <div id="wheelResult" style="text-align:center;font-size:16px;font-weight:700;color:#fde68a;min-height:48px;"></div>
+      </div>
+    </div>
+
+    <!-- 2. MATCH-UP PAIRS -->
+    <div id="game-match" class="panel" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;color:#38bdf8;">🃏 સાચા જોડકાં જોડો (Match-Up)</h3>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <span id="matchScore" style="font-weight:800;color:#34d399;">Matched: 0</span>
+          <button class="btn" onclick="initMatch()">🔄 New Round</button>
+        </div>
+      </div>
+      <div id="matchGrid" class="match-grid"></div>
+    </div>
+
+    <!-- 3. 3D FLASHCARDS -->
+    <div id="game-flash" class="panel" style="display:none;text-align:center;">
+      <h3 style="margin:0;color:#38bdf8;">⚡ Flashcards (કાર્ડ પર ક્લિક કરીને જવાબ જુઓ)</h3>
+      <div class="fc-scene" onclick="document.getElementById('fcInner').classList.toggle('flipped')">
+        <div id="fcInner" class="fc-card">
+          <div id="fcFront" class="fc-face">પ્રશ્ન</div>
+          <div id="fcBack" class="fc-face fc-back">જવાબ</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:center;gap:12px;">
+        <button class="btn" onclick="moveFlash(-1)">◀ Prev</button>
+        <span id="fcCounter" style="align-self:center;font-weight:700;color:#94a3b8;">1 / 1</span>
+        <button class="btn active" onclick="moveFlash(1)">Next ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BUILTIN_DECKS = {
+      'Std 5-8 ગણિત (Maths Concepts)': [
+        { q: '90° નો ખૂણો', a: 'કાટકોણ (Right Angle)' },
+        { q: '90° થી નાનો ખૂણો', a: 'લઘુકોણ (Acute Angle)' },
+        { q: 'લંબચોરસની પરિમિતિ', a: '2 × (લંબાઈ + પહોળાઈ)' },
+        { q: 'લંબચોરસનું ક્ષેત્રફળ', a: 'લંબાઈ × પહોળાઈ' },
+        { q: 'સૌથી નાની અવિભાજ્ય સંખ્યા', a: '2 (બે)' },
+        { q: '100% એટલે કેટલા અપૂર્ણાંક?', a: '1 પૂર્ણ' }
+      ],
+      'Std 6-8 વિજ્ઞાન (Science Lab)': [
+        { q: 'પ્રકાશસંશ્લેષણ માટે જરૂરી વાયુ', a: 'કાર્બન ડાયોક્સાઇડ (CO₂)' },
+        { q: 'સ્ટાર્ચની કસોટી માટેનું દ્રાવણ', a: 'આયોડિન દ્રાવણ' },
+        { q: 'શરીરનું સામાન્ય તાપમાન', a: '37°C (98.6°F)' },
+        { q: 'શ્વસનનું મુખ્ય અંગ', a: 'ફેફસાં (Lungs)' },
+        { q: 'ઉષ્માવહન શેમાં થાય છે?', a: 'ઘન પદાર્થોમાં (ધાતુ)' }
+      ]
+    };
+
+    let decks = { ...BUILTIN_DECKS };
+    let activeCards = [];
+    let wheelAngle = 0;
+    let spinning = false;
+    let fcIdx = 0;
+    let selLeft = null;
+    let matchedCount = 0;
+
+    function buildDecksFromContentBank() {
+      try {
+        const bank = JSON.parse(localStorage.getItem('ssu_content_bank') || '{}');
+        Object.entries(bank).forEach(([key, plan]) => {
+          if (Array.isArray(plan?.quizMcq) && plan.quizMcq.length) {
+            decks['📚 ' + key] = plan.quizMcq.map((m) => ({
+              q: m.q,
+              a: (m.options && m.options[m.ansIndex]) || 'Answer'
+            }));
+          }
+        });
+      } catch {}
+      const sel = document.getElementById('selDeck');
+      sel.innerHTML = Object.keys(decks).map((k) => `<option value="${k}">${k}</option>`).join('');
+      loadDeck();
+    }
+
+    function loadDeck() {
+      const key = document.getElementById('selDeck').value;
+      activeCards = (decks[key] || []).slice(0, 8);
+      drawWheel();
+      initMatch();
+      fcIdx = 0;
+      renderFlash();
+    }
+
+    function showGame(id, btn) {
+      ['wheel', 'match', 'flash'].forEach((k) => {
+        document.getElementById('game-' + k).style.display = k === id ? 'block' : 'none';
+      });
+      document.querySelectorAll('.topbar .btn').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    // 1. SPIN WHEEL
+    const COLORS = ['#0284c7', '#7c3aed', '#059669', '#d97706', '#dc2626', '#db2777', '#0891b2', '#4f46e5'];
+    function drawWheel() {
+      const canvas = document.getElementById('wheelCanvas');
+      const ctx = canvas.getContext('2d');
+      const n = Math.max(1, activeCards.length);
+      const arc = (2 * Math.PI) / n;
+      ctx.clearRect(0, 0, 310, 310);
+      for (let i = 0; i < n; i++) {
+        const start = i * arc - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(155, 155);
+        ctx.arc(155, 155, 150, start, start + arc);
+        ctx.fillStyle = COLORS[i % COLORS.length];
+        ctx.fill();
+        ctx.strokeStyle = '#020617';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(155, 155);
+        ctx.rotate(start + arc / 2);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px Anek Gujarati, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`Q${i + 1}`, 132, 4);
+        ctx.restore();
+      }
+    }
+
+    function spinWheel() {
+      if (spinning || !activeCards.length) return;
+      spinning = true;
+      const extra = 1440 + Math.floor(Math.random() * 360);
+      wheelAngle += extra;
+      document.getElementById('wheelCanvas').style.transform = `rotate(${wheelAngle}deg)`;
+      setTimeout(() => {
+        spinning = false;
+        const n = activeCards.length;
+        const norm = (360 - (wheelAngle % 360)) % 360;
+        const idx = Math.floor((norm / 360) * n) % n;
+        const item = activeCards[idx];
+        document.getElementById('wheelResult').innerHTML =
+          `<div>❓ <b>Q${idx + 1}:</b> ${item.q}</div>
+           <button class="btn active" style="margin-top:8px;" onclick="this.outerHTML='<div style=color:#34d399;margin-top:6px;>✅ ${item.a.replace(/'/g, '')}</div>'">👁️ જવાબ બતાવો</button>`;
+      }, 3650);
+    }
+
+    // 2. MATCH PAIRS
+    function initMatch() {
+      selLeft = null;
+      matchedCount = 0;
+      const items = activeCards.slice(0, 6);
+      document.getElementById('matchScore').textContent = `Matched: 0 / ${items.length}`;
+      const rightShuffled = items.map((x, i) => ({ a: x.a, i })).sort(() => Math.random() - 0.5);
+      const grid = document.getElementById('matchGrid');
+      grid.innerHTML = `<div id="colL" style="display:flex;flex-direction:column;gap:8px;">
+        ${items.map((x, i) => `<div class="m-card" data-idx="${i}" onclick="pickLeft(this)">${x.q}</div>`).join('')}
+      </div>
+      <div id="colR" style="display:flex;flex-direction:column;gap:8px;">
+        ${rightShuffled.map((x) => `<div class="m-card" data-idx="${x.i}" onclick="pickRight(this)">${x.a}</div>`).join('')}
+      </div>`;
+    }
+
+    function pickLeft(el) {
+      document.querySelectorAll('#colL .m-card').forEach((c) => c.classList.remove('sel'));
+      el.classList.add('sel');
+      selLeft = el;
+    }
+
+    function pickRight(el) {
+      if (!selLeft) return;
+      if (selLeft.dataset.idx === el.dataset.idx) {
+        selLeft.classList.remove('sel');
+        selLeft.classList.add('done');
+        el.classList.add('done');
+        matchedCount++;
+        document.getElementById('matchScore').textContent = `Matched: ${matchedCount} / ${Math.min(6, activeCards.length)}`;
+        selLeft = null;
+      } else {
+        el.style.borderColor = '#ef4444';
+        setTimeout(() => { el.style.borderColor = '#334155'; }, 350);
+      }
+    }
+
+    // 3. FLASHCARDS
+    function renderFlash() {
+      if (!activeCards.length) return;
+      document.getElementById('fcInner').classList.remove('flipped');
+      document.getElementById('fcFront').textContent = activeCards[fcIdx].q;
+      document.getElementById('fcBack').textContent = activeCards[fcIdx].a;
+      document.getElementById('fcCounter').textContent = `${fcIdx + 1} / ${activeCards.length}`;
+    }
+
+    function moveFlash(d) {
+      if (!activeCards.length) return;
+      fcIdx = (fcIdx + d + activeCards.length) % activeCards.length;
+      renderFlash();
+    }
+
+    buildDecksFromContentBank();
+  </script>
+</body>
+</html>

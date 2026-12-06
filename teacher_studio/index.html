@@ -65,6 +65,8 @@
     <div class="tabs">
       <button id="tBtnLesson" class="tab-btn active" onclick="switchStudioTab('lesson')">📚 GCERT Lesson &amp; Quiz</button>
       <button id="tBtnTT" class="tab-btn" onclick="switchStudioTab('timetable')">📅 Smart Timetable &amp; Proxy</button>
+      <a class="tab-btn" href="./math_lab.html" style="text-decoration:none;">📐 Visual Lab</a>
+      <a class="tab-btn" href="./games_lab.html" style="text-decoration:none;">🎮 Games</a>
       <button id="langBtn" class="tab-btn" onclick="toggleLang()">🌐 English</button>
       <a class="tab-btn" href="../school_hub/index.html" style="text-decoration:none;">🏠 Hub</a>
     </div>
@@ -102,6 +104,13 @@
         <select id="selCh" onchange="onChChange()"></select>
 
         <div id="loPreview" class="lo-box">Loading GCERT LO...</div>
+
+        <label>🔍 Textbook Topic Search (0 API)</label>
+        <div style="display:flex;gap:6px;">
+          <input id="inpRagSearch" placeholder="દા.ત. ઉષ્મા, અપૂર્ણાંક, શ્વસન..." onkeydown="if(event.key==='Enter')searchRagTopics()" />
+          <button class="btn btn-slate" onclick="searchRagTopics()">Search</button>
+        </div>
+        <div id="ragSearchResults" style="margin-top:8px;display:grid;gap:6px;"></div>
 
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
           <button class="btn btn-green" style="flex:1;" onclick="openChapterBook()">📖 Open Book</button>
@@ -284,6 +293,8 @@
       for (const u of urls) {
         try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) { gcertData = await r.json(); break; } } catch {}
       }
+      await loadRagIndex();
+      mergeRagIndexIntoCatalog();
       if (!gcertData) return;
 
       const curMonth = String(new Date().getMonth() + 1);
@@ -293,7 +304,8 @@
         Object.keys(months).map((m) => `<option value="${m}" ${m === curMonth ? 'selected' : ''}>${months[m]}</option>`).join('');
 
       const selStd = document.getElementById('selStd');
-      selStd.innerHTML = Object.keys(gcertData.classes).map((k) => {
+      const sortedStds = Object.keys(gcertData.classes).sort((a, b) => Number(a) - Number(b));
+      selStd.innerHTML = sortedStds.map((k) => {
         const c = gcertData.classes[k];
         return `<option value="${k}">${studioLang === 'gu' ? c.labelGu : c.labelEn}</option>`;
       }).join('');
@@ -349,10 +361,15 @@
     function onChChange() {
       const sel = getSelectedChapter();
       if (!sel) return;
-      const { chObj, subObj } = sel;
+      const { std, sub, chObj, subObj } = sel;
       const mName = gcertData.months?.[String(chObj.month)] || '-';
+      const fileKey = `std${std}_${sub.toLowerCase()}_rag.json`;
+      const bookMeta = ragIndexData?.books?.[fileKey];
+      const ragBadge = bookMeta
+        ? `<span class="badge" style="margin-left:6px;">📚 RAG Ready (${bookMeta.chunks} chunks)</span>`
+        : '';
       document.getElementById('loPreview').innerHTML = `
-        <b>Book:</b> ${subObj.bookTitle} <span style="color:#94a3b8">(Pg ${chObj.pdfPage || 1})</span><br/>
+        <b>Book:</b> ${subObj.bookTitle} <span style="color:#94a3b8">(Pg ${chObj.pdfPage || 1})</span>${ragBadge}<br/>
         <b>Month:</b> <span style="color:#fcd34d">${mName}</span> • <b>LO:</b> <span style="color:#38bdf8">${chObj.loCode}</span><br/>
         <b>અધ્યયન નિષ્પત્તિ:</b> ${studioLang === 'gu' ? chObj.loGu : chObj.loEn}<br/>
         ${chObj.activityGu ? `<b>🎯 માસિક પ્રવૃત્તિ:</b> <span style="color:#34d399">${chObj.activityGu}</span>` : ''}`;
@@ -363,6 +380,206 @@
       if (!sel) return;
       const base = sel.subObj.bookUrl || gcertData.textbookPortalUrl || 'https://gsbstb.online/';
       window.open(base + (sel.chObj.pdfPage ? `#page=${sel.chObj.pdfPage}` : ''), '_blank', 'noopener');
+    }
+
+    const ragBankCache = {};
+    let ragIndexData = null;
+
+    async function loadRagIndex() {
+      const urls = [
+        '../rag_bank/index.json',
+        'https://raw.githubusercontent.com/smartschoolbotin/smart-school-unified/main/rag_bank/index.json'
+      ];
+      for (const u of urls) {
+        try {
+          const r = await fetch(u, { cache: 'no-store' });
+          if (r.ok) { ragIndexData = await r.json(); break; }
+        } catch {}
+      }
+    }
+
+    function mergeRagIndexIntoCatalog() {
+      if (!ragIndexData?.books) return;
+      if (!gcertData) gcertData = { months: {}, classes: {}, textbookPortalUrl: 'https://gsbstb.online/' };
+      if (!gcertData.classes) gcertData.classes = {};
+
+      Object.values(ragIndexData.books).forEach((b) => {
+        const std = String(b.std || '').trim();
+        const sub = String(b.subject || '').trim();
+        if (!std || !sub) return;
+
+        if (!gcertData.classes[std]) {
+          gcertData.classes[std] = {
+            labelGu: `ધોરણ ${std}`,
+            labelEn: `Standard ${std}`,
+            subjects: {}
+          };
+        }
+        const subs = gcertData.classes[std].subjects;
+        if (!subs[sub]) {
+          subs[sub] = {
+            bookTitle: `${sub} - ${std}`,
+            bookUrl: gcertData.textbookPortalUrl || 'https://gsbstb.online/',
+            chapters: []
+          };
+        }
+        const chList = subs[sub].chapters;
+        const subPrefix = sub.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'GEN';
+        (b.chapters || []).forEach((chNum) => {
+          const num = Number(chNum);
+          if (!chList.some((c) => Number(c.ch) === num)) {
+            chList.push({
+              ch: num,
+              month: 'all',
+              title: `પ્રકરણ ${num} (Auto-Discovered)`,
+              loCode: `${subPrefix}-${String(std).padStart(2, '0')}-${String(num).padStart(2, '0')}`,
+              loGu: `ધોરણ ${std} ${sub} — પ્રકરણ ${num} ની મુખ્ય અધ્યયન નિષ્પત્તિ (GCERT પાઠ્યપુસ્તક આધારિત).`,
+              loEn: `Std ${std} ${sub} Chapter ${num} Core Learning Outcome (GCERT Textbook Grounded).`,
+              activityGu: 'પાઠ્યપુસ્તક આધારિત વર્ગખંડ પ્રવૃત્તિ અને મહાવરો',
+              pdfPage: 1,
+              autoDiscovered: true
+            });
+          }
+        });
+        chList.sort((a, b2) => Number(a.ch) - Number(b2.ch));
+      });
+    }
+
+    async function loadRagBook(std, sub) {
+      const fileKey = `std${std}_${sub.toLowerCase()}_rag.json`;
+      if (!ragBankCache[fileKey]) {
+        const urls = [
+          `../rag_bank/${fileKey}`,
+          `https://raw.githubusercontent.com/smartschoolbotin/smart-school-unified/main/rag_bank/${fileKey}`
+        ];
+        let loaded = [];
+        for (const u of urls) {
+          try {
+            const r = await fetch(u, { cache: 'no-store' });
+            if (r.ok) {
+              const json = await r.json();
+              if (Array.isArray(json)) { loaded = json; break; }
+            }
+          } catch {}
+        }
+        ragBankCache[fileKey] = loaded;
+      }
+      return ragBankCache[fileKey] || [];
+    }
+
+    function rankAndSelectRagChunks(chunks, chObj, level) {
+      if (!chunks.length) return [];
+      const queryTokens = `${chObj.title || ''} ${chObj.loGu || ''} ${chObj.loEn || ''} ${chObj.activityGu || ''}`
+        .toLowerCase()
+        .split(/[\s,.;:!?()\-–—]+/)
+        .filter((w) => w.length >= 3);
+      const analyticalMarkers = ['કારણ', 'ઉદાહરણ', 'વ્યાખ્યા', 'સૂત્ર', 'તફાવત', 'પ્રયોગ', 'નિયમ'];
+
+      const scored = chunks.map((c) => {
+        let score = 0;
+        if (chObj.loCode && c.loCode === chObj.loCode) score += 5;
+        const kws = (c.keywords || []).map((k) => k.toLowerCase());
+        const txt = (c.text || '').toLowerCase();
+        queryTokens.forEach((tok) => {
+          if (kws.some((k) => k.includes(tok) || tok.includes(k))) score += 3;
+          if (txt.includes(tok)) score += 1;
+        });
+        if (level === 'competitive') {
+          if (/\d/.test(txt)) score += 1;
+          if (analyticalMarkers.some((m) => txt.includes(m))) score += 2;
+        }
+        return { chunk: c, score };
+      });
+
+      scored.sort((a, b) => b.score - a.score || Number(a.chunk.page) - Number(b.chunk.page));
+      return scored.slice(0, 5).map((s) => s.chunk).sort((a, b) => Number(a.page) - Number(b.page));
+    }
+
+    async function fetchRagChunks(std, sub, chObj, level = 'chapter') {
+      const all = await loadRagBook(std, sub);
+      const matched = all.filter((c) =>
+        Number(c.chapter) === Number(chObj.ch) || (chObj.loCode && c.loCode === chObj.loCode)
+      );
+      return rankAndSelectRagChunks(matched, chObj, level);
+    }
+
+    function buildOfflineRagPlan(sel, ragChunks, ragRefs) {
+      const { subObj, chObj } = sel;
+      const pageList = ragRefs.length ? ragRefs.map((r) => `Pg ${r.page}`).join(', ') : `Pg ${chObj.pdfPage || 1}`;
+      const keyPoints = [];
+      const autoMcqs = [];
+      const globalKws = Array.from(new Set(ragChunks.flatMap((c) => c.keywords || [])));
+
+      ragChunks.forEach((c) => {
+        const sentences = (c.text || '').split(/[।\.\n]+/).map((s) => s.trim()).filter((s) => s.length >= 35 && s.length <= 180);
+        if (sentences.length && keyPoints.length < 3) {
+          keyPoints.push(`📖 Pg ${c.page}: ${sentences[0]}`);
+        }
+        if (autoMcqs.length < 3 && (c.keywords || []).length && sentences.length) {
+          const targetKw = (c.keywords || []).find((k) => k.length >= 3 && sentences[0].includes(k));
+          if (targetKw) {
+            const blankQ = sentences[0].replace(targetKw, '______');
+            const distractors = globalKws.filter((k) => k !== targetKw).slice(0, 3);
+            while (distractors.length < 3) distractors.push(['ઉષ્મા', 'સંખ્યા', 'પ્રવૃત્તિ', 'પરિબળ'][distractors.length]);
+            const opts = [targetKw, ...distractors];
+            const ansIdx = (c.page + autoMcqs.length) % 4;
+            [opts[0], opts[ansIdx]] = [opts[ansIdx], opts[0]];
+            autoMcqs.push({
+              q: `[${chObj.loCode}] ખાલી જગ્યા પૂરો: "${blankQ}"`,
+              options: opts,
+              ansIndex: ansIdx,
+              pageRef: `Pg ${c.page}`,
+              explain: `પાઠ્યપુસ્તક (Pg ${c.page}) અને LO ${chObj.loCode} મુજબ સાચો જવાબ "${targetKw}" છે.`
+            });
+          }
+        }
+      });
+
+      const baseMcqs = [
+        { q: `પ્રકરણ "${chObj.title}" ની મુખ્ય અધ્યયન નિષ્પત્તિ (${chObj.loCode}) કઈ છે?`, options: [chObj.loGu, 'ફક્ત મુખપાઠ', 'કોઈ નહીં', 'ઉપરના બધા'], ansIndex: 0, pageRef: `Pg ${chObj.pdfPage || 1}`, explain: `GCERT મુજબ આ પ્રકરણનો મુખ્ય LO ${chObj.loCode} છે (${pageList}).` },
+        { q: `"${chObj.title}" માટે વર્ગખંડમાં કઈ પ્રવૃત્તિ શ્રેષ્ઠ રહેશે?`, options: ['ફક્ત બેસી રહેવું', chObj.activityGu || 'પ્રાયોગિક પ્રવૃત્તિ', 'પરીક્ષા રદ કરવી', 'કંઈ નહીં'], ansIndex: 1, pageRef: `Pg ${chObj.pdfPage || 1}`, explain: 'માસિક પ્રવૃત્તિ આધારિત શિક્ષણથી વિદ્યાર્થીઓ ઝડપથી શીખે છે.' }
+      ];
+
+      return {
+        objectives: [`[LO ${chObj.loCode}] ${chObj.loGu}`, ...keyPoints.slice(0, 2)],
+        tlm: [subObj.bookTitle, chObj.activityGu || 'ચાર્ટ / ફ્લેશકાર્ડ', `પાઠ્યપુસ્તક સંદર્ભ (${pageList})`],
+        warmUp: `LO ${chObj.loCode} ને ધ્યાનમાં રાખી પૂર્વજ્ઞાન આધારિત ૨–૩ રોજિંદા જીવનના પ્રશ્નો પૂછીને વિષય પ્રવેશ કરાવવો.`,
+        mainActivity: `${chObj.activityGu ? 'માસિક પ્રવૃત્તિ: ' + chObj.activityGu + '<br/>' : ''}<b>પાઠ્યપુસ્તકના મુખ્ય મુદ્દા (${pageList}):</b><br/>${keyPoints.length ? keyPoints.join('<br/>') : `પાઠ્યપુસ્તક (Pg ${chObj.pdfPage || 1}) ના ઉદાહરણો સમજાવી જૂથ કાર્ય કરાવવું.`}`,
+        homework: `LO ${chObj.loCode} આધારિત પ્રકરણના મુખ્ય ૫ પ્રશ્નો અને પ્રવૃત્તિ નોટબુકમાં લખી લાવવા.`,
+        ragRefs,
+        quizMcq: [...autoMcqs, ...baseMcqs]
+      };
+    }
+
+    async function searchRagTopics() {
+      const q = (document.getElementById('inpRagSearch')?.value || '').trim().toLowerCase();
+      const box = document.getElementById('ragSearchResults');
+      if (!q) { box.innerHTML = ''; return; }
+      const std = document.getElementById('selStd').value;
+      const sub = document.getElementById('selSub').value;
+      box.innerHTML = '<div style="font-size:12px;color:#94a3b8;">Searching textbook...</div>';
+      const all = await loadRagBook(std, sub);
+      if (!all.length) {
+        box.innerHTML = `<div style="font-size:12px;color:#fbbf24;">Std ${std} ${sub} માટે હજુ rag_bank ફાઇલ નથી. પહેલાં run_rag.bat ચલાવો.</div>`;
+        return;
+      }
+      const hits = all.filter((c) =>
+        (c.text || '').toLowerCase().includes(q) ||
+        (c.keywords || []).some((k) => k.toLowerCase().includes(q))
+      ).slice(0, 5);
+      if (!hits.length) {
+        box.innerHTML = '<div style="font-size:12px;color:#94a3b8;">આ વિષયમાં કોઈ મેચ મળ્યો નથી.</div>';
+        return;
+      }
+      box.innerHTML = hits.map((h) => {
+        const idx = (h.text || '').toLowerCase().indexOf(q);
+        const start = Math.max(0, idx - 45);
+        const snippet = (h.text || '').slice(start, start + 150) + '...';
+        return `<div style="padding:8px;border-radius:8px;background:#020617;border:1px solid #334155;font-size:12px;">
+          <b style="color:#38bdf8;">Ch ${h.chapter} • 📖 Pg ${h.page}</b> <span style="color:#64748b;">(${h.loCode || ''})</span>
+          <div style="color:#cbd5e1;margin-top:3px;">${snippet}</div>
+        </div>`;
+      }).join('');
     }
 
     async function generateOrLoadLesson() {
@@ -397,42 +614,52 @@
         } catch {}
       }
 
+      const ragChunks = await fetchRagChunks(std, sub, chObj, level);
+      const ragRefs = ragChunks.map((c) => ({
+        id: c.id,
+        page: c.page,
+        loCode: c.loCode || chObj.loCode,
+        keywords: c.keywords || [],
+        snippet: (c.text || '').slice(0, 220) + ((c.text || '').length > 220 ? '...' : '')
+      }));
+
       const apiKey = document.getElementById('inpGeminiKey').value.trim();
       let plan = null;
       if (apiKey) {
-        statusEl.textContent = '🤖 Generating once via Gemini AI...';
+        statusEl.textContent = ragChunks.length
+          ? `📚 Grounding with ${ragChunks.length} top-ranked RAG chunks via Gemini AI...`
+          : '🤖 Generating once via Gemini AI...';
         try {
           const quizDesc = level === 'competitive'
             ? '5 tricky CET/NMMS competitive level MCQs in Gujarati'
             : '5 chapter-wise assessment MCQs in Gujarati';
-          const prompt = `Create a structured Gujarati school lesson plan for GCERT Std ${std} ${sub}, Chapter ${chObj.ch} "${chObj.title}", LO Code ${chObj.loCode}: "${chObj.loGu}", Month Activity: "${chObj.activityGu || ''}". Return pure JSON with keys: objectives (array of 3 strings), tlm (array of 3 strings), warmUp (string), mainActivity (string), homework (string), quizMcq (array of ${quizDesc} objects with q, options array of 4, ansIndex 0-3, explain string).`;
-          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          const ragBlock = ragChunks.length
+            ? `\n\nSTRICTLY ground the lesson plan and ALL quiz MCQs in these GCERT textbook excerpts and cite textbook page numbers (e.g., "Pg 36"):\n` +
+              ragChunks.map((c) => `[Pg ${c.page} | ${c.id}]\n${c.text}`).join('\n\n')
+            : '';
+          const prompt = `Create a structured Gujarati school lesson plan anchored centrally to GCERT Learning Outcome (LO) ${chObj.loCode}: "${chObj.loGu}" for Std ${std} ${sub}, Chapter ${chObj.ch} "${chObj.title}", Month Activity: "${chObj.activityGu || ''}". Every objective, activity, and MCQ MUST directly measure/achieve LO ${chObj.loCode}.${ragBlock}\n\nReturn pure JSON with keys: objectives (array of 3 strings tied to ${chObj.loCode}), tlm (array of 3 strings), warmUp (string), mainActivity (string), homework (string), quizMcq (array of ${quizDesc} objects with q, options array of 4, ansIndex 0-3, pageRef string like "Pg 36", explain string citing textbook page and LO ${chObj.loCode}).`;
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } })
           });
           const data = await resp.json();
           plan = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '');
-          statusEl.textContent = '✅ Generated via Gemini & Saved to Master Bank!';
+          if (ragRefs.length) plan.ragRefs = ragRefs;
+          statusEl.textContent = ragRefs.length
+            ? `✅ LO + RAG-Grounded Plan (${ragRefs.length} textbook refs) Saved!`
+            : '✅ Generated via Gemini & Saved to Master Bank!';
         } catch {
-          statusEl.textContent = '⚠️ Gemini error — using structured offline template';
+          statusEl.textContent = '⚠️ Gemini error — using LO + RAG smart offline template';
         }
       } else {
-        statusEl.textContent = '📋 Offline GCERT + Monthly Activity Template';
+        statusEl.textContent = ragRefs.length
+          ? `📚 LO + RAG Smart Offline Plan (${ragRefs.length} textbook refs, 0 API)`
+          : '📋 Offline GCERT LO + Monthly Activity Template';
       }
 
       if (!plan) {
-        plan = {
-          objectives: [chObj.loGu, `પ્રકરણ "${chObj.title}" ની સરળ સમજ આપવી.`, 'માસિક પ્રવૃત્તિ દ્વારા પ્રાયોગિક મહાવરો કરાવવો.'],
-          tlm: [subObj.bookTitle, chObj.activityGu || 'ચાર્ટ / ફ્લેશકાર્ડ', 'બ્લેકબોર્ડ અને સ્માર્ટબોર્ડ'],
-          warmUp: 'પૂર્વજ્ઞાન આધારિત ૨–૩ રોજિંદા જીવનના પ્રશ્નો પૂછીને વિષય પ્રવેશ કરાવવો.',
-          mainActivity: `${chObj.activityGu ? 'માસિક પ્રવૃત્તિ: ' + chObj.activityGu + ' — ' : ''}પાઠ્યપુસ્તક (Pg ${chObj.pdfPage || 1}) ના ઉદાહરણો સમજાવી જૂથ કાર્ય કરાવવું.`,
-          homework: 'આજના પ્રકરણના મુખ્ય ૫ પ્રશ્નો અને પ્રવૃત્તિ નોટબુકમાં લખી લાવવા.',
-          quizMcq: [
-            { q: `પ્રકરણ "${chObj.title}" ની મુખ્ય અધ્યયન નિષ્પત્તિ (${chObj.loCode}) કઈ છે?`, options: [chObj.loGu, 'ફક્ત મુખપાઠ', 'કોઈ નહીં', 'ઉપરના બધા'], ansIndex: 0, explain: `GCERT મુજબ આ પ્રકરણનો મુખ્ય LO ${chObj.loCode} છે.` },
-            { q: `"${chObj.title}" માટે વર્ગખંડમાં કઈ પ્રવૃત્તિ શ્રેષ્ઠ રહેશે?`, options: ['ફક્ત બેસી રહેવું', chObj.activityGu || 'પ્રાયોગિક પ્રવૃત્તિ', 'પરીક્ષા રદ કરવી', 'કંઈ નહીં'], ansIndex: 1, explain: 'માસિક પ્રવૃત્તિ આધારિત શિક્ષણથી વિદ્યાર્થીઓ ઝડપથી શીખે છે.' }
-          ]
-        };
+        plan = buildOfflineRagPlan(sel, ragChunks, ragRefs);
       }
 
       localBank[topicKey] = plan;
@@ -496,11 +723,30 @@
         <div id="qbox-${i}" style="margin-bottom:10px;padding:10px;border:1px solid #1e293b;border-radius:10px;background:#0f172a;">
           <div style="font-weight:700;font-size:14px;">Q${i + 1}. ${m.q}</div>
           <div>${(m.options || []).map((opt, oi) => `<button class="quiz-opt" onclick="answerQuiz(${i},${oi},${m.ansIndex},this)">${String.fromCharCode(65 + oi)}. ${opt}</button>`).join('')}</div>
-          <div class="q-exp" style="display:none;margin-top:8px;font-size:12px;color:#34d399;">💡 ${m.explain || 'Correct answer highlighted.'}</div>
+          <div class="q-exp" style="display:none;margin-top:8px;font-size:12px;color:#34d399;">💡 ${m.explain || 'Correct answer highlighted.'} ${m.pageRef ? `<span class="badge" style="margin-left:6px;">📖 ${m.pageRef}</span>` : ''}</div>
         </div>`).join('');
+
+      const ragRefsHtml = (plan.ragRefs && plan.ragRefs.length)
+        ? `<div class="sec-card" style="border-color:rgba(56,189,248,0.35);">
+            <h4>📚 GCERT Textbook Grounding (RAG)
+              ${plan.ragRefs.map((r) => `<span class="badge" style="margin-left:6px;">Pg ${r.page}</span>`).join('')}
+            </h4>
+            <details style="font-size:12px;color:#cbd5e1;">
+              <summary style="cursor:pointer;color:#38bdf8;font-weight:700;">View ${plan.ragRefs.length} retrieved textbook excerpts</summary>
+              <div style="margin-top:8px;display:grid;gap:8px;">
+                ${plan.ragRefs.map((r) => `<div style="padding:8px;border-radius:8px;background:#0f172a;border:1px solid #1e293b;"><b>Pg ${r.page}</b> (${r.id})<br/><span style="color:#94a3b8;">${r.snippet}</span></div>`).join('')}
+              </div>
+            </details>
+          </div>`
+        : '';
 
       document.getElementById('lessonOutput').innerHTML = `
         <div style="font-size:12px;color:#94a3b8;margin-bottom:10px;">🏫 ${headerStamp} • 📅 ${new Date().toLocaleDateString('gu-IN')} • <b>LO: ${chObj.loCode}</b></div>
+        <div class="sec-card" style="border-color:rgba(16,185,129,0.45);background:rgba(6,78,59,0.22);">
+          <h4 style="color:#34d399;">🎯 મુખ્ય અધ્યયન નિષ્પત્તિ (Syllabus LO Spine: ${chObj.loCode})</h4>
+          <p style="margin:0;font-size:13px;color:#ecfdf5;">${chObj.loGu || ''}</p>
+        </div>
+        ${ragRefsHtml}
         <div class="sec-card"><h4>🎯 અધ્યયન હેતુઓ (Objectives)</h4><ul>${(plan.objectives || []).map((o) => `<li>${o}</li>`).join('')}</ul></div>
         <div class="sec-card"><h4>🧰 શૈક્ષણિક સાધનો (TLM)</h4><ul>${(plan.tlm || []).map((t) => `<li>${t}</li>`).join('')}</ul></div>
         <div class="sec-card"><h4>🔥 પ્રસ્તાવના (Warm-Up)</h4><p style="margin:0;font-size:13px;">${plan.warmUp || ''}</p></div>
