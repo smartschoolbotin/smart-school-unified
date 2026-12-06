@@ -137,8 +137,8 @@
       return { ok: false, error: 'Master student list is empty.' };
     }
     const idx = Number.isInteger(msg.studentIdx) ? msg.studentIdx : (stored.ssu_active_student_idx || 0);
-    const stu = list[idx] || list[0];
     const E = window.SSUSelectorEngine;
+    const stu = E.resolveStudentIdentity(list[idx] || list[0]);
     let filled = 0;
 
     // Split name parts if needed
@@ -164,7 +164,7 @@
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtnoofpresentday', stu.presDays],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtPreviousPercentage', stu.prevPerc],
       // Tab 3: Aadhar Details (Locked if already Verified)
-      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtnameasperAadhar', aadharLocked ? '' : stu.name],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtnameasperAadhar', aadharLocked ? '' : stu.aadharName],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtUID', aadharLocked ? '' : stu.aadharNo],
       // Tab 4: Bank Details (Locked if PFMS/Bank already Verified)
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtIFSCCd', bankLocked ? '' : stu.bankIfsc],

@@ -250,6 +250,18 @@
     return filled;
   }
 
+  function resolveStudentIdentity(stu = {}) {
+    const aadharNo = String(stu.newAadharNo || stu.aadharNo || stu.aadhaar || '').replace(/\s+/g, '').trim();
+    const aadharName = String(stu.newUidName || stu.aadharName || stu.name || stu.studentName || '').trim();
+    const name = String(stu.name || stu.studentName || aadharName || '').trim();
+    const bankHolder = String(stu.newHolderName || stu.bankHolder || aadharName || name || '').trim();
+    const bankAcc = String(stu.newBankAcc || stu.bankAcc || '').trim();
+    const bankIfsc = String(stu.newIfsc || stu.bankIfsc || stu.ifsc || '').trim().toUpperCase();
+    const bankName = String(stu.newBankName || stu.bankName || '').trim();
+    const mobile = String(stu.newMobile || stu.mobile || '').replace(/\D/g, '').trim();
+    return { ...stu, aadharNo, aadharName, name, bankHolder, bankAcc, bankIfsc, bankName, mobile };
+  }
+
   global.SSUSelectorEngine = {
     queryFirst,
     queryAllFirst,
@@ -259,6 +271,7 @@
     fillDropdownsByRules,
     scrapeAllSelects,
     isVerifiedStatus,
-    showStatusPill
+    showStatusPill,
+    resolveStudentIdentity
   };
 })(window);

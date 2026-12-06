@@ -136,10 +136,41 @@
     return students;
   }
 
+  async function tryProfileModuleSync(schoolId) {
+    if (!schoolId || !window.location.hostname.includes('profile.udiseplus.gov.in')) return null;
+    try {
+      const res = await fetch(`/udiseplus/school/${schoolId}/profile/form1`, { credentials: 'include' });
+      if (!res.ok) return null;
+      const json = await res.json();
+      return {
+        udiseProfile: {
+          schoolName: json?.data?.schoolName || json?.schoolName || '',
+          management: json?.data?.schMgmtDesc || json?.schMgmtDesc || '',
+          category: json?.data?.schCatDesc || json?.schCatDesc || '',
+          rooms: json?.data?.totalClassRooms || json?.totalClassRooms || '',
+          updatedAt: new Date().toISOString()
+        }
+      };
+    } catch {
+      return null;
+    }
+  }
+
   async function handleScrape() {
     const cfg = await getConfig();
     const selectors = cfg.selectors || {};
     const schoolId = extractSchoolIdFromUrl();
+
+    // 0. If on Profile & Facilities module, capture School Profile KPIs
+    const prof = await tryProfileModuleSync(schoolId);
+    if (prof) {
+      return new Promise((resolve) => {
+        chrome.runtime.sendMessage(
+          { type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: [], kpis: prof },
+          (res) => resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: 0, mode: 'School Profile', kpis: prof })
+        );
+      });
+    }
 
     // 1. Try PAN-India Turbo JSON Sync first on SDMS
     const turbo = await tryTurboJsonSync(schoolId);
@@ -190,8 +221,8 @@
     }
 
     const idx = Number.isInteger(msg.studentIdx) ? msg.studentIdx : (stored.ssu_active_student_idx || 0);
-    const stu = list[idx] || list[0];
     const E = window.SSUSelectorEngine;
+    const stu = E.resolveStudentIdentity(list[idx] || list[0]);
     let filled = 0;
 
     const aadharLocked = E.isVerifiedStatus(stu.aadharStatus);
@@ -206,7 +237,7 @@
       [selectors.addMobile, stu.mobile],
       [['#stuCode', 'input[formcontrolname="studentCodeState"]'], stu.ssaCode],
       [['#admNo', 'input[formcontrolname="admnNumber"]'], stu.grNo],
-      [['#nameAsUuid', 'input[formcontrolname="nameAsUuid"]'], aadharLocked ? '' : stu.name]
+      [['#nameAsUuid', 'input[formcontrolname="nameAsUuid"]'], aadharLocked ? '' : stu.aadharName]
     ];
 
     for (const [selList, val] of fieldMap) {

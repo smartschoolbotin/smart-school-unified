@@ -56,7 +56,8 @@
     }
 
     const idx = Number.isInteger(msg.studentIdx) ? msg.studentIdx : (stored.ssu_active_student_idx || 0);
-    const stu = list[idx] || list[0];
+    const E = window.SSUSelectorEngine;
+    const stu = E ? E.resolveStudentIdentity(list[idx] || list[0]) : (list[idx] || list[0]);
 
     // Type student name into ng-select search box
     const comboInput = document.querySelector('ng-select[placeholder="Select Student"] div[role="combobox"] input[type="text"]');

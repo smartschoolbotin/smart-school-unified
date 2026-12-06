@@ -115,8 +115,8 @@
     }
 
     const idx = Number.isInteger(msg.studentIdx) ? msg.studentIdx : (stored.ssu_active_student_idx || 0);
-    const stu = list[idx] || list[0];
     const E = window.SSUSelectorEngine;
+    const stu = E.resolveStudentIdentity(list[idx] || list[0]);
     let filled = 0;
 
     const aadharLocked = E.isVerifiedStatus(stu.aadharStatus);
@@ -126,7 +126,7 @@
     const fieldPairs = [
       // Tab 1: Personal (Aadhaar locked if already verified)
       ['ctl00_ContentPlaceHolder1_txt_aadharId', aadharLocked ? '' : stu.aadharNo],
-      ['ctl00_ContentPlaceHolder1_txtStudentNameasperAadharcard', aadharLocked ? '' : stu.name],
+      ['ctl00_ContentPlaceHolder1_txtStudentNameasperAadharcard', aadharLocked ? '' : stu.aadharName],
       ['ctl00_ContentPlaceHolder1_txtParentsMobile', stu.mobile],
       // Tab 2: Education
       ['ctl00_ContentPlaceHolder1_TxtAdmissionNo', stu.grNo],

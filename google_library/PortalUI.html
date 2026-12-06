@@ -166,6 +166,18 @@
 
       <!-- ANALYTICS & 5-PORTAL PAYMENT / MISSING DASHBOARD -->
       <div id="tab-dashboard" style="display:none;" class="space-y-4">
+        <div class="glass-panel p-4 bg-gradient-to-r from-slate-900 via-sky-950/40 to-indigo-950/40 border-sky-500/30">
+          <div class="flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h3 class="text-base font-black text-white">🏛️ Supreme Entire-System Executive Overview</h3>
+              <p id="execOverviewSub" class="text-xs text-slate-300 mt-0.5">5-Portal Sync • Aadhaar Identity • Payment &amp; Staff Readiness</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="printApaarConsents()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">🖨️ APAAR Consent Letters</button>
+              <button onclick="switchTab('teachers')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">👩‍🏫 Teachers Hub</button>
+            </div>
+          </div>
+        </div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div class="stat-card p-4"><p class="text-[10px] text-slate-400 uppercase">Total Students</p><h2 id="valTotal" class="text-2xl font-black text-white">0</h2></div>
           <div class="stat-card p-4"><p class="text-[10px] text-slate-400 uppercase">Bot Queue Ready</p><h2 id="valReady" class="text-2xl font-black text-emerald-400">0</h2></div>
@@ -241,6 +253,7 @@
           <div class="stat-card p-3"><p class="text-[10px] text-slate-400 uppercase">Email Available</p><h2 id="tEmail" class="text-xl font-black text-sky-400">0</h2></div>
           <div class="stat-card p-3"><p class="text-[10px] text-slate-400 uppercase">Teacher ID Ready</p><h2 id="tIdReady" class="text-xl font-black text-amber-400">0</h2></div>
         </div>
+        <div id="teacherHealthBanner" class="glass-panel p-2.5 text-xs text-amber-300 hidden"></div>
         <div class="glass-panel p-3 flex flex-wrap gap-2 items-center justify-between">
           <input id="teacherSearch" oninput="renderTeachersTable()" placeholder="Search Teacher Name, ID, Mobile..." class="form-input flex-1 min-w-[200px]">
           <div class="flex flex-wrap gap-2">
@@ -299,7 +312,8 @@
         <div><label class="text-[10px] text-slate-400">Hostel Type (Aligned)</label><select id="editHostelType" class="form-input"></select></div>
         <div><label class="text-[10px] text-slate-400">Income</label><input id="editIncome" type="number" class="form-input"></div>
         <div><label class="text-[10px] text-slate-400">Mobile (10 digits)</label><input id="editMobile" maxlength="10" class="form-input"></div>
-        <div><label class="text-[10px] text-slate-400">Aadhaar</label><input id="editAadhar" maxlength="12" class="form-input"></div>
+        <div><label class="text-[10px] text-slate-400">Aadhaar (Master 12-Digit)</label><input id="editAadhar" maxlength="12" class="form-input"></div>
+        <div><label class="text-[10px] text-slate-400">Name as per Aadhaar (All 5 Bots)</label><input id="editAadharName" class="form-input"></div>
         <div><label class="text-[10px] text-slate-400">IFSC (Auto-Lookup)</label><input id="editIfsc" onkeyup="verifyIFSC(this.value)" class="form-input uppercase"></div>
         <div><label class="text-[10px] text-slate-400">Bank Name (Aligned)</label><input id="editBankName" list="bankNameList" class="form-input"><datalist id="bankNameList"></datalist></div>
         <div><label class="text-[10px] text-slate-400">Bank Account</label><input id="editBankAcc" class="form-input"></div>
@@ -307,6 +321,31 @@
           <button type="submit" class="px-5 py-2 rounded-lg bg-[#38bdf8] text-slate-950 font-bold text-xs">💾 Save & Queue for Bot</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- 360 INTEGRATED STUDENT PROFILE MODAL -->
+  <div id="studentProfileModal" class="modal-overlay">
+    <div class="modal-content p-5 !max-w-[760px] overflow-y-auto">
+      <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4">
+        <div>
+          <h3 id="sp360Name" class="text-lg font-black text-white">Student Profile</h3>
+          <p id="sp360Sub" class="text-xs text-sky-400"></p>
+        </div>
+        <button onclick="document.getElementById('studentProfileModal').style.display='none'" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div id="sp360Body" class="space-y-4 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- 360 INTEGRATED TEACHER PROFILE MODAL -->
+  <div id="teacherProfileModal" class="modal-overlay">
+    <div class="modal-content p-5 !max-w-[560px]">
+      <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4">
+        <h3 id="tp360Name" class="text-lg font-black text-white">Teacher Profile</h3>
+        <button onclick="document.getElementById('teacherProfileModal').style.display='none'" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div id="tp360Body" class="space-y-3 text-xs"></div>
     </div>
   </div>
 
@@ -491,11 +530,22 @@
       setTxt('tIdReady', teachersData.filter((t) => Boolean(t.teacherId)).length);
 
       const tb = document.getElementById('teachersTableBody');
+      const hb = document.getElementById('teacherHealthBanner');
+      const missingMob = (teachersData || []).filter((t) => !/^\d{10}$/.test(String(t.mobile || '').replace(/\D/g, ''))).length;
+      const missingId = (teachersData || []).filter((t) => !t.teacherId).length;
+      if (hb) {
+        if (teachersData.length > 0 && (missingMob > 0 || missingId > 0)) {
+          hb.textContent = `⚠️ Teacher Cross-Check Alert: ${missingMob} શિક્ષકોનો Mobile બાકી છે અને ${missingId} શિક્ષકોનું Teacher ID બાકી છે (UDISE+ vs SSA Check).`;
+          hb.classList.remove('hidden');
+        } else {
+          hb.classList.add('hidden');
+        }
+      }
       if (!tb) return;
       tb.innerHTML = rows.map((t, i) => `
         <tr>
           <td>${i + 1}</td>
-          <td class="sticky-col-2 font-semibold">${t.name || '-'}</td>
+          <td class="sticky-col-2 font-semibold"><button onclick="openTeacherProfile360(${i})" class="text-sky-400 hover:underline text-left">${t.name || '-'}</button></td>
           <td>${t.teacherId || '-'}</td>
           <td>${t.role || 'Teacher'}</td>
           <td>${t.mobile || '-'}</td>
@@ -503,6 +553,22 @@
           <td>${t.subjects || '-'}</td>
           <td>${t.classes || '-'}</td>
         </tr>`).join('') || '<tr><td colspan="8" class="text-center text-slate-400 py-4">No teachers synced yet. Click Sync UDISE+ Teachers or Sync SSA Teachers.</td></tr>';
+    }
+
+    function openTeacherProfile360(i) {
+      const t = (teachersData || [])[i];
+      if (!t) return;
+      document.getElementById('tp360Name').textContent = `👩‍🏫 ${t.name || 'Teacher'}`;
+      document.getElementById('tp360Body').innerHTML = `
+        <div class="grid grid-cols-2 gap-3 bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+          <div><span class="text-slate-400">Teacher ID:</span> <strong class="text-sky-300">${t.teacherId || 'Missing'}</strong></div>
+          <div><span class="text-slate-400">Designation:</span> <strong class="text-white">${t.role || 'Teacher'}</strong></div>
+          <div><span class="text-slate-400">Mobile:</span> <strong class="text-emerald-400">${t.mobile || 'Missing'}</strong></div>
+          <div><span class="text-slate-400">Email:</span> <strong class="text-white">${t.email || 'Missing'}</strong></div>
+          <div><span class="text-slate-400">Subjects:</span> <strong class="text-amber-300">${t.subjects || '-'}</strong></div>
+          <div><span class="text-slate-400">Classes:</span> <strong class="text-amber-300">${t.classes || '-'}</strong></div>
+        </div>`;
+      document.getElementById('teacherProfileModal').style.display = 'flex';
     }
 
     function printTeachersRegister() {
@@ -712,6 +778,11 @@
       el('payPending', payPending);
       el('payError', payError);
       el('payReady', payReady);
+      const execSub = document.getElementById('execOverviewSub');
+      if (execSub) {
+        const payPct = Math.round((payReady / total) * 100);
+        execSub.textContent = `Total Students: ${list.length} • Payment Ready: ${payReady} (${payPct}%) • Teachers: ${teachersData.length} • UDISE+ Profile: ${portalKpis.udise?.udiseProfile?.rooms ? portalKpis.udise.udiseProfile.rooms + ' Rooms' : 'Ready'}`;
+      }
 
       const portals = [
         { id: 'udise', name: 'UDISE+ (PEN)', done: udiseDone, color: 'bg-blue-500' },
@@ -813,7 +884,7 @@
       tb.innerHTML = filteredData.slice(0, 200).map((s, i) => `
         <tr>
           <td class="sticky-col-1"><button onclick="openEdit(${i})" class="px-2 py-1 bg-slate-800 rounded text-sky-400">✎</button></td>
-          <td class="sticky-col-2 font-semibold">${s.name || '-'}</td>
+          <td class="sticky-col-2 font-semibold"><button onclick="openStudentProfile360(${i})" class="text-sky-300 hover:underline text-left">${s.name || '-'}</button></td>
           <td><span class="status-badge ${s.syncFlag === 'SYNCED' ? 'bg-green' : 'bg-red'}">${s.syncFlag || 'Draft'}</span></td>
           <td>${s.std || '-'}</td>
           <td class="font-mono text-sky-300">${s.pen || '-'}</td>
@@ -885,6 +956,7 @@
       document.getElementById('editIncome').value = s.newIncome || s.income || '';
       document.getElementById('editMobile').value = s.newMobile || s.mobile || '';
       document.getElementById('editAadhar').value = s.newAadharNo || s.aadharNo || '';
+      document.getElementById('editAadharName').value = s.newUidName || s.aadharName || s.name || '';
       document.getElementById('editIfsc').value = s.newIfsc || s.ifsc || '';
       document.getElementById('editBankName').value = s.newBankName || s.bankName || '';
       document.getElementById('editBankAcc').value = s.newBankAcc || s.bankAcc || '';
@@ -911,6 +983,7 @@
         income: document.getElementById('editIncome').value,
         mobile: document.getElementById('editMobile').value,
         aadharNo: document.getElementById('editAadhar').value,
+        aadharName: document.getElementById('editAadharName').value,
         ifsc: document.getElementById('editIfsc').value.toUpperCase(),
         bankName: document.getElementById('editBankName').value,
         bankAcc: document.getElementById('editBankAcc').value,
@@ -923,6 +996,46 @@
       } else {
         document.getElementById('editModal').style.display = 'none'; toast('Saved locally!');
       }
+    }
+
+    function openStudentProfile360(i) {
+      const s = filteredData[i];
+      if (!s) return;
+      const uid = s.newAadharNo || s.aadharNo || '-';
+      const uidName = s.newUidName || s.aadharName || s.name || '-';
+      document.getElementById('sp360Name').textContent = `🎓 ${s.name || 'Student'} (${s.nameGu || ''})`;
+      document.getElementById('sp360Sub').textContent = `Std ${s.std || '-'} • PEN: ${s.pen || '-'} • SSA: ${s.ssa || '-'}`;
+      document.getElementById('sp360Body').innerHTML = `
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3 bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+          <div><span class="text-slate-400">Aadhaar No:</span> <strong class="text-sky-300 font-mono">${uid}</strong></div>
+          <div><span class="text-slate-400">Name as per Aadhaar:</span> <strong class="text-emerald-300">${uidName}</strong></div>
+          <div><span class="text-slate-400">Aadhaar / APAAR:</span> <strong>${s.aadharStatus || '-'} / ${s.apaarStatus || '-'}</strong></div>
+          <div><span class="text-slate-400">Gender / Category:</span> <strong>${s.gender || '-'} / ${s.category || '-'} (${s.caste || '-'})</strong></div>
+          <div><span class="text-slate-400">Mobile / Income:</span> <strong>${s.newMobile || s.mobile || '-'} / ₹${s.newIncome || s.income || '-'}</strong></div>
+          <div><span class="text-slate-400">PFMS / NPCI:</span> <strong class="text-amber-300">${s.pfms || 'Pending'} / ${s.npci || '-'}</strong></div>
+          <div><span class="text-slate-400">Bank Name:</span> <strong>${s.newBankName || s.bankName || '-'}</strong></div>
+          <div><span class="text-slate-400">Bank Acc / IFSC:</span> <strong class="font-mono">${s.newBankAcc || s.bankAcc || '-'} (${s.newIfsc || s.ifsc || '-'})</strong></div>
+          <div><span class="text-slate-400">Hostel:</span> <strong>${s.newHostel || 'Not Applicable'}</strong></div>
+        </div>
+        <div class="flex flex-wrap gap-2 justify-end">
+          <button onclick="document.getElementById('studentProfileModal').style.display='none'; openEdit(${i})" class="px-3 py-1.5 bg-sky-600 rounded-lg font-bold">✎ Edit Master</button>
+          <button onclick="printBonafide(${i})" class="px-3 py-1.5 bg-emerald-600 rounded-lg font-bold">🖨️ Bonafide</button>
+          <button onclick="smartPushPortal('digital_gujarat', ${i})" class="px-3 py-1.5 bg-purple-600 rounded-lg font-bold">⚡ Push GSSP</button>
+          <button onclick="smartPushPortal('udise', ${i})" class="px-3 py-1.5 bg-blue-600 rounded-lg font-bold">⚡ Push UDISE+</button>
+        </div>`;
+      document.getElementById('studentProfileModal').style.display = 'flex';
+    }
+
+    function printApaarConsents() {
+      const pending = (filteredData || []).filter((s) => !/generat|yes|verif/i.test(s.apaarStatus || ''));
+      if (pending.length === 0) { toast('🎉 બધા જ વિદ્યાર્થીઓના APAAR ID બની ગયા છે!'); return; }
+      const forms = pending.slice(0, 40).map((s) => `
+        <div style="border:1.5px solid #334155;padding:14px;margin-bottom:16px;page-break-inside:avoid;">
+          <h3 style="margin:0 0 6px;text-align:center;">${schoolCfg.schoolName} — APAAR ID વાલી સંમતિ પત્ર</h3>
+          <p style="font-size:12px;line-height:1.6;">હું વાલી શ્રી ________________________ મારા બાળક <b>${s.name || '-'}</b> (ધોરણ: <b>${s.std || '-'}</b>, PEN: <b>${s.pen || '-'}</b>, આધાર નં: <b>${s.newAadharNo || s.aadharNo || '____________'}</b>) નું UDISE+ પોર્ટલ પર <b>APAAR ID (One Nation One Student ID)</b> જનરેટ કરવા માટે મારી સંપૂર્ણ સંમતિ આપું છું.</p>
+          <div style="display:flex;justify-content:space-between;margin-top:18px;font-size:12px;"><span>તારીખ: ____________</span><span>વાલીની સહી: ________________</span></div>
+        </div>`).join('');
+      openSmartPrintWindow('APAAR Parent Consent Forms', forms, false);
     }
 
     function openSmartPrintWindow(title, bodyHtml, landscape = false) {
