@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Knowledge Library, Current Affairs &amp; CET/NMMS/JNV Arena</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#020617; --card:rgba(15,23,42,0.9); --border:rgba(148,163,184,0.18); --cyan:#38bdf8; --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; font-family:'Anek Gujarati','Plus Jakarta Sans',system-ui,sans-serif; }
+    body { margin:0; background:radial-gradient(circle at 20% 10%,rgba(56,189,248,0.13),transparent 42%),#020617; color:var(--text); min-height:100vh; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 18px; background:rgba(15,23,42,0.94); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:30; backdrop-filter:blur(12px); }
+    .brand { font-size:17px; font-weight:800; color:var(--cyan); }
+    .nav { display:flex; flex-wrap:wrap; gap:6px; }
+    .btn { padding:7px 12px; border-radius:9px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:12px; font-weight:700; cursor:pointer; text-decoration:none; }
+    .btn.active { background:linear-gradient(135deg,#06b6d4,#2563eb); border-color:#60a5fa; color:#fff; }
+    .wrap { max-width:1140px; margin:0 auto; padding:22px 20px; }
+    .pane { display:none; }
+    .pane.active { display:block; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:16px; margin-top:14px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; display:flex; flex-direction:column; justify-content:space-between; }
+    .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:700; background:rgba(56,189,248,0.14); color:#38bdf8; border:1px solid rgba(56,189,248,0.3); margin-bottom:8px; }
+    .opt-btn { width:100%; text-align:left; padding:8px 10px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#f8fafc; font-size:12.5px; font-weight:600; cursor:pointer; margin-top:5px; }
+    .stat-pill { background:rgba(16,185,129,0.12); border:1px solid rgba(52,211,153,0.35); border-radius:12px; padding:14px; margin:12px 0; font-size:14px; color:#d1fae5; }
+    input { width:100%; padding:10px 12px; border-radius:10px; border:1px solid #334155; background:#020617; color:#fff; font-size:14px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">📚 Knowledge Hub <span style="font-size:11px;color:#34d399;">(Books • Current Affairs • CET/NMMS/JNV • Voice AI)</span></div>
+    <div class="nav">
+      <button class="btn active" onclick="showTab('books', this)">📚 Books Library</button>
+      <button class="btn" onclick="showTab('affairs', this)">📰 Current Affairs (Dynamic)</button>
+      <button class="btn" onclick="showTab('mock', this)">🏆 CET / NMMS / JNV Mock</button>
+      <button class="btn" onclick="showTab('voice', this)">🎙️ Voice AI Mentor</button>
+      <a class="btn" href="../student_portal/index.html">🎓 Student Portal</a>
+      <a class="btn" href="./index.html">← Studio</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- 1. BOOKS LIBRARY (STUDENT / TEACHER / PRINCIPAL) -->
+    <div id="tab-books" class="pane active">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+        <h2 style="margin:0;color:var(--cyan);">📚 શ્રેષ્ઠ પુસ્તક લાઇબ્રેરી (વિદ્યાર્થી • શિક્ષક • આચાર્ય)</h2>
+        <div style="display:flex;gap:6px;">
+          <button class="btn active" onclick="renderBooks('students', this)">🎓 વિદ્યાર્થી</button>
+          <button class="btn" onclick="renderBooks('teachers', this)">👩‍🏫 શિક્ષક</button>
+          <button class="btn" onclick="renderBooks('principals', this)">🏛️ આચાર્ય</button>
+        </div>
+      </div>
+      <div id="booksGrid" class="grid"></div>
+    </div>
+
+    <!-- 2. DYNAMIC CURRENT AFFAIRS -->
+    <div id="tab-affairs" class="pane">
+      <h2 style="margin:0 0 6px;color:#fbbf24;">📰 Dynamic Current Affairs (CET • NMMS • JNV • GK)</h2>
+      <p style="font-size:13px;color:var(--muted);margin:0;">GitHub JSON Feed પરથી તમામ શાળાઓમાં ઓટો-અપડેટ થતું સામાન્ય જ્ઞાન અને MCQ પ્રેક્ટિસ:</p>
+      <div id="affairsGrid" class="grid"></div>
+    </div>
+
+    <!-- 3. COMPETITIVE EXAM MOCK ARENA -->
+    <div id="tab-mock" class="pane">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <h2 style="margin:0;color:#34d399;">🏆 CET / NMMS / JNV Competitive Mock Test</h2>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span id="mockScoreBadge" class="badge">Score: 0 / 5</span>
+          <button class="btn active" onclick="renderMock()">🔄 New Practice Set</button>
+        </div>
+      </div>
+      <div id="mockList" class="grid"></div>
+    </div>
+
+    <!-- 4. VOICE-FIRST GUJARATI AI MENTOR -->
+    <div id="tab-voice" class="pane">
+      <div class="card">
+        <h2 style="margin:0 0 6px;color:#f472b6;">🎙️ Voice-First Gujarati/English AI Mentor ("બોલીને પૂછો")</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0 0 12px;">ગુજરાતી અથવા અંગ્રેજીમાં બોલો કે લખો — સિસ્ટમ આપણા GCERT, Current Affairs અને Books Bank માંથી જવાબ શોધીને બોલી સંભળાવશે!</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="inpVoiceQ" placeholder="દા.ત. APAAR ID, ધોળાવીરા, આદિત્ય-L1, પાયથાગોરસ..." style="flex:1;min-width:220px;" onkeydown="if(event.key==='Enter')solveVoiceDoubt()" />
+          <button class="btn active" onclick="startMicDoubt()">🎤 બોલો (Gujarati Mic)</button>
+          <button class="btn" onclick="solveVoiceDoubt()">🔍 જવાબ શોધો</button>
+        </div>
+        <div id="voiceAnswer" class="stat-pill">તમારો પ્રશ્ન લખો અથવા Mic પર ક્લિક કરીને પૂછો...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let feedData = null;
+    let mockScore = 0;
+
+    const COMPETITIVE_BANK = [
+      { q: '[NMMS-MAT] શ્રેણી પૂર્ણ કરો: 2, 6, 12, 20, 30, ?', opts: ['38', '40', '42', '44'], ans: 2, exp: 'તફાવત +4, +6, +8, +10, +12 વધે છે ⇒ 30 + 12 = 42' },
+      { q: '[JNV] 1 થી 100 વચ્ચે કેટલી અવિભાજ્ય સંખ્યાઓ આવે?', opts: ['21', '25', '27', '24'], ans: 1, exp: '1 થી 100 વચ્ચે કુલ 25 અવિભાજ્ય સંખ્યાઓ છે.' },
+      { q: '[CET-Science] કયો વાયુ ગ્લોબલ વોર્મિંગ માટે મુખ્ય જવાબદાર છે?', opts: ['ઓક્સિજન', 'નાઇટ્રોજન', 'કાર્બન ડાયોક્સાઇડ', 'હીલિયમ'], ans: 2, exp: 'CO₂ વાતાવરણમાં ગરમી શોષીને ગ્લોબલ વોર્મિંગ વધારે છે.' },
+      { q: '[NMMS-Maths] જો a=6 અને b=8 હોય તો કાટકોણ ત્રિકોણનો કર્ણ c = ?', opts: ['10', '12', '14', '9'], ans: 0, exp: '√(6² + 8²) = √(36 + 64) = √100 = 10' },
+      { q: '[GK-Gujarat] ગુજરાતનું કયું બંદર હડપ્પીય સભ્યતાનું પ્રાચીન બંદર હતું?', opts: ['કંડલા', 'મુંદ્રા', 'લોથલ', 'વેરાવળ'], ans: 2, exp: 'લોથલ (અમદાવાદ જિલ્લો) વિશ્વનું પ્રાચીનતમ ગોદી-બંદર હતું.' }
+    ];
+
+    function showTab(id, btn) {
+      document.querySelectorAll('.pane').forEach((p) => p.classList.remove('active'));
+      document.getElementById('tab-' + id)?.classList.add('active');
+      document.querySelectorAll('.topbar .btn').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    async function loadKnowledgeFeed() {
+      const urls = [
+        '../config/knowledge_feed.json',
+        'https://raw.githubusercontent.com/smartschoolbotin/smart-school-unified/main/config/knowledge_feed.json'
+      ];
+      for (const u of urls) {
+        try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) { feedData = await r.json(); break; } } catch {}
+      }
+      renderBooks('students');
+      renderAffairs();
+      renderMock();
+    }
+
+    function renderBooks(role, btn) {
+      if (btn) {
+        btn.parentElement.querySelectorAll('.btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+      const list = feedData?.booksLibrary?.[role] || [];
+      document.getElementById('booksGrid').innerHTML = list.map((b) => `
+        <div class="card">
+          <div>
+            <span class="badge">${b.tag}</span>
+            <h3 style="margin:0 0 6px;font-size:17px;">${b.title}</h3>
+            <p style="font-size:13px;color:#94a3b8;margin:0 0 14px;">${b.desc}</p>
+          </div>
+          <a class="btn active" href="${b.url}" target="${b.url.startsWith('http') ? '_blank' : '_self'}" rel="noopener">📖 Open Book / Module</a>
+        </div>`).join('');
+    }
+
+    function renderAffairs() {
+      const list = feedData?.currentAffairs || [];
+      document.getElementById('affairsGrid').innerHTML = list.map((ca) => `
+        <div class="card">
+          <div>
+            <span class="badge">${ca.exam} • ${ca.date}</span>
+            <h3 style="margin:0 0 6px;font-size:17px;">${ca.titleGu}</h3>
+            <p style="font-size:13px;color:#cbd5e1;margin:0 0 12px;">${ca.summaryGu}</p>
+          </div>
+          <div style="border-top:1px solid #1e293b;padding-top:10px;">
+            <b style="font-size:12.5px;color:#fbbf24;">❓ ${ca.mcq.q}</b>
+            ${ca.mcq.options.map((o, i) => `<button class="opt-btn" onclick="this.style.background='${i === ca.mcq.ans ? '#059669' : '#dc2626'}'">${o}</button>`).join('')}
+          </div>
+        </div>`).join('');
+    }
+
+    function renderMock() {
+      mockScore = 0;
+      document.getElementById('mockScoreBadge').textContent = `Score: 0 / ${COMPETITIVE_BANK.length}`;
+      document.getElementById('mockList').innerHTML = COMPETITIVE_BANK.map((m, idx) => `
+        <div class="card" id="mk-${idx}">
+          <div>
+            <b style="font-size:14px;color:#fff;">${idx + 1}. ${m.q}</b>
+            <div style="margin-top:8px;">
+              ${m.opts.map((o, oi) => `<button class="opt-btn" onclick="ansMock(${idx},${oi})">${String.fromCharCode(65 + oi)}. ${o}</button>`).join('')}
+            </div>
+          </div>
+          <div class="mk-exp" style="display:none;margin-top:8px;font-size:12px;color:#34d399;">💡 ${m.exp}</div>
+        </div>`).join('');
+    }
+
+    function ansMock(qIdx, optIdx) {
+      const box = document.getElementById('mk-' + qIdx);
+      if (!box || box.dataset.done) return;
+      box.dataset.done = '1';
+      const right = COMPETITIVE_BANK[qIdx].ans;
+      const btns = box.querySelectorAll('.opt-btn');
+      if (optIdx === right) {
+        mockScore++;
+        btns[optIdx].style.background = '#059669';
+      } else {
+        btns[optIdx].style.background = '#dc2626';
+        btns[right].style.background = '#065f46';
+      }
+      box.querySelector('.mk-exp').style.display = 'block';
+      document.getElementById('mockScoreBadge').textContent = `Score: ${mockScore} / ${COMPETITIVE_BANK.length}`;
+    }
+
+    function startMicDoubt() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert('Chrome બ્રાઉઝરમાં Mic વાપરો.');
+      const r = new SR();
+      r.lang = 'gu-IN';
+      document.getElementById('voiceAnswer').textContent = '🎤 સાંભળું છું... ગુજરાતીમાં બોલો!';
+      r.onresult = (e) => {
+        document.getElementById('inpVoiceQ').value = e.results[0][0].transcript;
+        solveVoiceDoubt();
+      };
+      r.start();
+    }
+
+    function solveVoiceDoubt() {
+      const q = document.getElementById('inpVoiceQ').value.trim().toLowerCase();
+      if (!q) return;
+      const hits = [];
+      (feedData?.currentAffairs || []).forEach((c) => {
+        if ((c.titleGu + ' ' + c.summaryGu).toLowerCase().includes(q)) hits.push(`📰 <b>${c.titleGu}:</b> ${c.summaryGu}`);
+      });
+      COMPETITIVE_BANK.forEach((m) => {
+        if ((m.q + ' ' + m.exp).toLowerCase().includes(q)) hits.push(`🏆 <b>Exam Tip:</b> ${m.exp}`);
+      });
+      const ansEl = document.getElementById('voiceAnswer');
+      const replyText = hits.length ? hits.join('<br/><br/>') : `🔍 "${q}" માટે અમારા Math/Science/Social Lab અથવા Teacher Studio (GCERT AI) નો ઉપયોગ કરો.`;
+      ansEl.innerHTML = replyText;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(ansEl.textContent.slice(0, 220));
+        u.lang = 'gu-IN';
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    loadKnowledgeFeed();
+  </script>
+</body>
+</html>

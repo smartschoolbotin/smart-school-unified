@@ -1,0 +1,55 @@
+{
+  "updatedAt": "2026-12-06",
+  "booksLibrary": {
+    "students": [
+      { "title": "🏆 NMMS & CET Master Guide (Std 6–8)", "tag": "Competitive Exam", "desc": "Mental Ability (MAT) + Scholastic Aptitude (SAT: ગણિત, વિજ્ઞાન, સામાજિક વિજ્ઞાન) ના શોર્ટકટ્સ.", "url": "https://gsbstb.online/" },
+      { "title": "🏫 JNV (જવાહર નવોદય વિદ્યાલય) પ્રવેશ પરીક્ષા બુક", "tag": "JNV Std 5", "desc": "આકૃતિ કસોટી, અંકગણિત અને ગુજરાતી ફકરા આધારિત તૈયારી.", "url": "https://navodaya.gov.in/" },
+      { "title": "📚 GSSTB & GCERT પાઠ્યપુસ્તકો (Std 1–8)", "tag": "Textbooks", "desc": "ગુજરાતી માધ્યમના તમામ ધોરણોની સત્તાવાર પાઠ્યપુસ્તકો.", "url": "https://gsbstb.online/" },
+      { "title": "🗣️ Spoken English & Daily Vocabulary", "tag": "Language", "desc": "રોજિંદા જીવનના 500+ અંગ્રેજી વાક્યો અને વ્યાકરણ નિયમો.", "url": "../teacher_studio/language_lab.html" }
+    ],
+    "teachers": [
+      { "title": "📘 NEP-2020 સરળ માર્ગદર્શિકા (શિક્ષકો માટે)", "tag": "Policy", "desc": "5+3+3+4 માળખું, FLN (નિપુણ ભારત), અને પ્રવૃત્તિમય શિક્ષણ પદ્ધતિઓ.", "url": "https://gcert.gujarat.gov.in/" },
+      { "title": "🎯 GCERT અધ્યયન નિષ્પત્તિ (LO) હેન્ડબુક", "tag": "GCERT", "desc": "ધોરણ 1 થી 8 ના દરેક વિષયની અધ્યયન નિષ્પત્તિઓ અને મૂલ્યાંકન.", "url": "https://gcert.gujarat.gov.in/" },
+      { "title": "🤖 AI Teaching & Prompt Handbook", "tag": "Futuristic", "desc": "Free Gemini AI વડે 1 મિનિટમાં Lesson Plan, TLM અને Quiz બનાવવાની રીત.", "url": "../teacher_studio/index.html" }
+    ],
+    "principals": [
+      { "title": "🏛️ School Leadership & SMC Management", "tag": "Administration", "desc": "શાળા વિકાસ યોજના (SDP), SMC મીટિંગ અને નાણાકીય પારદર્શિતા.", "url": "../school_hub/index.html" },
+      { "title": "🛡️ School Cyber Safety & Digital SOP", "tag": "Security", "desc": "UDISE+, PFMS, બેંકિંગ અને OTP/Phishing સુરક્ષા માટે આચાર્યશ્રીની ગાઇડ.", "url": "../teacher_studio/future_lab.html" },
+      { "title": "📊 Holistic Progress Card (HPC) Guide", "tag": "NEP-2020", "desc": "360° વિદ્યાર્થી મૂલ્યાંકન અને Yearly Rollover આર્કાઇવ સિસ્ટમ.", "url": "../teacher_studio/index.html" }
+    ]
+  },
+  "currentAffairs": [
+    {
+      "id": "ca1",
+      "date": "2026-12",
+      "exam": "ISRO / Space • CET & NMMS",
+      "titleGu": "🚀 ભારતનું આદિત્ય-L1 અને ગગનયાન મિશન",
+      "summaryGu": "ISRO નું આદિત્ય-L1 સૂર્યનો અભ્યાસ કરતું ભારતનું પ્રથમ અવકાશ વેધશાળા મિશન છે, અને ગગનયાન ભારતનું પ્રથમ માનવ અવકાશ મિશન છે.",
+      "mcq": { "q": "સૂર્યના અભ્યાસ માટે ISRO એ કયું મિશન મોકલ્યું છે?", "options": ["ચંદ્રયાન-3", "આદિત્ય-L1", "મંગળયાન", "વિક્રમ"], "ans": 1 }
+    },
+    {
+      "id": "ca2",
+      "date": "2026-12",
+      "exam": "Education • NEP-2020 / GK",
+      "titleGu": "🎓 APAAR ID (One Nation One Student ID)",
+      "summaryGu": "NEP-2020 હેઠળ UDISE+ દ્વારા દરેક વિદ્યાર્થીને 12 અંકનો કાયમી APAAR (Automated Permanent Academic Account Registry) ID આપવામાં આવે છે.",
+      "mcq": { "q": "APAAR ID કેટલા અંકનો હોય છે?", "options": ["10 અંક", "11 અંક", "12 અંક", "16 અંક"], "ans": 2 }
+    },
+    {
+      "id": "ca3",
+      "date": "2026-12",
+      "exam": "Science & Tech • JNV / CET",
+      "titleGu": "🤖 IndiaAI Mission અને શાળાઓમાં AI શિક્ષણ",
+      "summaryGu": "ભારતમાં વિદ્યાર્થીઓ માટે AI, સાયબર સુરક્ષા અને ડિજિટલ કૌશલ્યને પાયાના શિક્ષણ સાથે જોડવામાં આવી રહ્યું છે.",
+      "mcq": { "q": "ઓનલાઇન ફ્રોડથી બચવા માટે ક્યારેય શું શેર ન કરવું જોઈએ?", "options": ["પુસ્તકનું નામ", "OTP અને UPI PIN", "શાળાનું નામ", "સમય"], "ans": 1 }
+    },
+    {
+      "id": "ca4",
+      "date": "2026-12",
+      "exam": "Gujarat GK • NMMS / JNV",
+      "titleGu": "🦁 ગીર અને ગુજરાતના ઐતિહાસિક વારસા (ધોળાવીરા / લોથલ)",
+      "summaryGu": "ગુજરાતનું ધોળાવીરા UNESCO વર્લ્ડ હેરિટેજ સાઇટમાં સામેલ છે, જે તેની પ્રાચીન જળ સંચય વ્યવસ્થા માટે વિશ્વપ્રસિદ્ધ છે.",
+      "mcq": { "q": "કયું હડપ્પીય સ્થળ ગુજરાતમાં UNESCO વર્લ્ડ હેરિટેજ સાઇટ છે?", "options": ["મોહેં-જો-દડો", "ધોળાવીરા", "કાલીબંગન", "રોપડ"], "ans": 1 }
+    }
+  ]
+}
