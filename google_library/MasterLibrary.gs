@@ -217,7 +217,9 @@ function dispatch(fnName, args) {
     saveNipunLog: saveNipunLog,
     getNipunReport: getNipunReport,
     publishYearlyResults: publishYearlyResults,
-    verifyStudentLogin: verifyStudentLogin
+    verifyStudentLogin: verifyStudentLogin,
+    saveActivityAheval: saveActivityAheval,
+    getActivityAhevals: getActivityAhevals
   };
   var fn = allowed[String(fnName || "").trim()];
   if (typeof fn !== "function") {
@@ -882,6 +884,48 @@ function verifyStudentLogin(uidOrPen, dobInput) {
       }
     }
     return JSON.stringify({ success: true, name: stuName, uid: qUid, history: historyRows });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
+  }
+}
+
+/**
+ * MULTI-SCHOOL AHEVAL & SQAAF ENGINE: Saves inside School's Own Sheet & Drive
+ */
+function saveActivityAheval(payload) {
+  try {
+    var p = typeof payload === "string" ? JSON.parse(payload) : (payload || {});
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName("ACTIVITY_AHEVAL");
+    if (!sh) {
+      sh = ss.insertSheet("ACTIVITY_AHEVAL");
+      sh.appendRow(["Timestamp", "Date", "SchoolName", "Activity", "Teacher", "IsSQAAF", "SQAAFCategory", "Description_GU", "Description_EN", "PhotoFolderURL"]);
+      sh.getRange(1, 1, 1, 10).setFontWeight("bold").setBackground("#e0e7ff");
+    }
+    var descGu = String(p.description || "");
+    var descEn = "";
+    if (p.isSqaaf && descGu) {
+      try { descEn = LanguageApp.translate(descGu, "gu", "en"); } catch (trErr) { descEn = descGu; }
+    }
+    var ts = Utilities.formatDate(new Date(), "Asia/Kolkata", "dd/MM/yyyy HH:mm:ss");
+    sh.appendRow([ts, p.date || "", p.schoolName || "", p.activityName || "", p.teacher || "", p.isSqaaf ? "YES" : "NO", p.sqaafCategory || "", descGu, descEn, ""]);
+    return JSON.stringify({ success: true, descEn: descEn, msg: "પ્રવૃત્તિ અહેવાલ શાળાની Google Sheet માં સેવ થઈ ગયો!" });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
+  }
+}
+
+function getActivityAhevals() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName("ACTIVITY_AHEVAL");
+    if (!sh) return JSON.stringify({ success: true, data: [] });
+    var vals = sh.getDataRange().getDisplayValues();
+    var out = [];
+    for (var i = vals.length - 1; i >= 1; i--) {
+      out.push({ ts: vals[i][0], date: vals[i][1], school: vals[i][2], activity: vals[i][3], teacher: vals[i][4], isSqaaf: vals[i][5], sqaafCat: vals[i][6], descGu: vals[i][7], descEn: vals[i][8] });
+    }
+    return JSON.stringify({ success: true, data: out.slice(0, 200) });
   } catch (e) {
     return JSON.stringify({ success: false, msg: e.toString() });
   }

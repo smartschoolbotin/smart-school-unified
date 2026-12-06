@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Principal &amp; School Smart Suite — LC, Blueprint, Daily News &amp; Logbook</title>
+  <title>Principal &amp; School Smart Suite — Aheval, SQAAF, LC, Blueprint &amp; Logbook</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -16,97 +16,147 @@
     .nav { display:flex; flex-wrap:wrap; gap:6px; }
     .btn { padding:7px 12px; border-radius:9px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:12px; font-weight:700; cursor:pointer; text-decoration:none; }
     .btn.active { background:linear-gradient(135deg,#06b6d4,#2563eb); border-color:#60a5fa; color:#fff; }
-    .wrap { max-width:1140px; margin:0 auto; padding:20px; }
+    .wrap { max-width:1180px; margin:0 auto; padding:20px; }
     .pane { display:none; }
-    .pane.active { display:grid; grid-template-columns:360px 1fr; gap:20px; align-items:start; }
+    .pane.active { display:grid; grid-template-columns:380px 1fr; gap:20px; align-items:start; }
     .pane-full { display:none; }
     .pane-full.active { display:block; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:20px; }
     input, select, textarea { width:100%; padding:9px 11px; border-radius:9px; border:1px solid #334155; background:#020617; color:#fff; font-size:13px; margin-top:4px; }
     label { display:block; font-size:11px; color:var(--muted); font-weight:700; margin-top:10px; text-transform:uppercase; }
-    .paper-sheet { background:#fff; color:#0f172a; border-radius:14px; padding:28px; box-shadow:0 12px 35px rgba(0,0,0,0.45); }
+    .paper-sheet { background:#fff; color:#0f172a; border-radius:14px; padding:26px; box-shadow:0 12px 35px rgba(0,0,0,0.45); }
     .stat-pill { background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); border-radius:12px; padding:12px; margin:10px 0; font-size:13px; color:#e0f2fe; }
+    .photo-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+    .photo-grid img { width:100%; height:170px; object-fit:cover; border-radius:8px; border:2px solid #cbd5e1; }
     @media (max-width:860px) { .pane.active { grid-template-columns:1fr; } }
     @media print { .no-print { display:none !important; } body { background:#fff; } .paper-sheet { box-shadow:none; padding:10px; } }
   </style>
 </head>
 <body>
   <header class="topbar no-print">
-    <div class="brand">🏛️ Principal &amp; School Smart Suite <span style="font-size:11px;color:#34d399;">(All-in-One)</span></div>
+    <div class="brand">🏛️ Principal &amp; School Smart Suite <span style="font-size:11px;color:#34d399;">(Multi-School v2.0)</span></div>
     <div class="nav">
-      <button class="btn active" onclick="showTab('cert',this)">📜 LC / Bonafide</button>
+      <button class="btn active" onclick="showTab('logbook',this)">📔 AI અહેવાલ &amp; SQAAF</button>
+      <button class="btn" onclick="showTab('cert',this)">📜 LC / Bonafide</button>
       <button class="btn" onclick="showTab('paper',this)">📝 Exam Paper</button>
       <button class="btn" onclick="showTab('news',this)">📰 Daily News &amp; પ્રાર્થના</button>
-      <button class="btn" onclick="showTab('logbook',this)">📔 Principal Logbook</button>
       <button class="btn" onclick="showTab('intel',this)">🧠 Super Intelligence</button>
       <a class="btn" href="../school_hub/index.html">🏠 Hub</a>
     </div>
   </header>
 
   <div class="wrap">
-    <!-- 1. LC / BONAFIDE / CHARACTER CERTIFICATE -->
-    <div id="tab-cert" class="pane active">
+    <!-- 1. NEXT-LEVEL MULTI-SCHOOL AHEVAL, SQAAF, 4-PHOTO COLLAGE & SOCIAL STUDIO -->
+    <div id="tab-logbook" class="pane active">
+      <div class="card no-print">
+        <h3 style="margin:0 0 8px;color:#34d399;">📔 પ્રવૃત્તિ અહેવાલ &amp; SQAAF Studio</h3>
+        <label>શાળાનું નામ (Dynamic — કોઈ પણ શાળા)</label>
+        <input id="aSchool" value="શ્રી પ્રાથમિક શાળા" oninput="localStorage.setItem('ssu_school_name',this.value);renderAheval()" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div><label>તારીખ</label><input id="lDate" type="date" onchange="renderAheval()" /></div>
+          <div><label>શિક્ષક / રજૂ કરનાર</label><input id="aTeacher" value="શિક્ષકશ્રી" oninput="renderAheval()" /></div>
+        </div>
+        <label>પ્રવૃત્તિનું નામ</label>
+        <input id="lTitle" value="વિજ્ઞાન પ્રદર્શન અને સ્માર્ટબોર્ડ પ્રવૃત્તિ" oninput="renderAheval()" />
+        <label>સહભાગી સંખ્યા</label>
+        <input id="lPart" value="110 વિદ્યાર્થી, 6 શિક્ષક, SMC સભ્યો" oninput="renderAheval()" />
+
+        <label style="display:flex;align-items:center;gap:8px;text-transform:none;color:#fda4af;margin-top:10px;">
+          <input id="chkSqaaf" type="checkbox" style="width:auto;" onchange="document.getElementById('sqaafCatWrap').style.display=this.checked?'block':'none';renderAheval();" />
+          🏛️ SQAAF પોર્ટલ અપલોડ છે? (Auto-English + Category)
+        </label>
+        <div id="sqaafCatWrap" style="display:none;">
+          <label>SQAAF કેટેગરી</label>
+          <select id="selSqaafCat" onchange="renderAheval()">
+            <option>Curricular &amp; Pedagogy</option>
+            <option>Student Enrichment &amp; Activities</option>
+            <option>Infrastructure &amp; Digital Learning</option>
+            <option>Community &amp; SMC Engagement</option>
+          </select>
+        </div>
+
+        <label>અહેવાલના મુદ્દા / AI Tone</label>
+        <div style="display:flex;gap:6px;margin-top:4px;">
+          <select id="aiTone" style="flex:1;"><option value="formal">સત્તાવાર (Official)</option><option value="detailed">વિસ્તૃત (Detailed)</option><option value="simple">સરળ (Simple)</option></select>
+          <button class="btn" onclick="voiceTypeAheval()">🎤 બોલો</button>
+          <button class="btn active" onclick="generateAIAheval()">✨ AI અહેવાલ</button>
+        </div>
+        <textarea id="lDesc" rows="4" oninput="renderAheval()">શાળામાં વિજ્ઞાન પ્રયોગો અને Smart Projector દ્વારા વિદ્યાર્થીઓએ ઉત્સાહપૂર્વક ભાગ લીધો.</textarea>
+
+        <label>📸 4 ફોટા અપલોડ કરો (Auto-Compress 1200px)</label>
+        <input id="inpPhotos" type="file" accept="image/*" multiple onchange="handleAhevalPhotos(this.files)" />
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+          <button class="btn active" onclick="saveAhevalLog()">💾 Save &amp; Sync Sheet</button>
+          <button class="btn" style="background:#059669;" onclick="window.print()">🖨️ Print PDF</button>
+          <button class="btn" style="background:#7c3aed;" onclick="openSocialPack()">📱 IG/FB/WA Post</button>
+          <button class="btn" style="background:#d97706;" onclick="generateMonthlyNewsletter()">📰 માસિક ન્યૂઝલેટર</button>
+        </div>
+      </div>
+
+      <div>
+        <div id="logReportPreview" class="paper-sheet"></div>
+        <div id="socialModalBox" class="card no-print" style="display:none;margin-top:14px;">
+          <h4 style="margin:0 0 8px;color:#c084fc;">📱 Social Media Ready Pack (Instagram • Facebook • WhatsApp)</h4>
+          <textarea id="socialOut" rows="6"></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button class="btn active" onclick="navigator.clipboard?.writeText(document.getElementById('socialOut').value)">📋 Copy Post</button>
+            <button class="btn" style="background:#059669;" onclick="window.open('https://wa.me/?text='+encodeURIComponent(document.getElementById('socialOut').value),'_blank')">💬 WhatsApp Share</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. LC / BONAFIDE / CHARACTER CERTIFICATE -->
+    <div id="tab-cert" class="pane">
       <div class="card no-print">
         <h3 style="margin:0 0 8px;color:var(--cyan);">📜 1-Click Certificate Generator</h3>
-        <label>પ્રમાણપત્રનો પ્રકાર (Type)</label>
-        <select id="cType" onchange="renderCert()"><option value="BONAFIDE">બોનાફાઇડ પ્રમાણપત્ર (Bonafide)</option><option value="CHARACTER">ચરિત્ર પ્રમાણપત્ર (Character)</option><option value="LC_DRAFT">શાળા છોડ્યાનો દાખલો (LC Draft)</option></select>
-        <label>શાળાનું નામ (School Name)</label><input id="cSchool" value="શ્રી પ્રાથમિક શાળા (UDISE: 24xxxxxxxxx)" oninput="renderCert()" />
-        <label>વિદ્યાર્થીનું પૂરું નામ</label><input id="cName" value="પટેલ આરવ રાજેશભાઈ" oninput="renderCert()" />
-        <label>GR No / PEN / SSA</label><input id="cGr" value="GR: 1042 • PEN: 24011223344" oninput="renderCert()" />
-        <label>ધોરણ (Class)</label><input id="cStd" value="ધોરણ 6 (2026-27)" oninput="renderCert()" />
-        <label>જન્મ તારીખ (DOB)</label><input id="cDob" value="15/08/2014" oninput="renderCert()" />
+        <label>પ્રમાણપત્રનો પ્રકાર</label>
+        <select id="cType" onchange="renderCert()"><option value="BONAFIDE">બોનાફાઇડ પ્રમાણપત્ર</option><option value="CHARACTER">ચરિત્ર પ્રમાણપત્ર</option><option value="LC_DRAFT">શાળા છોડ્યાનો દાખલો (Draft)</option></select>
+        <label>શાળાનું નામ</label><input id="cSchool" value="શ્રી પ્રાથમિક શાળા (UDISE: 24xxxxxxxxx)" oninput="renderCert()" />
+        <label>વિદ્યાર્થીનું નામ</label><input id="cName" value="પટેલ આરવ રાજેશભાઈ" oninput="renderCert()" />
+        <label>GR / PEN</label><input id="cGr" value="GR: 1042 • PEN: 24011223344" oninput="renderCert()" />
+        <label>ધોરણ</label><input id="cStd" value="ધોરણ 6 (2026-27)" oninput="renderCert()" />
+        <label>જન્મ તારીખ</label><input id="cDob" value="15/08/2014" oninput="renderCert()" />
         <button class="btn active" style="width:100%;margin-top:14px;padding:11px;" onclick="window.print()">🖨️ Print / Save PDF</button>
       </div>
       <div id="certPreview" class="paper-sheet"></div>
     </div>
 
-    <!-- 2. EXAM PAPER BLUEPRINT GENERATOR -->
+    <!-- 3. EXAM PAPER BLUEPRINT -->
     <div id="tab-paper" class="pane">
       <div class="card no-print">
         <h3 style="margin:0 0 8px;color:var(--cyan);">📝 Blueprint Paper Generator</h3>
         <label>શાળાનું નામ</label><input id="pSchool" value="પ્રાથમિક શાળા એકમ કસોટી / પરીક્ષા" />
         <label>ધોરણ &amp; વિષય</label><input id="pSubj" value="ધોરણ 7 • વિજ્ઞાન" />
-        <label>કુલ ગુણ (Total Marks)</label><select id="pMarks"><option value="25">25 ગુણ (એકમ કસોટી)</option><option value="40">40 ગુણ (સત્રાંત)</option><option value="80">80 ગુણ (વાર્ષિક)</option></select>
+        <label>કુલ ગુણ</label><select id="pMarks"><option value="25">25 ગુણ</option><option value="40">40 ગુણ</option><option value="80">80 ગુણ</option></select>
         <button class="btn active" style="width:100%;margin-top:14px;padding:11px;" onclick="generateBlueprintPaper()">⚡ Auto-Generate Paper</button>
-        <button class="btn" style="width:100%;margin-top:8px;" onclick="window.print()">🖨️ Print Paper + Key</button>
+        <button class="btn" style="width:100%;margin-top:8px;" onclick="window.print()">🖨️ Print Paper</button>
       </div>
       <div id="paperPreview" class="paper-sheet">ડાબી બાજુથી "Auto-Generate Paper" પર ક્લિક કરો.</div>
     </div>
 
-    <!-- 3. DAILY SCHOOL NEWS & ASSEMBLY BOARD -->
+    <!-- 4. DAILY NEWS BOARD -->
     <div id="tab-news" class="pane-full">
       <div class="card no-print" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-        <div><h2 style="margin:0;color:#fbbf24;">📰 આજનો પ્રાર્થના સભા &amp; દૈનિક સમાચાર બોર્ડ</h2><small style="color:#94a3b8;">Dynamic GK + આજનો સુવિચાર + આજનો શબ્દ (1-Click Smartboard / Print)</small></div>
+        <div><h2 style="margin:0;color:#fbbf24;">📰 આજનો પ્રાર્થના સભા &amp; દૈનિક સમાચાર બોર્ડ</h2><small style="color:#94a3b8;">Dynamic GK + સુવિચાર + આજનો શબ્દ</small></div>
         <button class="btn active" onclick="window.print()">🖨️ Print Notice Board</button>
       </div>
       <div id="newsBoard" class="paper-sheet"></div>
     </div>
 
-    <!-- 4. PRINCIPAL LOGBOOK & BEAUTIFUL ACTIVITY REPORT -->
-    <div id="tab-logbook" class="pane">
-      <div class="card no-print">
-        <h3 style="margin:0 0 8px;color:#34d399;">📔 આચાર્ય લોગબુક &amp; પ્રવૃત્તિ અહેવાલ</h3>
-        <label>તારીખ (Date)</label><input id="lDate" type="date" />
-        <label>પ્રવૃત્તિ / મુલાકાત / મીટિંગનું શીર્ષક</label><input id="lTitle" value="વિજ્ઞાન પ્રદર્શન અને SMC મીટિંગ" />
-        <label>હાજર સંખ્યા / સહભાગી</label><input id="lPart" value="110 વિદ્યાર્થી, 6 શિક્ષક, SMC સભ્યો" />
-        <label>અહેવાલની મુખ્ય વિગત &amp; નિર્ણય</label><textarea id="lDesc" rows="3">શાળામાં વિજ્ઞાન પ્રયોગો અને Smart Projector દ્વારા વિદ્યાર્થીઓએ ઉત્સાહપૂર્વક ભાગ લીધો.</textarea>
-        <button class="btn active" style="width:100%;margin-top:12px;" onclick="addLogEntry()">➕ Save to Logbook &amp; Generate Report</button>
-        <button class="btn" style="width:100%;margin-top:8px;" onclick="window.print()">🖨️ Print Beautiful Report</button>
-      </div>
-      <div id="logReportPreview" class="paper-sheet"></div>
-    </div>
-
     <!-- 5. SUPER INTELLIGENCE RADAR -->
     <div id="tab-intel" class="pane-full">
       <div class="card">
-        <h2 style="margin:0 0 8px;color:#c084fc;">🧠 School Super Intelligence Radar (360° Analytics)</h2>
-        <p style="font-size:13px;color:var(--muted);">Student Portal XP, NIPUN FLN અને School Activity મુજબ આપોઆપ તૈયાર થતા સ્માર્ટ સૂચનો:</p>
+        <h2 style="margin:0 0 8px;color:#c084fc;">🧠 School Super Intelligence Radar &amp; Teacher Leaderboard</h2>
         <div id="intelCards"></div>
       </div>
     </div>
   </div>
 
   <script>
+    let compressedPhotos = [];
+
     function showTab(id, btn) {
       document.querySelectorAll('.pane, .pane-full').forEach((p) => p.classList.remove('active'));
       document.getElementById('tab-' + id)?.classList.add('active');
@@ -115,22 +165,131 @@
       if (id === 'intel') renderSuperIntel();
     }
 
+    function compressPhoto(file) {
+      return new Promise((res) => {
+        const rd = new FileReader();
+        rd.onload = (e) => {
+          const im = new Image();
+          im.onload = () => {
+            const cv = document.createElement('canvas');
+            let w = im.width, h = im.height;
+            if (w > 1200 || h > 1200) { const s = Math.min(1200 / w, 1200 / h); w *= s; h *= s; }
+            cv.width = w; cv.height = h;
+            cv.getContext('2d').drawImage(im, 0, 0, w, h);
+            res(cv.toDataURL('image/jpeg', 0.72));
+          };
+          im.src = e.target.result;
+        };
+        rd.readAsDataURL(file);
+      });
+    }
+
+    async function handleAhevalPhotos(files) {
+      const arr = Array.from(files || []).slice(0, 4);
+      compressedPhotos = await Promise.all(arr.map(compressPhoto));
+      renderAheval();
+    }
+
+    function voiceTypeAheval() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert('Chrome માં Mic વાપરો.');
+      const r = new SR();
+      r.lang = 'gu-IN';
+      r.onresult = (e) => { document.getElementById('lDesc').value += ' ' + e.results[0][0].transcript; renderAheval(); };
+      r.start();
+    }
+
+    async function generateAIAheval() {
+      const school = document.getElementById('aSchool').value.trim();
+      const title = document.getElementById('lTitle').value.trim();
+      const teacher = document.getElementById('aTeacher').value.trim();
+      const raw = document.getElementById('lDesc').value.trim();
+      const tone = document.getElementById('aiTone').value;
+      const key = localStorage.getItem('ssu_gemini_key') || '';
+      if (key) {
+        try {
+          const prompt = `તમે '${school}' ના વરિષ્ઠ શિક્ષક છો. પ્રવૃત્તિ "${title}" (રજૂ કરનાર: ${teacher}, શૈલી: ${tone}) માટે "${raw}" પરથી ૧૨-૧૫ લાઈનનો શુદ્ધ ગુજરાતી સત્તાવાર પ્રવૃત્તિ અહેવાલ તૈયાર કરો.`;
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          const d = await resp.json();
+          const txt = d?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (txt) { document.getElementById('lDesc').value = txt.replace(/\*\*/g, '').trim(); renderAheval(); return; }
+        } catch {}
+      }
+      document.getElementById('lDesc').value = `આજ રોજ ${school} ખાતે '${title}' કાર્યક્રમનું સુંદર અને સફળ આયોજન કરવામાં આવ્યું હતું. ${teacher} ના માર્ગદર્શન હેઠળ ${raw} આ પ્રવૃત્તિમાં વિદ્યાર્થીઓએ ઉત્સાહપૂર્વક ભાગ લઈને સર્જનાત્મકતા અને જ્ઞાનનો પરિચય આપ્યો હતો. અંતે આચાર્યશ્રીએ સૌને અભિનંદન પાઠવ્યા હતા.`;
+      renderAheval();
+    }
+
+    function openSocialPack() {
+      const s = document.getElementById('aSchool').value, t = document.getElementById('lTitle').value, d = document.getElementById('lDesc').value;
+      document.getElementById('socialOut').value = `🏫 *${s}*\n✨ *પ્રવૃત્તિ:* ${t}\n\n${d}\n\n#SmartSchool #EducationGujarat #ActivityReport #NIPUNGujarat`;
+      document.getElementById('socialModalBox').style.display = 'block';
+    }
+
+    function getLogs() { return JSON.parse(localStorage.getItem('ssu_principal_logs') || '[]'); }
+    function saveAhevalLog() {
+      const logs = getLogs();
+      logs.unshift({
+        date: document.getElementById('lDate').value || new Date().toISOString().slice(0, 10),
+        school: document.getElementById('aSchool').value,
+        teacher: document.getElementById('aTeacher').value,
+        title: document.getElementById('lTitle').value.trim(),
+        part: document.getElementById('lPart').value.trim(),
+        isSqaaf: document.getElementById('chkSqaaf').checked,
+        sqaafCat: document.getElementById('selSqaafCat').value,
+        desc: document.getElementById('lDesc').value.trim()
+      });
+      localStorage.setItem('ssu_principal_logs', JSON.stringify(logs.slice(0, 100)));
+      renderAheval();
+      alert('✅ પ્રવૃત્તિ અહેવાલ સેવ થઈ ગયો!');
+    }
+
+    function renderAheval() {
+      const s = document.getElementById('aSchool').value, dt = document.getElementById('lDate').value, tr = document.getElementById('aTeacher').value;
+      const ti = document.getElementById('lTitle').value, pt = document.getElementById('lPart').value, ds = document.getElementById('lDesc').value;
+      const isSq = document.getElementById('chkSqaaf').checked, sqCat = document.getElementById('selSqaafCat').value;
+      const photosHtml = compressedPhotos.length ? `<div class="photo-grid">${compressedPhotos.map((src, i) => `<div><img src="${src}"/><div style="text-align:center;font-size:11px;color:#475569;">✦ પ્રવૃત્તિ દ્રશ્ય - ${i + 1} ✦</div></div>`).join('')}</div>` : '';
+      document.getElementById('logReportPreview').innerHTML = `
+        <div style="border:3px solid #4338ca;border-radius:12px;padding:22px;">
+          <div style="text-align:center;border-bottom:2px solid #cbd5e1;padding-bottom:10px;margin-bottom:14px;">
+            <h2 style="margin:0;color:#312e81;">${s}</h2>
+            <div style="font-size:14px;font-weight:700;color:#059669;">પ્રવૃત્તિ અહેવાલ &amp; લોગબુક ${isSq ? '• [SQAAF: ' + sqCat + ']' : ''}</div>
+            <div style="font-size:12px;color:#475569;margin-top:4px;">તારીખ: ${dt} • રજૂ કરનાર: ${tr} • સહભાગી: ${pt}</div>
+          </div>
+          <h3 style="margin:0 0 8px;color:#1e293b;">📌 ${ti}</h3>
+          <p style="line-height:1.8;font-size:14px;">${ds}</p>
+          ${photosHtml}
+          <div style="display:flex;justify-content:space-between;margin-top:36px;font-size:13px;font-weight:700;">
+            <span>રજૂ કરનાર: ${tr}</span><span>આચાર્યશ્રીની સહી / સિક્કો</span>
+          </div>
+        </div>`;
+    }
+
+    function generateMonthlyNewsletter() {
+      const logs = getLogs();
+      if (!logs.length) return alert('પહેલાં ઓછામાં ઓછો ૧ અહેવાલ સેવ કરો.');
+      const s = document.getElementById('aSchool').value;
+      document.getElementById('logReportPreview').innerHTML = `
+        <div style="border:4px double #7c3aed;padding:24px;">
+          <h1 style="text-align:center;color:#5b21b6;margin:0;">📰 ${s} — માસિક ન્યૂઝલેટર</h1>
+          <p style="text-align:center;color:#475569;">કુલ નોંધાયેલ પ્રવૃત્તિઓ: ${logs.length}</p><hr/>
+          ${logs.slice(0, 12).map((l, i) => `<div style="margin-bottom:12px;"><b>${i + 1}. ${l.title}</b> (${l.date} • ${l.teacher})<br/><small>${l.desc}</small></div>`).join('')}
+        </div>`;
+    }
+
     function renderCert() {
       const t = document.getElementById('cType').value;
-      const headings = { BONAFIDE: 'બોનાફાઇડ પ્રમાણપત્ર (BONAFIDE CERTIFICATE)', CHARACTER: 'ચરિત્ર પ્રમાણપત્ર (CHARACTER CERTIFICATE)', LC_DRAFT: 'શાળા છોડ્યાનો ડ્રાફ્ટ (TRANSFER CERTIFICATE DRAFT)' };
+      const headings = { BONAFIDE: 'બોનાફાઇડ પ્રમાણપત્ર', CHARACTER: 'ચરિત્ર પ્રમાણપત્ર', LC_DRAFT: 'શાળા છોડ્યાનો દાખલો (Draft)' };
       document.getElementById('certPreview').innerHTML = `
         <div style="border:4px double #1e293b;padding:28px;">
           <div style="text-align:center;border-bottom:2px solid #cbd5e1;padding-bottom:12px;">
             <h2 style="margin:0;color:#1e3a8a;">${document.getElementById('cSchool').value}</h2>
             <h3 style="margin:6px 0 0;color:#b45309;">${headings[t]}</h3>
           </div>
-          <p style="font-size:16px;line-height:2;margin-top:22px;">
-            આથી પ્રમાણિત કરવામાં આવે છે કે કુમાર / કુમારી <b><u>${document.getElementById('cName').value}</u></b> (${document.getElementById('cGr').value}) અમારી શાળાના <b>${document.getElementById('cStd').value}</b> ના નિયમિત વિદ્યાર્થી છે / રહ્યા છે. શાળાના રજિસ્ટર મુજબ તેમની જન્મ તારીખ <b>${document.getElementById('cDob').value}</b> છે. તેમનું વર્તન અને ચરિત્ર ઉત્તમ છે.
-          </p>
-          <div style="display:flex;justify-content:space-between;margin-top:54px;font-weight:700;">
-            <span>તારીખ: ${new Date().toLocaleDateString('gu-IN')}</span>
-            <span>આચાર્યશ્રીની સહી અને સિક્કો</span>
-          </div>
+          <p style="font-size:16px;line-height:2;margin-top:22px;">આથી પ્રમાણિત કરવામાં આવે છે કે <b><u>${document.getElementById('cName').value}</u></b> (${document.getElementById('cGr').value}) અમારી શાળાના <b>${document.getElementById('cStd').value}</b> ના વિદ્યાર્થી છે. જન્મ તારીખ: <b>${document.getElementById('cDob').value}</b>.</p>
+          <div style="display:flex;justify-content:space-between;margin-top:54px;font-weight:700;"><span>તારીખ: ${new Date().toLocaleDateString('gu-IN')}</span><span>આચાર્યશ્રીની સહી</span></div>
         </div>`;
     }
 
@@ -140,81 +299,37 @@
       document.getElementById('paperPreview').innerHTML = `
         <div style="text-align:center;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:16px;">
           <h2 style="margin:0;">${document.getElementById('pSchool').value}</h2>
-          <div><b>${document.getElementById('pSubj').value}</b> • કુલ ગુણ: <b>${marks}</b> • તારીખ: ${new Date().toLocaleDateString('gu-IN')}</div>
+          <div><b>${document.getElementById('pSubj').value}</b> • કુલ ગુણ: <b>${marks}</b></div>
         </div>
-        <p><b>પ્રશ્ન ૧: વિકલ્પો પસંદ કરી ઉત્તર લખો. (${q1} ગુણ)</b><br/>
-        (૧) પ્રકાશસંશ્લેષણ દરમિયાન વનસ્પતિ કયો વાયુ મુક્ત કરે છે? (અ) O₂ (બ) CO₂<br/>
-        (૨) કાટકોણનું માપ કેટલું હોય છે? (અ) 45° (બ) 90°</p>
-        <p><b>પ્રશ્ન ૨: ટૂંકમાં ઉત્તર આપો / દાખલા ગણો. (${q2} ગુણ)</b><br/>
-        (૧) ઉષ્માવહન અને ઉષ્માનયન વચ્ચેનો તફાવત સમજાવો.<br/>
-        (૨) લંબચોરસની પરિમિતિ શોધો (L=12, W=8).</p>
-        <p><b>પ્રશ્ન ૩: મુદ્દાસર ઉત્તર લખો. (${q3} ગુણ)</b><br/>
-        (૧) આકૃતિ સહિત વિદ્યુત પરિપથ અથવા જળચક્ર સમજાવો.</p>`;
+        <p><b>પ્રશ્ન ૧ (${q1} ગુણ):</b> વિકલ્પો પસંદ કરી ઉત્તર લખો.<br/><b>પ્રશ્ન ૨ (${q2} ગુણ):</b> ટૂંકમાં ઉત્તર આપો.<br/><b>પ્રશ્ન ૩ (${q3} ગુણ):</b> મુદ્દાસર ઉત્તર લખો.</p>`;
     }
 
     async function loadDailyNewsBoard() {
       let caHtml = '';
-      try {
-        const r = await fetch('../config/knowledge_feed.json');
-        if (r.ok) {
-          const d = await r.json();
-          caHtml = (d.currentAffairs || []).map((c) => `<li><b>${c.titleGu}:</b> ${c.summaryGu}</li>`).join('');
-        }
-      } catch {}
+      try { const r = await fetch('../config/knowledge_feed.json'); if (r.ok) { const d = await r.json(); caHtml = (d.currentAffairs || []).map((c) => `<li><b>${c.titleGu}:</b> ${c.summaryGu}</li>`).join(''); } } catch {}
       document.getElementById('newsBoard').innerHTML = `
         <div style="border:3px solid #0284c7;border-radius:12px;padding:22px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e2e8f0;padding-bottom:10px;">
-            <h2 style="margin:0;color:#0369a1;">🙏 આજની પ્રાર્થના સભા &amp; દૈનિક સમાચાર</h2>
-            <b>📅 ${new Date().toLocaleDateString('gu-IN')}</b>
-          </div>
-          <div style="background:#fef3c7;padding:12px;border-radius:10px;margin:14px 0;"><b>🌟 આજનો સુવિચાર:</b> "મહેનત અને જિજ્ઞાસા એ સફળતાની સાચી ચાવી છે."</div>
-          <div style="background:#e0f2fe;padding:12px;border-radius:10px;margin:14px 0;"><b>🔤 આજનો અંગ્રેજી શબ્દ:</b> <b>Curiosity (ક્યુરિયોસિટી)</b> = જિજ્ઞાસા / જાણવાની ઈચ્છા.</div>
-          <h3>📰 આજના મુખ્ય શૈક્ષણિક સમાચાર (GK):</h3>
-          <ul style="line-height:1.8;">${caHtml || '<li>ISRO આદિત્ય-L1 અને APAAR ID (12 Digits) વિશે માહિતી.</li>'}</ul>
-        </div>`;
-    }
-
-    function getLogs() { return JSON.parse(localStorage.getItem('ssu_principal_logs') || '[]'); }
-    function addLogEntry() {
-      const logs = getLogs();
-      logs.unshift({
-        date: document.getElementById('lDate').value || new Date().toISOString().slice(0, 10),
-        title: document.getElementById('lTitle').value.trim(),
-        part: document.getElementById('lPart').value.trim(),
-        desc: document.getElementById('lDesc').value.trim()
-      });
-      localStorage.setItem('ssu_principal_logs', JSON.stringify(logs.slice(0, 50)));
-      renderLogbook();
-    }
-
-    function renderLogbook() {
-      const logs = getLogs();
-      const latest = logs[0] || { date: new Date().toISOString().slice(0, 10), title: document.getElementById('lTitle').value, part: document.getElementById('lPart').value, desc: document.getElementById('lDesc').value };
-      document.getElementById('logReportPreview').innerHTML = `
-        <div style="border:2px solid #059669;border-radius:12px;padding:22px;">
-          <h2 style="margin:0 0 4px;color:#047857;text-align:center;">📋 શાળા દૈનિક પ્રવૃત્તિ &amp; આચાર્ય લોગબુક અહેવાલ</h2>
-          <div style="text-align:center;font-size:13px;color:#475569;margin-bottom:16px;">તારીખ: ${latest.date} • સહભાગી: ${latest.part}</div>
-          <div style="background:#ecfdf5;padding:14px;border-radius:10px;border-left:4px solid #059669;">
-            <h3 style="margin:0 0 6px;">${latest.title}</h3>
-            <p style="margin:0;line-height:1.7;">${latest.desc}</p>
-          </div>
-          <h4 style="margin:18px 0 8px;">અગાઉની નોંધાયેલ પ્રવૃત્તિઓ (${logs.length}):</h4>
-          <ul style="font-size:13px;">${logs.slice(0, 8).map((l) => `<li><b>${l.date}:</b> ${l.title} (${l.part})</li>`).join('') || '<li>પ્રથમ અહેવાલ સેવ કરવા ડાબી બાજુથી Save દબાવો.</li>'}</ul>
+          <h2 style="margin:0;color:#0369a1;">🙏 આજની પ્રાર્થના સભા &amp; દૈનિક સમાચાર (${new Date().toLocaleDateString('gu-IN')})</h2>
+          <div style="background:#fef3c7;padding:12px;border-radius:10px;margin:14px 0;"><b>🌟 સુવિચાર:</b> "મહેનત અને જિજ્ઞાસા એ સફળતાની સાચી ચાવી છે."</div>
+          <ul style="line-height:1.8;">${caHtml || '<li>ISRO આદિત્ય-L1 અને APAAR ID (12 Digits)</li>'}</ul>
         </div>`;
     }
 
     function renderSuperIntel() {
+      const logs = getLogs();
+      const teacherCounts = {};
+      logs.forEach((l) => { teacherCounts[l.teacher] = (teacherCounts[l.teacher] || 0) + 1; });
+      const top = Object.entries(teacherCounts).sort((a, b) => b[1] - a[1]).map(([t, c], i) => `${i === 0 ? '🥇' : '🏅'} ${t}: ${c} અહેવાલ`).join(' • ');
       const stuLogs = JSON.parse(localStorage.getItem('ssu_student_progress') || '[]');
-      const nipunSolved = Number(localStorage.getItem('ssu_nipun_solved') || 0);
-      const prinLogs = getLogs().length;
       document.getElementById('intelCards').innerHTML = `
-        <div class="stat-pill">🎓 <b>Student Engagement Radar:</b> ${stuLogs.length} સક્રિય વિદ્યાર્થીઓએ Portal વાપર્યું છે. ટોચના વિદ્યાર્થીઓને Gold Certificate આપી શકો છો.</div>
-        <div class="stat-pill">🧠 <b>NIPUN AI Tutor Insight:</b> ${nipunSolved} વખત Step-by-Step ગણન/વાંચન પ્રેક્ટિસ પૂર્ણ થઈ છે.</div>
-        <div class="stat-pill">📔 <b>School Governance:</b> આચાર્ય લોગબુકમાં ${prinLogs} પ્રવૃત્તિ અહેવાલો નોંધાયેલા છે.</div>`;
+        <div class="stat-pill">🏆 <b>Teacher Activity Leaderboard:</b> ${top || 'હજુ કોઈ અહેવાલ નથી.'}</div>
+        <div class="stat-pill">🎓 <b>Student Engagement Radar:</b> ${stuLogs.length} સક્રિય વિદ્યાર્થીઓ Student App વાપરી રહ્યા છે.</div>
+        <div class="stat-pill">🏛️ <b>SQAAF Ready Count:</b> ${logs.filter((l) => l.isSqaaf).length} SQAAF અહેવાલો તૈયાર.</div>`;
     }
 
+    document.getElementById('aSchool').value = localStorage.getItem('ssu_school_name') || 'શ્રી પ્રાથમિક શાળા';
     document.getElementById('lDate').value = new Date().toISOString().slice(0, 10);
-    renderCert(); generateBlueprintPaper(); loadDailyNewsBoard(); renderLogbook();
+    renderAheval(); renderCert(); generateBlueprintPaper(); loadDailyNewsBoard();
   </script>
 </body>
 </html>
