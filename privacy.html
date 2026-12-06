@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Smart School Unified</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; font-family: 'Anek Gujarati', 'Plus Jakarta Sans', system-ui, sans-serif; }
+    body { margin: 0; background: #030712; color: #f8fafc; line-height: 1.7; padding: 32px 18px; }
+    .card { max-width: 860px; margin: 0 auto; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 20px; padding: 32px; }
+    h1 { margin: 0 0 6px; color: #38bdf8; font-size: 26px; }
+    h2 { color: #34d399; font-size: 18px; margin: 22px 0 8px; }
+    p, li { color: #cbd5e1; font-size: 14px; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 12px; font-weight: 700; margin-bottom: 14px; }
+    a { color: #38bdf8; }
+    .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .btn { padding: 8px 14px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #fff; font-weight: 700; font-size: 12px; text-decoration: none; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top">
+      <a class="btn" href="./index.html">← Back to Home</a>
+      <span class="badge">Last Updated: 2026-12-06 • MV3 Compliant</span>
+    </div>
+    <h1>Privacy Policy — Smart School Unified</h1>
+    <p><strong>Smart School Unified</strong> ("the Extension &amp; Web Hub") is designed strictly for authorized school teachers and administrators to streamline educational data entry and classroom workflows.</p>
+
+    <h2>1. 100% School-Owned Data (Zero Central Student Storage)</h2>
+    <p>All student, teacher, attendance, bank, and scholarship records processed by the Extension remain strictly inside:</p>
+    <ul>
+      <li>The user's own local browser storage (<code>chrome.storage.local</code>), and</li>
+      <li>The school's own connected <strong>Google Sheet &amp; Google Drive</strong> Web App endpoint.</li>
+    </ul>
+    <p>We do <strong>not</strong> sell, rent, share, or harvest any student or school PII on third-party servers.</p>
+
+    <h2>2. Chrome Extension Permissions Justification</h2>
+    <ul>
+      <li><strong>storage:</strong> Saves local school settings, queue checkpoints, and cached portal selectors.</li>
+      <li><strong>sidePanel:</strong> Renders the unified workspace beside supported government portals.</li>
+      <li><strong>tabs:</strong> Opens or targets the active portal tab when triggered by the user.</li>
+      <li><strong>Scoped Host Permissions:</strong> Restricted exclusively to authorized educational portals (UDISE+, SS Gujarat, Digital Gujarat / GSSP, SwiftChat / Saral) and user-configured Google Apps Script endpoints — never <code>&lt;all_urls&gt;</code>.</li>
+    </ul>
+
+    <h2>3. Remote Config &amp; AI Usage</h2>
+    <p>Remote configuration files (<code>portals.json</code>, <code>notices.json</code>, <code>gcert_lo.json</code>) contain only public UI selectors, notices, and curriculum metadata — never user credentials. Optional Gemini AI keys entered in Teacher Studio are stored only in the user's local browser.</p>
+
+    <h2>4. ગુજરાતી સારાંશ (Summary in Gujarati)</h2>
+    <p>આ એક્સટેન્શન અને School Hub માં વિદ્યાર્થી કે શાળાનો કોઈ પણ ખાનગી ડેટા અમારા સર્વર પર સેવ થતો નથી. બધો ડેટા <strong>ફક્ત શાળાની પોતાની Google Sheet અને Google Drive</strong> માં જ સુરક્ષિત રહે છે.</p>
+
+    <h2>5. Contact</h2>
+    <p>For privacy questions or support, please open an issue on <a href="https://github.com/smartschoolbotin/smart-school-unified" target="_blank" rel="noopener">GitHub Repository</a>.</p>
+  </div>
+</body>
+</html>
