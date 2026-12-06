@@ -947,17 +947,56 @@ function applyAlignedDropdownValidations(ss, rows) {
   }
 }
 
+function getDefaultPortalDropdowns() {
+  return {
+    digital_gujarat: {
+      portalId: "digital_gujarat",
+      selects: [
+        { fieldId: "ddlGender", label: "Gender", tabName: "tbpnlStudentBasic", options: [{ value: "M", text: "Male" }, { value: "F", text: "Female" }, { value: "T", text: "Transgender" }] },
+        { fieldId: "ddlCategory", label: "Category", tabName: "tbpnlStudentBasic", options: [{ value: "SC", text: "SC" }, { value: "ST", text: "ST" }, { value: "SEBC", text: "SEBC" }, { value: "OBC", text: "OBC" }, { value: "GEN", text: "GEN" }, { value: "EWS", text: "EWS" }] },
+        { fieldId: "ddlCaste", label: "Caste", tabName: "tbpnlStudentBasic", options: [{ value: "SC", text: "SC (Scheduled Caste)" }, { value: "ST", text: "ST (Scheduled Tribe)" }, { value: "SEBC", text: "SEBC / OBC" }, { value: "GENERAL", text: "GENERAL" }] },
+        { fieldId: "ddlHosteller", label: "Hostel Type", tabName: "tbpnlFamilyDetails", options: [{ value: "0", text: "Not Applicable" }, { value: "1", text: "Government Hostel" }, { value: "2", text: "Private Hostel" }, { value: "3", text: "Grant-in-Aid Hostel" }, { value: "4", text: "Ashram Shala" }] },
+        { fieldId: "ddlBankName", label: "Bank Name", tabName: "tbpnlBankDetails", options: [
+          { value: "SBIN", text: "STATE BANK OF INDIA" }, { value: "BARB", text: "BANK OF BARODA" }, { value: "BKID", text: "BANK OF INDIA" },
+          { value: "PUNB", text: "PUNJAB NATIONAL BANK" }, { value: "CNRB", text: "CANARA BANK" }, { value: "UBIN", text: "UNION BANK OF INDIA" },
+          { value: "CBIN", text: "CENTRAL BANK OF INDIA" }, { value: "HDFC", text: "HDFC BANK" }, { value: "ICIC", text: "ICICI BANK" },
+          { value: "UTIB", text: "AXIS BANK" }, { value: "IPOS", text: "INDIA POST PAYMENTS BANK" },
+          { value: "BARB0BGGBXX", text: "BARODA GUJARAT GRAMIN BANK" }, { value: "SBIN0RRDCGB", text: "SAURASHTRA GRAMIN BANK" }
+        ] }
+      ]
+    },
+    ss_gujarat: {
+      portalId: "ss_gujarat",
+      selects: [
+        { fieldId: "ctl00_ContentPlaceHolder1_ddlGender", label: "Gender", tabName: "Tab1", options: [{ value: "Male", text: "Male" }, { value: "Female", text: "Female" }, { value: "Transgender", text: "Transgender" }] },
+        { fieldId: "ctl00_ContentPlaceHolder1_ddlCategory", label: "Category", tabName: "Tab1", options: [{ value: "GEN", text: "GEN" }, { value: "SC", text: "SC" }, { value: "ST", text: "ST" }, { value: "OBC", text: "OBC" }, { value: "SEBC", text: "SEBC" }] }
+      ]
+    },
+    udise: {
+      portalId: "udise",
+      selects: [
+        { fieldId: "gender", label: "Gender", tabName: "Main", options: [{ value: "1", text: "Boy / Male" }, { value: "2", text: "Girl / Female" }, { value: "3", text: "Transgender" }] },
+        { fieldId: "socialCategory", label: "Social Category", tabName: "Main", options: [{ value: "1", text: "General" }, { value: "2", text: "SC" }, { value: "3", text: "ST" }, { value: "4", text: "OBC" }] }
+      ]
+    }
+  };
+}
+
 function getPortalDropdowns() {
   try {
+    var byPortal = getDefaultPortalDropdowns();
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sh = ss.getSheetByName("PORTAL_DROPDOWNS");
-    if (!sh || sh.getLastRow() < 2) return JSON.stringify({ success: true, data: {} });
+    if (!sh || sh.getLastRow() < 2) {
+      return JSON.stringify({ success: true, source: "preseed", data: byPortal });
+    }
     var vals = sh.getDataRange().getValues();
-    var byPortal = {};
     for (var i = 1; i < vals.length; i++) {
       var pid = String(vals[i][0] || "").trim();
       if (!pid) continue;
-      if (!byPortal[pid]) byPortal[pid] = { portalId: pid, selects: [] };
+      if (!byPortal[pid] || vals[i][7]) {
+        if (!byPortal[pid]) byPortal[pid] = { portalId: pid, selects: [] };
+      }
       var opts = [];
       try { opts = JSON.parse(vals[i][6] || "[]"); } catch (e) {}
       byPortal[pid].selects.push({
@@ -967,7 +1006,7 @@ function getPortalDropdowns() {
         options: opts
       });
     }
-    return JSON.stringify({ success: true, data: byPortal });
+    return JSON.stringify({ success: true, source: "sheet+preseed", data: byPortal });
   } catch (e) {
     return JSON.stringify({ success: false, msg: e.toString() });
   }
@@ -1232,17 +1271,56 @@ function applyAlignedDropdownValidations(ss, rows) {
   }
 }
 
+function getDefaultPortalDropdowns() {
+  return {
+    digital_gujarat: {
+      portalId: "digital_gujarat",
+      selects: [
+        { fieldId: "ddlGender", label: "Gender", tabName: "tbpnlStudentBasic", options: [{ value: "M", text: "Male" }, { value: "F", text: "Female" }, { value: "T", text: "Transgender" }] },
+        { fieldId: "ddlCategory", label: "Category", tabName: "tbpnlStudentBasic", options: [{ value: "SC", text: "SC" }, { value: "ST", text: "ST" }, { value: "SEBC", text: "SEBC" }, { value: "OBC", text: "OBC" }, { value: "GEN", text: "GEN" }, { value: "EWS", text: "EWS" }] },
+        { fieldId: "ddlCaste", label: "Caste", tabName: "tbpnlStudentBasic", options: [{ value: "SC", text: "SC (Scheduled Caste)" }, { value: "ST", text: "ST (Scheduled Tribe)" }, { value: "SEBC", text: "SEBC / OBC" }, { value: "GENERAL", text: "GENERAL" }] },
+        { fieldId: "ddlHosteller", label: "Hostel Type", tabName: "tbpnlFamilyDetails", options: [{ value: "0", text: "Not Applicable" }, { value: "1", text: "Government Hostel" }, { value: "2", text: "Private Hostel" }, { value: "3", text: "Grant-in-Aid Hostel" }, { value: "4", text: "Ashram Shala" }] },
+        { fieldId: "ddlBankName", label: "Bank Name", tabName: "tbpnlBankDetails", options: [
+          { value: "SBIN", text: "STATE BANK OF INDIA" }, { value: "BARB", text: "BANK OF BARODA" }, { value: "BKID", text: "BANK OF INDIA" },
+          { value: "PUNB", text: "PUNJAB NATIONAL BANK" }, { value: "CNRB", text: "CANARA BANK" }, { value: "UBIN", text: "UNION BANK OF INDIA" },
+          { value: "CBIN", text: "CENTRAL BANK OF INDIA" }, { value: "HDFC", text: "HDFC BANK" }, { value: "ICIC", text: "ICICI BANK" },
+          { value: "UTIB", text: "AXIS BANK" }, { value: "IPOS", text: "INDIA POST PAYMENTS BANK" },
+          { value: "BARB0BGGBXX", text: "BARODA GUJARAT GRAMIN BANK" }, { value: "SBIN0RRDCGB", text: "SAURASHTRA GRAMIN BANK" }
+        ] }
+      ]
+    },
+    ss_gujarat: {
+      portalId: "ss_gujarat",
+      selects: [
+        { fieldId: "ctl00_ContentPlaceHolder1_ddlGender", label: "Gender", tabName: "Tab1", options: [{ value: "Male", text: "Male" }, { value: "Female", text: "Female" }, { value: "Transgender", text: "Transgender" }] },
+        { fieldId: "ctl00_ContentPlaceHolder1_ddlCategory", label: "Category", tabName: "Tab1", options: [{ value: "GEN", text: "GEN" }, { value: "SC", text: "SC" }, { value: "ST", text: "ST" }, { value: "OBC", text: "OBC" }, { value: "SEBC", text: "SEBC" }] }
+      ]
+    },
+    udise: {
+      portalId: "udise",
+      selects: [
+        { fieldId: "gender", label: "Gender", tabName: "Main", options: [{ value: "1", text: "Boy / Male" }, { value: "2", text: "Girl / Female" }, { value: "3", text: "Transgender" }] },
+        { fieldId: "socialCategory", label: "Social Category", tabName: "Main", options: [{ value: "1", text: "General" }, { value: "2", text: "SC" }, { value: "3", text: "ST" }, { value: "4", text: "OBC" }] }
+      ]
+    }
+  };
+}
+
 function getPortalDropdowns() {
   try {
+    var byPortal = getDefaultPortalDropdowns();
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sh = ss.getSheetByName("PORTAL_DROPDOWNS");
-    if (!sh || sh.getLastRow() < 2) return JSON.stringify({ success: true, data: {} });
+    if (!sh || sh.getLastRow() < 2) {
+      return JSON.stringify({ success: true, source: "preseed", data: byPortal });
+    }
     var vals = sh.getDataRange().getValues();
-    var byPortal = {};
     for (var i = 1; i < vals.length; i++) {
       var pid = String(vals[i][0] || "").trim();
       if (!pid) continue;
-      if (!byPortal[pid]) byPortal[pid] = { portalId: pid, selects: [] };
+      if (!byPortal[pid] || vals[i][7]) {
+        if (!byPortal[pid]) byPortal[pid] = { portalId: pid, selects: [] };
+      }
       var opts = [];
       try { opts = JSON.parse(vals[i][6] || "[]"); } catch (e) {}
       byPortal[pid].selects.push({
@@ -1252,7 +1330,7 @@ function getPortalDropdowns() {
         options: opts
       });
     }
-    return JSON.stringify({ success: true, data: byPortal });
+    return JSON.stringify({ success: true, source: "sheet+preseed", data: byPortal });
   } catch (e) {
     return JSON.stringify({ success: false, msg: e.toString() });
   }

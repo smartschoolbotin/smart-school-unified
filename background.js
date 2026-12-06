@@ -41,11 +41,29 @@ async function sendToPortalTab(portalId, payload) {
   });
 }
 
+async function ensurePreseededDropdowns() {
+  const stored = await chrome.storage.local.get([PORTAL_DROPDOWNS_KEY]);
+  const current = stored[PORTAL_DROPDOWNS_KEY] || {};
+  if (Object.keys(current).length > 0) return current;
+  try {
+    const res = await fetch(chrome.runtime.getURL('config/portal_dropdowns.json'));
+    if (res.ok) {
+      const seed = await res.json();
+      await chrome.storage.local.set({ [PORTAL_DROPDOWNS_KEY]: seed });
+      return seed;
+    }
+  } catch {
+    // Ignore missing seed
+  }
+  return current;
+}
+
 chrome.runtime.onInstalled.addListener(async () => {
   if (chrome.sidePanel && chrome.sidePanel.setPanelBehavior) {
     await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
   }
   await getActiveConfig().catch(() => {});
+  await ensurePreseededDropdowns();
 });
 
 async function mergeAndStoreStudents(rawList = [], sourcePortal = 'unknown') {
@@ -268,8 +286,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           break;
         }
         if (action === 'GET_PORTAL_DROPDOWNS') {
-          const stored = await chrome.storage.local.get([PORTAL_DROPDOWNS_KEY]);
-          sendResponse({ ok: true, dropdowns: stored[PORTAL_DROPDOWNS_KEY] || {} });
+          const dropdowns = await ensurePreseededDropdowns();
+          sendResponse({ ok: true, dropdowns });
           break;
         }
         if (action === 'AUTOFILL_PORTAL' && payload?.portalId) {

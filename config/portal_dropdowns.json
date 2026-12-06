@@ -1,0 +1,181 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-06T16:26:00Z",
+  "digital_gujarat": {
+    "portalId": "digital_gujarat",
+    "selects": [
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlGender",
+        "label": "Gender",
+        "tabName": "tbpnlStudentBasic",
+        "options": [
+          { "value": "M", "text": "Male" },
+          { "value": "F", "text": "Female" },
+          { "value": "T", "text": "Transgender" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCategory",
+        "label": "Category",
+        "tabName": "tbpnlStudentBasic",
+        "options": [
+          { "value": "SC", "text": "SC" },
+          { "value": "ST", "text": "ST" },
+          { "value": "SEBC", "text": "SEBC" },
+          { "value": "OBC", "text": "OBC" },
+          { "value": "GEN", "text": "GEN" },
+          { "value": "EWS", "text": "EWS" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCaste",
+        "label": "Caste",
+        "tabName": "tbpnlStudentBasic",
+        "options": [
+          { "value": "SC", "text": "SC (Scheduled Caste)" },
+          { "value": "ST", "text": "ST (Scheduled Tribe)" },
+          { "value": "SEBC", "text": "SEBC / OBC" },
+          { "value": "GENERAL", "text": "GENERAL" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlStd",
+        "label": "Standard / Class",
+        "tabName": "tbpnlStudentBasic",
+        "options": [
+          { "value": "1", "text": "Std 1" },
+          { "value": "2", "text": "Std 2" },
+          { "value": "3", "text": "Std 3" },
+          { "value": "4", "text": "Std 4" },
+          { "value": "5", "text": "Std 5" },
+          { "value": "6", "text": "Std 6" },
+          { "value": "7", "text": "Std 7" },
+          { "value": "8", "text": "Std 8" },
+          { "value": "9", "text": "Std 9" },
+          { "value": "10", "text": "Std 10" },
+          { "value": "11", "text": "Std 11" },
+          { "value": "12", "text": "Std 12" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlHosteller",
+        "label": "Hostel Type",
+        "tabName": "tbpnlFamilyDetails",
+        "options": [
+          { "value": "0", "text": "Not Applicable" },
+          { "value": "1", "text": "Government Hostel" },
+          { "value": "2", "text": "Private Hostel" },
+          { "value": "3", "text": "Grant-in-Aid Hostel" },
+          { "value": "4", "text": "Ashram Shala" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_ddlBankName",
+        "label": "Bank Name",
+        "tabName": "tbpnlBankDetails",
+        "options": [
+          { "value": "SBIN", "text": "STATE BANK OF INDIA" },
+          { "value": "BARB", "text": "BANK OF BARODA" },
+          { "value": "BKID", "text": "BANK OF INDIA" },
+          { "value": "PUNB", "text": "PUNJAB NATIONAL BANK" },
+          { "value": "CNRB", "text": "CANARA BANK" },
+          { "value": "UBIN", "text": "UNION BANK OF INDIA" },
+          { "value": "CBIN", "text": "CENTRAL BANK OF INDIA" },
+          { "value": "UCBA", "text": "UCO BANK" },
+          { "value": "MAHB", "text": "BANK OF MAHARASHTRA" },
+          { "value": "IDIB", "text": "INDIAN BANK" },
+          { "value": "IOBA", "text": "INDIAN OVERSEAS BANK" },
+          { "value": "HDFC", "text": "HDFC BANK" },
+          { "value": "ICIC", "text": "ICICI BANK" },
+          { "value": "UTIB", "text": "AXIS BANK" },
+          { "value": "IPOS", "text": "INDIA POST PAYMENTS BANK" },
+          { "value": "BARB0BGGBXX", "text": "BARODA GUJARAT GRAMIN BANK" },
+          { "value": "SBIN0RRDCGB", "text": "SAURASHTRA GRAMIN BANK" }
+        ]
+      }
+    ]
+  },
+  "ss_gujarat": {
+    "portalId": "ss_gujarat",
+    "selects": [
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlGender",
+        "label": "Gender",
+        "tabName": "Tab1",
+        "options": [
+          { "value": "Male", "text": "Male" },
+          { "value": "Female", "text": "Female" },
+          { "value": "Transgender", "text": "Transgender" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlCategory",
+        "label": "Category",
+        "tabName": "Tab1",
+        "options": [
+          { "value": "GEN", "text": "GEN" },
+          { "value": "SC", "text": "SC" },
+          { "value": "ST", "text": "ST" },
+          { "value": "OBC", "text": "OBC" },
+          { "value": "SEBC", "text": "SEBC" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlMedium",
+        "label": "Medium",
+        "tabName": "Tab2",
+        "options": [
+          { "value": "Gujarati", "text": "Gujarati" },
+          { "value": "English", "text": "English" },
+          { "value": "Hindi", "text": "Hindi" }
+        ]
+      }
+    ]
+  },
+  "udise": {
+    "portalId": "udise",
+    "selects": [
+      {
+        "fieldId": "gender",
+        "label": "Gender",
+        "tabName": "Main",
+        "options": [
+          { "value": "1", "text": "Boy / Male" },
+          { "value": "2", "text": "Girl / Female" },
+          { "value": "3", "text": "Transgender" }
+        ]
+      },
+      {
+        "fieldId": "socialCategory",
+        "label": "Social Category",
+        "tabName": "Main",
+        "options": [
+          { "value": "1", "text": "General" },
+          { "value": "2", "text": "SC" },
+          { "value": "3", "text": "ST" },
+          { "value": "4", "text": "OBC" }
+        ]
+      },
+      {
+        "fieldId": "classId",
+        "label": "Class",
+        "tabName": "Main",
+        "options": [
+          { "value": "0", "text": "Balvatika / Pre-Primary" },
+          { "value": "1", "text": "Class 1" },
+          { "value": "2", "text": "Class 2" },
+          { "value": "3", "text": "Class 3" },
+          { "value": "4", "text": "Class 4" },
+          { "value": "5", "text": "Class 5" },
+          { "value": "6", "text": "Class 6" },
+          { "value": "7", "text": "Class 7" },
+          { "value": "8", "text": "Class 8" },
+          { "value": "9", "text": "Class 9" },
+          { "value": "10", "text": "Class 10" },
+          { "value": "11", "text": "Class 11" },
+          { "value": "12", "text": "Class 12" }
+        ]
+      }
+    ]
+  }
+}
