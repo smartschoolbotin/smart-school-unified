@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Science Simulations — PhET-Style Lab (Std 5 to 8)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#020617; --card:rgba(15,23,42,0.88); --border:rgba(148,163,184,0.18); --emerald:#34d399; --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; font-family:'Anek Gujarati','Plus Jakarta Sans',system-ui,sans-serif; }
+    body { margin:0; background:radial-gradient(circle at 75% 12%,rgba(16,185,129,0.13),transparent 42%),#020617; color:var(--text); min-height:100vh; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 18px; background:rgba(15,23,42,0.92); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:30; backdrop-filter:blur(12px); }
+    .brand { font-size:17px; font-weight:800; color:var(--emerald); }
+    .nav { display:flex; flex-wrap:wrap; gap:6px; }
+    .btn { padding:7px 12px; border-radius:9px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:12px; font-weight:700; cursor:pointer; text-decoration:none; }
+    .btn.active { background:linear-gradient(135deg,#059669,#0284c7); border-color:#34d399; color:#fff; }
+    .wrap { max-width:1100px; margin:0 auto; padding:22px 20px; }
+    .sim-card { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:22px; display:none; grid-template-columns:1fr 340px; gap:22px; align-items:center; }
+    .sim-card.active { display:grid; }
+    .stage { background:#030712; border:1px solid #1e293b; border-radius:16px; min-height:350px; display:flex; align-items:center; justify-content:center; padding:14px; overflow:hidden; }
+    .controls h2 { margin:0 0 8px; font-size:20px; color:var(--emerald); }
+    .stat-pill { background:rgba(16,185,129,0.12); border:1px solid rgba(52,211,153,0.35); border-radius:12px; padding:12px; margin:12px 0; font-size:14px; font-weight:700; color:#d1fae5; line-height:1.5; }
+    label { display:flex; justify-content:space-between; font-size:13px; color:#cbd5e1; font-weight:700; margin-top:12px; }
+    input[type="range"], select { width:100%; accent-color:#10b981; cursor:pointer; margin-top:4px; }
+    select { padding:8px; border-radius:8px; background:#020617; color:#fff; border:1px solid #334155; }
+    @media (max-width:840px) { .sim-card.active { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🔬 Science Simulations Lab <span style="font-size:11px;color:#38bdf8;">(PhET-Style Interactive)</span></div>
+    <div class="nav">
+      <button class="btn active" onclick="showSim('circuit', this)">⚡ વિદ્યુત પરિપથ</button>
+      <button class="btn" onclick="showSim('matter', this)">🌡️ ઉષ્મા &amp; અવસ્થા</button>
+      <button class="btn" onclick="showSim('photo', this)">🌱 પ્રકાશસંશ્લેષણ</button>
+      <button class="btn" onclick="showSim('density', this)">⚖️ ઘનતા (તરવું/ડૂબવું)</button>
+      <a class="btn" href="./math_lab.html">📐 Math Lab</a>
+      <a class="btn" href="./games_lab.html">🎮 Games</a>
+      <a class="btn" href="./index.html">← Studio</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- 1. ELECTRIC CIRCUIT & OHM'S LAW -->
+    <div id="sim-circuit" class="sim-card active">
+      <div class="stage"><canvas id="cvCircuit" width="420" height="320"></canvas></div>
+      <div class="controls">
+        <h2>⚡ વિદ્યુત પરિપથ (Circuit &amp; Ohm's Law)</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0;">સ્વીચ ON/OFF કરો અને વોલ્ટેજ (V) તથા અવરોધ (Ω) બદલીને બલ્બનો પ્રકાશ જુઓ.</p>
+        <div id="cirStat" class="stat-pill">I = V / R = 1.50 A • બલ્બ ચાલુ</div>
+        <button id="btnSwitch" class="btn active" style="width:100%;padding:10px;" onclick="toggleCircuitSwitch()">🔌 Switch: ON (ચાલુ)</button>
+        <label><span>વોલ્ટેજ (Battery V):</span><span id="lblV">6 V</span></label>
+        <input id="rngV" type="range" min="1.5" max="12" step="1.5" value="6" oninput="updateCircuitReadout()" />
+        <label><span>અવરોધ (Resistance Ω):</span><span id="lblR">4 Ω</span></label>
+        <input id="rngR" type="range" min="1" max="10" step="1" value="4" oninput="updateCircuitReadout()" />
+      </div>
+    </div>
+
+    <!-- 2. STATES OF MATTER & THERMOMETER -->
+    <div id="sim-matter" class="sim-card">
+      <div class="stage"><canvas id="cvMatter" width="420" height="320"></canvas></div>
+      <div class="controls">
+        <h2>🌡️ ઉષ્મા &amp; પદાર્થની અવસ્થાઓ</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0;">તાપમાન વધારતાં ઘન (બરફ) → પ્રવાહી (પાણી) → વાયુ (વરાળ) માં અણુઓની ગતિ જુઓ.</p>
+        <div id="matStat" class="stat-pill">25°C — પ્રવાહી અવસ્થા (Liquid Water)</div>
+        <label><span>તાપમાન (Temperature °C):</span><span id="lblTemp">25°C</span></label>
+        <input id="rngTemp" type="range" min="-20" max="130" value="25" oninput="updateMatterReadout()" />
+      </div>
+    </div>
+
+    <!-- 3. PHOTOSYNTHESIS -->
+    <div id="sim-photo" class="sim-card">
+      <div class="stage"><canvas id="cvPhoto" width="420" height="320"></canvas></div>
+      <div class="controls">
+        <h2>🌱 પ્રકાશસંશ્લેષણ (Photosynthesis Lab)</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0;">સૂર્યપ્રકાશ, પાણી અને CO₂ વધારો — પર્ણમાંથી ઓક્સિજન (O₂) ના પરપોટા જુઓ!</p>
+        <div id="phoStat" class="stat-pill">પ્રકાશસંશ્લેષણ દર: 70% • O₂ ઉત્પન્ન થાય છે</div>
+        <label><span>☀️ સૂર્યપ્રકાશ (Sunlight):</span><span id="lblSun">80%</span></label>
+        <input id="rngSun" type="range" min="0" max="100" value="80" oninput="updatePhotoReadout()" />
+        <label><span>💧 પાણી (Water):</span><span id="lblWat">70%</span></label>
+        <input id="rngWat" type="range" min="0" max="100" value="70" oninput="updatePhotoReadout()" />
+        <label><span>💨 કાર્બન ડાયોક્સાઇડ (CO₂):</span><span id="lblCo2">70%</span></label>
+        <input id="rngCo2" type="range" min="0" max="100" value="70" oninput="updatePhotoReadout()" />
+      </div>
+    </div>
+
+    <!-- 4. DENSITY (FLOAT OR SINK) -->
+    <div id="sim-density" class="sim-card">
+      <div class="stage"><svg id="svgDensity" viewBox="0 0 360 300" width="100%" height="300"></svg></div>
+      <div class="controls">
+        <h2>⚖️ ઘનતા પ્રયોગ: વસ્તુ તરશે કે ડૂબશે?</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0;">પાણીની ઘનતા 1.0 g/cm³ છે — પદાર્થની ઘનતા બદલીને પરિણામ જુઓ.</p>
+        <div id="denStat" class="stat-pill">0.6 g/cm³ — લાકડું પાણી પર તરે છે!</div>
+        <label><span>પદાર્થ પસંદ કરો:</span></label>
+        <select id="selMat" onchange="document.getElementById('rngDen').value=this.value;drawDensity();">
+          <option value="0.6">🪵 લાકડું (0.6 g/cm³)</option>
+          <option value="0.9">🧊 બરફ (0.9 g/cm³)</option>
+          <option value="1.0">💧 શુદ્ધ પાણી (1.0 g/cm³)</option>
+          <option value="2.7">🪙 એલ્યુમિનિયમ (2.7 g/cm³)</option>
+          <option value="7.8">🔩 લોખંડ (7.8 g/cm³)</option>
+        </select>
+        <label><span>ઘનતા (Density g/cm³):</span><span id="lblDen">0.6</span></label>
+        <input id="rngDen" type="range" min="0.2" max="3.0" step="0.1" value="0.6" oninput="drawDensity()" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let activeSim = 'circuit';
+    let circuitOn = true;
+    let tick = 0;
+
+    // Matter particles & Photo bubbles
+    const particles = Array.from({ length: 28 }, (_, i) => ({
+      bx: 95 + (i % 7) * 32, by: 165 + Math.floor(i / 7) * 28,
+      x: 100 + Math.random() * 200, y: 120 + Math.random() * 140,
+      vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3
+    }));
+    const bubbles = Array.from({ length: 14 }, () => ({ x: 160 + Math.random() * 110, y: 200 + Math.random() * 80, r: 3 + Math.random() * 4 }));
+
+    function showSim(id, btn) {
+      activeSim = id;
+      document.querySelectorAll('.sim-card').forEach((el) => el.classList.remove('active'));
+      document.getElementById('sim-' + id)?.classList.add('active');
+      document.querySelectorAll('.topbar .btn').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function toggleCircuitSwitch() {
+      circuitOn = !circuitOn;
+      document.getElementById('btnSwitch').textContent = circuitOn ? '🔌 Switch: ON (ચાલુ)' : '🔌 Switch: OFF (બંધ)';
+      updateCircuitReadout();
+    }
+
+    function updateCircuitReadout() {
+      const v = Number(document.getElementById('rngV').value);
+      const r = Number(document.getElementById('rngR').value);
+      document.getElementById('lblV').textContent = v + ' V';
+      document.getElementById('lblR').textContent = r + ' Ω';
+      const i = circuitOn ? (v / r).toFixed(2) : '0.00';
+      document.getElementById('cirStat').textContent = `વિદ્યુત પ્રવાહ I = V/R = ${i} A • ${circuitOn ? '💡 બલ્બ ચાલુ' : '⚫ પરિપથ ખુલ્લો (OFF)'}`;
+    }
+
+    function updateMatterReadout() {
+      const t = Number(document.getElementById('rngTemp').value);
+      document.getElementById('lblTemp').textContent = t + '°C';
+      const st = t <= 0 ? '❄️ ઘન અવસ્થા (Solid Ice)' : t < 100 ? '💧 પ્રવાહી અવસ્થા (Liquid Water)' : '💨 વાયુ અવસ્થા (Steam / Gas)';
+      document.getElementById('matStat').textContent = `${t}°C — ${st}`;
+    }
+
+    function updatePhotoReadout() {
+      const s = Number(document.getElementById('rngSun').value);
+      const w = Number(document.getElementById('rngWat').value);
+      const c = Number(document.getElementById('rngCo2').value);
+      document.getElementById('lblSun').textContent = s + '%';
+      document.getElementById('lblWat').textContent = w + '%';
+      document.getElementById('lblCo2').textContent = c + '%';
+      const rate = Math.round(Math.min(s, w, c));
+      document.getElementById('phoStat').textContent = rate > 5
+        ? `પ્રકાશસંશ્લેષણ દર: ${rate}% • 🫧 O₂ + ગ્લુકોઝ બને છે`
+        : '⚠️ સૂર્યપ્રકાશ/પાણી/CO₂ વધારો — પ્રક્રિયા અટકી છે';
+    }
+
+    function drawDensity() {
+      const d = Number(document.getElementById('rngDen').value);
+      document.getElementById('lblDen').textContent = d.toFixed(1);
+      const floats = d <= 1.0;
+      document.getElementById('denStat').innerHTML = `${d.toFixed(1)} g/cm³ — ${floats ? '<span style="color:#34d399">✅ પાણી કરતાં હલકો છે, એટલે તરશે!</span>' : '<span style="color:#fca5a5">⬇️ પાણી કરતાં ભારે છે, એટલે ડૂબશે!</span>'}`;
+      const blockY = floats ? (105 + d * 36) : 225;
+      document.getElementById('svgDensity').innerHTML = `
+        <rect x="85" y="65" width="190" height="210" rx="10" fill="none" stroke="#64748b" stroke-width="4"/>
+        <rect x="88" y="135" width="184" height="137" fill="rgba(56,189,248,0.26)"/>
+        <text x="285" y="142" fill="#38bdf8" font-size="11">Water 1.0</text>
+        <rect x="148" y="${blockY}" width="64" height="44" rx="6" fill="${floats ? '#f59e0b' : '#94a3b8'}" stroke="#fff" stroke-width="2"/>
+        <text x="180" y="${blockY + 26}" text-anchor="middle" fill="#020617" font-size="12" font-weight="800">${d.toFixed(1)}</text>`;
+    }
+
+    function loop() {
+      tick++;
+      if (activeSim === 'circuit') {
+        const ctx = document.getElementById('cvCircuit').getContext('2d');
+        const v = Number(document.getElementById('rngV').value), r = Number(document.getElementById('rngR').value);
+        const cur = circuitOn ? v / r : 0;
+        ctx.clearRect(0, 0, 420, 320);
+        // Wire loop
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
+        ctx.strokeRect(70, 60, 280, 200);
+        // Battery
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(45, 130, 50, 60);
+        ctx.fillStyle = '#f59e0b'; ctx.fillRect(55, 142, 30, 12);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.fillText(v + 'V', 58, 178);
+        // Bulb
+        const glow = Math.min(1, cur / 4);
+        if (glow > 0) {
+          ctx.beginPath(); ctx.arc(350, 160, 28 + glow * 22, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(250, 204, 21, ${glow * 0.45})`; ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(350, 160, 20, 0, Math.PI * 2);
+        ctx.fillStyle = glow > 0 ? `rgba(253, 224, 71, ${0.35 + glow * 0.65})` : '#1e293b'; ctx.fill();
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
+        // Electrons moving
+        if (cur > 0) {
+          const speed = Math.max(0.5, cur * 0.7);
+          ctx.fillStyle = '#34d399';
+          for (let k = 0; k < 12; k++) {
+            const p = ((tick * speed + k * 80) % 960);
+            let ex = 70, ey = 60;
+            if (p < 280) { ex = 70 + p; ey = 60; }
+            else if (p < 480) { ex = 350; ey = 60 + (p - 280); }
+            else if (p < 760) { ex = 350 - (p - 480); ey = 260; }
+            else { ex = 70; ey = 260 - (p - 760); }
+            ctx.beginPath(); ctx.arc(ex, ey, 4, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      } else if (activeSim === 'matter') {
+        const ctx = document.getElementById('cvMatter').getContext('2d');
+        const temp = Number(document.getElementById('rngTemp').value);
+        ctx.clearRect(0, 0, 420, 320);
+        // Beaker
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
+        ctx.strokeRect(70, 50, 260, 230);
+        // Thermometer
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(360, 50, 18, 220);
+        const th = Math.max(10, Math.min(210, ((temp + 20) / 150) * 210));
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(364, 270 - th, 10, th);
+        // Particles
+        ctx.fillStyle = temp <= 0 ? '#93c5fd' : temp < 100 ? '#38bdf8' : '#fcd34d';
+        particles.forEach((pt) => {
+          if (temp <= 0) {
+            pt.x = pt.bx + Math.sin(tick * 0.25 + pt.by) * 1.6;
+            pt.y = pt.by + Math.cos(tick * 0.25 + pt.bx) * 1.6;
+          } else {
+            const spd = temp < 100 ? 1.2 : 3.4;
+            pt.x += pt.vx * spd; pt.y += pt.vy * spd;
+            const minY = temp < 100 ? 140 : 60;
+            if (pt.x < 80 || pt.x > 320) pt.vx *= -1;
+            if (pt.y < minY || pt.y > 270) pt.vy *= -1;
+            pt.x = Math.max(80, Math.min(320, pt.x));
+            pt.y = Math.max(minY, Math.min(270, pt.y));
+          }
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (activeSim === 'photo') {
+        const ctx = document.getElementById('cvPhoto').getContext('2d');
+        const rate = Math.min(Number(document.getElementById('rngSun').value), Number(document.getElementById('rngWat').value), Number(document.getElementById('rngCo2').value));
+        ctx.clearRect(0, 0, 420, 320);
+        // Sun
+        const sunAlpha = Number(document.getElementById('rngSun').value) / 100;
+        ctx.beginPath(); ctx.arc(65, 65, 28, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(250, 204, 21, ${0.2 + sunAlpha * 0.8})`; ctx.fill();
+        // Leaf
+        ctx.beginPath(); ctx.ellipse(215, 210, 95, 42, -0.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#059669'; ctx.fill();
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2; ctx.stroke();
+        // Oxygen Bubbles
+        if (rate > 5) {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+          bubbles.forEach((b) => {
+            b.y -= 0.5 + (rate / 45);
+            if (b.y < 35) { b.y = 210; b.x = 150 + Math.random() * 130; }
+            ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+
+    updateCircuitReadout(); updateMatterReadout(); updatePhotoReadout(); drawDensity();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
