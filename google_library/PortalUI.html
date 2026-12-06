@@ -94,6 +94,7 @@
         <button data-portal="ss_gujarat" onclick="smartPushPortal('ss_gujarat', 0)" class="ext-portal-btn bg-teal-700 hover:bg-teal-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open SSA -> Login -> Auto-Fill">⚡ Push SSA</button>
         <button data-portal="digital_gujarat" onclick="smartPushPortal('digital_gujarat', 0)" class="ext-portal-btn bg-violet-700 hover:bg-violet-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open GSSP -> Login/OTP -> Auto-Fill">⚡ Push GSSP</button>
         <button data-portal="xamta_marks" onclick="smartPushPortal('xamta_marks', 0)" class="ext-portal-btn bg-rose-700 hover:bg-rose-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open Xamta -> Login -> Auto-Fill">⚡ Push Xamta</button>
+        <button onclick="smartPushQueue('digital_gujarat')" class="ext-portal-btn bg-orange-600 hover:bg-orange-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold" title="Push All PENDING_FOR_PORTAL Students">🚀 Push Queue</button>
         <button onclick="syncAllPortalDropdowns()" class="bg-fuchsia-700 hover:bg-fuchsia-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🎛️ Sync Dropdowns</button>
         <button onclick="printClassRegister()" class="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🖨️ Print Register</button>
         <button onclick="openPatrakBuilder()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📋 Patrak Builder</button>
@@ -161,13 +162,72 @@
         </div>
       </div>
 
-      <!-- ANALYTICS -->
-      <div id="tab-dashboard" style="display:none;">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+      <!-- ANALYTICS & 5-PORTAL PAYMENT / MISSING DASHBOARD -->
+      <div id="tab-dashboard" style="display:none;" class="space-y-4">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div class="stat-card p-4"><p class="text-[10px] text-slate-400 uppercase">Total Students</p><h2 id="valTotal" class="text-2xl font-black text-white">0</h2></div>
           <div class="stat-card p-4"><p class="text-[10px] text-slate-400 uppercase">Bot Queue Ready</p><h2 id="valReady" class="text-2xl font-black text-emerald-400">0</h2></div>
           <div class="stat-card p-4"><p class="text-[10px] text-slate-400 uppercase">Aadhaar Pending</p><h2 id="valAadhar" class="text-2xl font-black text-rose-400">0</h2></div>
           <div class="stat-card p-4"><p class="text-[10px] text-slate-400 uppercase">Bank/NPCI Err</p><h2 id="valNpci" class="text-2xl font-black text-orange-400">0</h2></div>
+        </div>
+
+        <!-- PAYMENT & SCHOLARSHIP STATUS -->
+        <div class="glass-panel p-4">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+            <h3 class="text-sm font-bold text-amber-400">💰 Payment &amp; Scholarship Status (PFMS / NPCI / Bank)</h3>
+            <span class="text-[11px] text-slate-400">લાઈવ પેમેન્ટ અને ખાતા ચકાસણી રિપોર્ટ</span>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-xl p-3">
+              <p class="text-[10px] text-emerald-300 uppercase font-bold">PFMS Approved / Paid</p>
+              <h2 id="payApproved" class="text-xl font-black text-emerald-400">0</h2>
+            </div>
+            <div class="bg-amber-950/40 border border-amber-500/30 rounded-xl p-3">
+              <p class="text-[10px] text-amber-300 uppercase font-bold">Payment / PFMS Pending</p>
+              <h2 id="payPending" class="text-xl font-black text-amber-400">0</h2>
+            </div>
+            <div class="bg-rose-950/40 border border-rose-500/30 rounded-xl p-3">
+              <p class="text-[10px] text-rose-300 uppercase font-bold">Bank / NPCI Rejected</p>
+              <h2 id="payError" class="text-xl font-black text-rose-400">0</h2>
+            </div>
+            <div class="bg-sky-950/40 border border-sky-500/30 rounded-xl p-3">
+              <p class="text-[10px] text-sky-300 uppercase font-bold">100% Ready for Payment</p>
+              <h2 id="payReady" class="text-xl font-black text-sky-400">0</h2>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5-PORTAL READINESS MATRIX -->
+        <div class="glass-panel p-4">
+          <h3 class="text-sm font-bold text-cyan-400 mb-3">🌐 5-Portal Status (What's Done vs What's Missing)</h3>
+          <div id="portalMatrixGrid" class="grid grid-cols-1 md:grid-cols-5 gap-3"></div>
+        </div>
+
+        <!-- WHAT'S MISSING ACTION REPORT -->
+        <div class="glass-panel p-4">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+            <h3 class="text-sm font-bold text-white">📋 What's Missing / Action Needed Report</h3>
+            <div class="flex flex-wrap gap-2 items-center">
+              <select id="missingFilter" onchange="renderMissingReport()" class="form-input !w-52">
+                <option value="all">All Missing Issues</option>
+                <option value="payment">💰 Payment / PFMS / NPCI</option>
+                <option value="aadhar">🆔 Aadhaar / APAAR</option>
+                <option value="bank">🏦 Bank / IFSC</option>
+                <option value="pen">🎓 PEN (UDISE+) / SSA</option>
+                <option value="contact">📱 Mobile / Income</option>
+              </select>
+              <button onclick="exportMissingCsv()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">⬇️ Export CSV</button>
+              <button onclick="printMissingReport()" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold">🖨️ Print Report</button>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <div class="table-container !h-72">
+              <table>
+                <thead><tr><th class="sticky-col-2">Student Name</th><th>Std</th><th>Done ✅</th><th>Missing / Error ❌</th><th>Payment / PFMS</th><th>Quick Fix</th></tr></thead>
+                <tbody id="missingReportBody"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -308,6 +368,25 @@
       await callExt('SET_MASTER_DATA', { students: filteredData });
       const resp = await callExt('SMART_PUSH_PORTAL', { portalId, studentIdx: idx }, 160000);
       toast(resp.ok ? (resp.data?.msg || `✅ ${portalId} Auto-Fill Complete!`) : (resp.error || 'Auto-Fill timed out'));
+    }
+
+    async function smartPushQueue(portalId = 'digital_gujarat') {
+      const pendingIndices = [];
+      filteredData.forEach((s, i) => {
+        if (String(s.syncFlag || '').toUpperCase() === 'PENDING_FOR_PORTAL') pendingIndices.push(i);
+      });
+      if (pendingIndices.length === 0) {
+        toast('No students queued (PENDING_FOR_PORTAL). Edit/Save a student first!');
+        return;
+      }
+      toast(`🚀 Starting Batch Queue for ${pendingIndices.length} students on ${portalId}...`);
+      await callExt('SET_MASTER_DATA', { students: filteredData });
+      const resp = await callExt('SMART_PUSH_QUEUE', { portalId, indices: pendingIndices }, 300000);
+      if (resp.ok) {
+        toast(`✅ Queue Complete: ${resp.data?.pushedCount || 0} Filled, ${resp.data?.failedCount || 0} Failed`);
+      } else {
+        toast(resp.error || resp.data?.error || 'Batch queue failed.');
+      }
     }
 
     async function pickFromPortal(portalId) {
@@ -476,7 +555,130 @@
         if (q && !`${s.name} ${s.pen} ${s.ssa} ${s.newMobile || s.mobile}`.toLowerCase().includes(q)) return false;
         return true;
       });
-      renderMasterTable(); renderBulkTable(); renderAuditAndCrm();
+      renderMasterTable(); renderBulkTable(); renderAuditAndCrm(); renderIntelligenceDashboard();
+    }
+
+    function renderIntelligenceDashboard() {
+      const list = filteredData || [];
+      const total = list.length || 1;
+      let payApproved = 0, payPending = 0, payError = 0, payReady = 0;
+      let udiseDone = 0, ssaDone = 0, gsspDone = 0, apaarDone = 0, mobileDone = 0;
+
+      list.forEach((s) => {
+        const pfms = String(s.pfms || '').toLowerCase();
+        const npci = String(s.npci || '').toLowerCase();
+        const accSt = String(s.accStatus || '').toLowerCase();
+        const aaOk = /yes|verif|valid/i.test(s.aadharStatus || '');
+        const bkOk = Boolean(s.newBankAcc || s.bankAcc) && Boolean(s.newIfsc || s.ifsc) && !/fail|reject|error/i.test(accSt);
+
+        if (/accept|approv|success|paid|disburs/i.test(pfms)) payApproved++;
+        else if (/reject|fail|error/i.test(pfms + ' ' + npci + ' ' + accSt)) payError++;
+        else payPending++;
+
+        if (aaOk && bkOk && /yes|active|link|verif/i.test(npci)) payReady++;
+        if (String(s.pen || '').replace(/\D/g, '').length >= 11) udiseDone++;
+        if (String(s.ssa || '').replace(/\D/g, '').length >= 10) ssaDone++;
+        if (/accept|approv|done|yes/i.test(pfms) || Boolean(s.entryDone)) gsspDone++;
+        if (/generat|yes|verif/i.test(s.apaarStatus || '')) apaarDone++;
+        if (String(s.newMobile || s.mobile || '').replace(/\D/g, '').length === 10) mobileDone++;
+      });
+
+      const el = (id, v) => { const n = document.getElementById(id); if (n) n.textContent = v; };
+      el('payApproved', payApproved);
+      el('payPending', payPending);
+      el('payError', payError);
+      el('payReady', payReady);
+
+      const portals = [
+        { id: 'udise', name: 'UDISE+ (PEN)', done: udiseDone, color: 'bg-blue-500' },
+        { id: 'ss_gujarat', name: 'SS Gujarat (SSA)', done: ssaDone, color: 'bg-emerald-500' },
+        { id: 'digital_gujarat', name: 'Digital Gujarat (GSSP)', done: gsspDone, color: 'bg-purple-500' },
+        { id: 'swiftchat_attendance', name: 'APAAR / SwiftChat', done: apaarDone, color: 'bg-amber-500' },
+        { id: 'xamta_marks', name: 'Mobile / Xamta Ready', done: mobileDone, color: 'bg-pink-500' }
+      ];
+
+      const grid = document.getElementById('portalMatrixGrid');
+      if (grid) {
+        grid.innerHTML = portals.map((p) => {
+          const miss = Math.max(0, list.length - p.done);
+          const pct = Math.round((p.done / total) * 100);
+          return `
+            <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+              <div class="flex justify-between items-center mb-1">
+                <span class="text-xs font-bold text-white">${p.name}</span>
+                <span class="text-[11px] font-black text-cyan-400">${pct}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-2">
+                <div class="${p.color} h-full" style="width:${pct}%"></div>
+              </div>
+              <div class="flex justify-between text-[10px] mb-2">
+                <span class="text-emerald-400">✅ Done: ${p.done}</span>
+                <span class="text-rose-400">❌ Missing: ${miss}</span>
+              </div>
+              <button onclick="smartSyncPortal('${p.id}')" class="w-full py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-sky-300">📥 Sync Now</button>
+            </div>`;
+        }).join('');
+      }
+      renderMissingReport();
+    }
+
+    function getMissingDetails(s) {
+      const done = [], miss = [], cats = [];
+      if (/yes|verif|valid/i.test(s.aadharStatus || '')) done.push('Aadhaar'); else { miss.push('Aadhaar'); cats.push('aadhar'); }
+      if (/generat|yes|verif/i.test(s.apaarStatus || '')) done.push('APAAR'); else { miss.push('APAAR'); cats.push('aadhar'); }
+      if (String(s.pen || '').replace(/\D/g, '').length >= 11) done.push('PEN'); else { miss.push('PEN'); cats.push('pen'); }
+      if (String(s.ssa || '').replace(/\D/g, '').length >= 10) done.push('SSA'); else { miss.push('SSA'); cats.push('pen'); }
+      if ((s.newBankAcc || s.bankAcc) && (s.newIfsc || s.ifsc)) done.push('Bank'); else { miss.push('Bank/IFSC'); cats.push('bank'); }
+      if (/accept|approv|success|paid/i.test(s.pfms || '')) done.push('PFMS'); else { miss.push('PFMS/Pay'); cats.push('payment'); }
+      if (String(s.newMobile || s.mobile || '').replace(/\D/g, '').length === 10) done.push('Mobile'); else { miss.push('Mobile'); cats.push('contact'); }
+      if (s.newIncome || s.income) done.push('Income'); else { miss.push('Income'); cats.push('contact'); }
+      return { done, miss, cats };
+    }
+
+    function renderMissingReport() {
+      const f = document.getElementById('missingFilter')?.value || 'all';
+      const rows = [];
+      (filteredData || []).forEach((s, i) => {
+        const d = getMissingDetails(s);
+        if (d.miss.length === 0) return;
+        if (f !== 'all' && !d.cats.includes(f)) return;
+        rows.push(`
+          <tr>
+            <td class="sticky-col-2 font-semibold">${s.name || '-'}</td>
+            <td>${s.std || '-'}</td>
+            <td class="text-emerald-400 text-[11px]">${d.done.join(', ') || '-'}</td>
+            <td class="text-rose-400 text-[11px] font-bold">${d.miss.join(', ')}</td>
+            <td class="text-[11px]">${s.pfms || s.accStatus || 'Pending'}</td>
+            <td><button onclick="openEdit(${i})" class="px-2 py-1 bg-sky-600 rounded text-[10px] font-bold">Fix</button></td>
+          </tr>`);
+      });
+      const tb = document.getElementById('missingReportBody');
+      if (tb) tb.innerHTML = rows.join('') || '<tr><td colspan="6" class="text-center text-emerald-400 py-4">🎉 All records complete!</td></tr>';
+    }
+
+    function exportMissingCsv() {
+      const cols = ['Name', 'Std', 'PEN', 'SSA', 'Done', 'Missing', 'PFMS_Payment_Status', 'Mobile'];
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [cols.join(',')];
+      (filteredData || []).forEach((s) => {
+        const d = getMissingDetails(s);
+        if (d.miss.length > 0) {
+          lines.push([s.name, s.std, s.pen, s.ssa, d.done.join('|'), d.miss.join('|'), s.pfms || 'Pending', s.newMobile || s.mobile].map(esc).join(','));
+        }
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'missing_payment_report.csv'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function printMissingReport() {
+      const rowsHtml = (filteredData || []).map((s, idx) => {
+        const d = getMissingDetails(s);
+        if (d.miss.length === 0) return '';
+        return `<tr><td>${idx + 1}</td><td>${s.name || '-'}</td><td>${s.std || '-'}</td><td>${d.done.join(', ')}</td><td style="color:#b91c1c;font-weight:700">${d.miss.join(', ')}</td><td>${s.pfms || 'Pending'}</td></tr>`;
+      }).filter(Boolean).join('');
+      openSmartPrintWindow('Missing & Payment Report', `<h2>${schoolCfg.schoolName} — Missing &amp; Payment Status Report</h2><table border="1" cellspacing="0" cellpadding="6" style="width:100%;font-size:12px;"><thead><tr><th>#</th><th>Name</th><th>Std</th><th>Done</th><th>Missing</th><th>PFMS / Payment</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, true);
     }
 
     function renderMasterTable() {

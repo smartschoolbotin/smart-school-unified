@@ -147,6 +147,9 @@
     const lastName = parts.length > 2 ? parts[1] : '';
     const surname = parts.length > 1 ? parts[parts.length - 1] : '';
 
+    const aadharLocked = E.isVerifiedStatus(stu.aadharStatus);
+    const bankLocked = E.isVerifiedStatus(stu.pfmsStatus) || E.isVerifiedStatus(stu.accStatus);
+
     const fieldPairs = [
       // Tab 1: Student Basic
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_txtUniqueCode', stu.ssaCode],
@@ -160,14 +163,14 @@
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtnoofworkingday', stu.workDays],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtnoofpresentday', stu.presDays],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtPreviousPercentage', stu.prevPerc],
-      // Tab 3: Aadhar Details
-      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtnameasperAadhar', stu.name],
-      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtUID', stu.aadharNo],
-      // Tab 4: Bank Details
-      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtIFSCCd', stu.bankIfsc],
-      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtBankAccountNumber', stu.bankAcc],
-      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtConfrimBankAccountNumber', stu.bankAcc],
-      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtnameasbank', stu.bankHolder || stu.name]
+      // Tab 3: Aadhar Details (Locked if already Verified)
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtnameasperAadhar', aadharLocked ? '' : stu.name],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtUID', aadharLocked ? '' : stu.aadharNo],
+      // Tab 4: Bank Details (Locked if PFMS/Bank already Verified)
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtIFSCCd', bankLocked ? '' : stu.bankIfsc],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtBankAccountNumber', bankLocked ? '' : stu.bankAcc],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtConfrimBankAccountNumber', bankLocked ? '' : stu.bankAcc],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtnameasbank', bankLocked ? '' : (stu.bankHolder || stu.name)]
     ];
 
     for (const [id, val] of fieldPairs) {
@@ -205,6 +208,11 @@
   }
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg?.action === 'SSU_STATUS_PILL') {
+      window.SSUSelectorEngine.showStatusPill(msg.text || '', msg.tone || 'info');
+      sendResponse({ ok: true });
+      return false;
+    }
     if (msg?.action === 'SSU_SCRAPE') {
       handleScrape().then(sendResponse);
       return true;

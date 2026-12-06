@@ -119,19 +119,22 @@
     const E = window.SSUSelectorEngine;
     let filled = 0;
 
+    const aadharLocked = E.isVerifiedStatus(stu.aadharStatus);
+    const bankLocked = E.isVerifiedStatus(stu.pfmsStatus) || E.isVerifiedStatus(stu.accStatus);
+
     // All 5 tabs of ManageStudents.aspx stay mounted in DOM simultaneously
     const fieldPairs = [
-      // Tab 1: Personal
-      ['ctl00_ContentPlaceHolder1_txt_aadharId', stu.aadharNo],
-      ['ctl00_ContentPlaceHolder1_txtStudentNameasperAadharcard', stu.name],
+      // Tab 1: Personal (Aadhaar locked if already verified)
+      ['ctl00_ContentPlaceHolder1_txt_aadharId', aadharLocked ? '' : stu.aadharNo],
+      ['ctl00_ContentPlaceHolder1_txtStudentNameasperAadharcard', aadharLocked ? '' : stu.name],
       ['ctl00_ContentPlaceHolder1_txtParentsMobile', stu.mobile],
       // Tab 2: Education
       ['ctl00_ContentPlaceHolder1_TxtAdmissionNo', stu.grNo],
       ['ctl00_ContentPlaceHolder1_TxtAadhaarUniqueId', stu.ssaCode],
-      // Tab 3: Bank
-      ['ctl00_ContentPlaceHolder1_txt_BankAccountNumber', stu.bankAcc],
-      ['ctl00_ContentPlaceHolder1_txt_AccountHolderName', stu.bankHolder || stu.name],
-      ['ctl00_ContentPlaceHolder1_txt_IFCSCODE', stu.bankIfsc]
+      // Tab 3: Bank (Locked if PFMS/Bank already verified)
+      ['ctl00_ContentPlaceHolder1_txt_BankAccountNumber', bankLocked ? '' : stu.bankAcc],
+      ['ctl00_ContentPlaceHolder1_txt_AccountHolderName', bankLocked ? '' : (stu.bankHolder || stu.name)],
+      ['ctl00_ContentPlaceHolder1_txt_IFCSCODE', bankLocked ? '' : stu.bankIfsc]
     ];
 
     for (const [id, val] of fieldPairs) {
@@ -163,6 +166,11 @@
   }
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg?.action === 'SSU_STATUS_PILL') {
+      window.SSUSelectorEngine.showStatusPill(msg.text || '', msg.tone || 'info');
+      sendResponse({ ok: true });
+      return false;
+    }
     if (msg?.action === 'SSU_SCRAPE') {
       handleScrape().then(sendResponse);
       return true;

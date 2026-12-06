@@ -187,12 +187,51 @@
     };
   }
 
+  function isVerifiedStatus(statusVal) {
+    const s = String(statusVal || '').trim().toLowerCase();
+    if (!s) return false;
+    if (/fail|reject|error|pending|not|invalid|mismatch|incomplete/.test(s)) return false;
+    return /verif|approv|success|paid|disburs|complete|yes|valid|active|match/.test(s);
+  }
+
+  function showStatusPill(text, tone = 'info') {
+    let pill = document.getElementById('ssu-live-status-pill');
+    if (!pill) {
+      pill = document.createElement('div');
+      pill.id = 'ssu-live-status-pill';
+      pill.style.cssText = [
+        'position:fixed', 'top:14px', 'right:14px', 'z-index:2147483647',
+        'padding:9px 14px', 'border-radius:999px', 'font-family:system-ui,sans-serif',
+        'font-size:12px', 'font-weight:700', 'color:#fff',
+        'box-shadow:0 8px 24px rgba(0,0,0,0.35)', 'transition:all 0.25s ease',
+        'display:flex', 'align-items:center', 'gap:8px', 'pointer-events:none'
+      ].join(';');
+      (document.body || document.documentElement).appendChild(pill);
+    }
+    const colors = {
+      info: '#0284c7',
+      warn: '#d97706',
+      ok: '#059669',
+      err: '#e11d48'
+    };
+    pill.style.background = colors[tone] || colors.info;
+    pill.textContent = text;
+    clearTimeout(pill._hideTimer);
+    if (tone === 'ok' || tone === 'err') {
+      pill._hideTimer = setTimeout(() => {
+        if (pill && pill.parentNode) pill.parentNode.removeChild(pill);
+      }, 4500);
+    }
+  }
+
   global.SSUSelectorEngine = {
     queryFirst,
     queryAllFirst,
     setInputValue,
     setSelectValue,
     fillCascadingSelects,
-    scrapeAllSelects
+    scrapeAllSelects,
+    isVerifiedStatus,
+    showStatusPill
   };
 })(window);

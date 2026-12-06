@@ -67,11 +67,18 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
       return { ok: false, portalId, error: 'Portal tab was closed before completion.' };
     }
 
+    await sendMessageToTab(tabId, {
+      action: 'SSU_STATUS_PILL',
+      text: `⏳ Smart School Bot: ${portalId.toUpperCase()} Login/OTP પૂર્ણ કરો...`,
+      tone: 'warn'
+    });
+
     if (mode === 'sync') {
       // 1. On first live sync for this portal, fetch ALL dropdowns FIRST before student data
       const ddStore = (await chrome.storage.local.get([PORTAL_DROPDOWNS_KEY]))[PORTAL_DROPDOWNS_KEY] || {};
       let dropdownsUpdated = false;
       if (!ddStore[portalId]?.liveCapturedAt) {
+        await sendMessageToTab(tabId, { action: 'SSU_STATUS_PILL', text: '🎛️ Syncing Portal Dropdowns...', tone: 'info' });
         const ddResp = await sendMessageToTab(tabId, { action: 'SSU_SCRAPE_DROPDOWNS' });
         if (ddResp && ddResp.ok && ddResp.schema) {
           ddStore[portalId] = { ...ddResp.schema, liveCapturedAt: new Date().toISOString() };
@@ -81,10 +88,17 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
       }
 
       // 2. Then fetch all live student data
+      await sendMessageToTab(tabId, { action: 'SSU_STATUS_PILL', text: '📥 Syncing Live Student Data...', tone: 'info' });
       const resp = await sendMessageToTab(tabId, { action: 'SSU_SCRAPE' });
       if (resp && resp.ok) {
-        const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY]);
+        await sendMessageToTab(tabId, { action: 'SSU_STATUS_PILL', text: `✅ Synced ${resp.count || 0} records!`, tone: 'ok' });
+        const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY, 'ssu_portal_last_sync']);
+        const lastSync = stored.ssu_portal_last_sync || {};
+        lastSync[portalId] = { syncedAt: new Date().toISOString(), count: resp.count || 0 };
+        await chrome.storage.local.set({ ssu_portal_last_sync: lastSync });
+
         if (closeAfterSync) {
+          await new Promise((r) => setTimeout(r, 700));
           await chrome.tabs.remove(tabId).catch(() => {});
           if (callerTabId) await chrome.tabs.update(callerTabId, { active: true }).catch(() => {});
         }
@@ -93,6 +107,7 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
           portalId,
           dropdownsUpdated,
           dropdowns: dropdownsUpdated ? ddStore : null,
+          lastSync,
           closedTab: Boolean(closeAfterSync),
           students: stored[MASTER_STUDENTS_KEY] || []
         };
@@ -100,6 +115,7 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
     } else {
       const resp = await sendMessageToTab(tabId, { action: 'SSU_AUTOFILL', studentIdx });
       if (resp && resp.ok) {
+        await sendMessageToTab(tabId, { action: 'SSU_STATUS_PILL', text: `✅ ${resp.msg || 'Auto-Filled!'}`, tone: 'ok' });
         return { ...resp, portalId };
       }
     }
@@ -108,6 +124,54 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
   }
 
   return { ok: false, portalId, error: `Timed out waiting for login/form on ${portalId}.` };
+}
+
+async function runGuidedBatchPush({ portalId, indices = [], callerTabId = null }) {
+  if (!Array.isArray(indices) || indices.length === 0) {
+    return { ok: false, portalId, error: 'No pending students selected for batch push.' };
+  }
+  const firstRes = await runGuidedPortalWorkflow({
+    portalId,
+    mode: 'push',
+    studentIdx: indices[0],
+    closeAfterSync: false,
+    callerTabId
+  });
+  if (!firstRes.ok) return firstRes;
+
+  const tabs = await chrome.tabs.query({ url: PORTAL_URL_PATTERNS[portalId] });
+  const tabId = tabs?.[0]?.id;
+  const pushedIndices = [indices[0]];
+  const failedIndices = [];
+
+  for (let i = 1; i < indices.length; i++) {
+    if (!tabId) break;
+    await sendMessageToTab(tabId, {
+      action: 'SSU_STATUS_PILL',
+      text: `⚡ Batch Push ${i + 1}/${indices.length}...`,
+      tone: 'info'
+    });
+    const r = await sendMessageToTab(tabId, { action: 'SSU_AUTOFILL', studentIdx: indices[i] });
+    if (r && r.ok) pushedIndices.push(indices[i]);
+    else failedIndices.push(indices[i]);
+    await new Promise((res) => setTimeout(res, 800));
+  }
+
+  if (tabId) {
+    await sendMessageToTab(tabId, {
+      action: 'SSU_STATUS_PILL',
+      text: `✅ Batch Push Done: ${pushedIndices.length} OK, ${failedIndices.length} Failed`,
+      tone: failedIndices.length ? 'warn' : 'ok'
+    });
+  }
+  return {
+    ok: true,
+    portalId,
+    pushedCount: pushedIndices.length,
+    failedCount: failedIndices.length,
+    pushedIndices,
+    failedIndices
+  };
 }
 
 async function sendToPortalTab(portalId, payload) {
@@ -402,6 +466,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             mode: 'push',
             studentIdx: Number.isInteger(payload.studentIdx) ? payload.studentIdx : 0,
             closeAfterSync: false,
+            callerTabId: sender?.tab?.id || null
+          });
+          sendResponse(resp);
+          break;
+        }
+        if (action === 'SMART_PUSH_QUEUE' && payload?.portalId) {
+          const resp = await runGuidedBatchPush({
+            portalId: payload.portalId,
+            indices: Array.isArray(payload.indices) ? payload.indices : [],
             callerTabId: sender?.tab?.id || null
           });
           sendResponse(resp);

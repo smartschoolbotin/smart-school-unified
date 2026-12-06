@@ -152,17 +152,19 @@
     const E = window.SSUSelectorEngine;
     let filled = 0;
 
+    const aadharLocked = E.isVerifiedStatus(stu.aadharStatus);
+
     // General Profile + Enrolment + Facility fields
     const fieldMap = [
       [selectors.addStuName, stu.name],
       [selectors.addDob, stu.dob],
       [selectors.addMotherName, stu.motherName],
       [selectors.addFatherName, stu.fatherName],
-      [selectors.addUuid, stu.aadharNo],
+      [selectors.addUuid, aadharLocked ? '' : stu.aadharNo],
       [selectors.addMobile, stu.mobile],
       [['#stuCode', 'input[formcontrolname="studentCodeState"]'], stu.ssaCode],
       [['#admNo', 'input[formcontrolname="admnNumber"]'], stu.grNo],
-      [['#nameAsUuid', 'input[formcontrolname="nameAsUuid"]'], stu.name]
+      [['#nameAsUuid', 'input[formcontrolname="nameAsUuid"]'], aadharLocked ? '' : stu.name]
     ];
 
     for (const [selList, val] of fieldMap) {
@@ -193,6 +195,11 @@
   }
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg?.action === 'SSU_STATUS_PILL') {
+      window.SSUSelectorEngine.showStatusPill(msg.text || '', msg.tone || 'info');
+      sendResponse({ ok: true });
+      return false;
+    }
     if (msg?.action === 'SSU_SCRAPE') {
       handleScrape().then(sendResponse);
       return true;
