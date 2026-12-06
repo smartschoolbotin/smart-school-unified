@@ -267,6 +267,23 @@ document.getElementById('btnScrapeActive').addEventListener('click', async () =>
   }
 });
 
+document.getElementById('btnSyncDropdowns').addEventListener('click', async () => {
+  addLog('Scraping all <select> dropdowns across active portal tabs...', 'info');
+  const res = await sendBg({ type: 'SSU_SEND_TO_ACTIVE_TAB', payload: { action: 'SSU_SCRAPE_DROPDOWNS' } });
+  if (!res.ok || !res.response?.ok) {
+    addLog(res.error || res.response?.error || 'No dropdowns found. Open a student entry form first.', 'err');
+    return;
+  }
+  const { portalId, count } = res.response;
+  addLog(`Captured ${count} dropdowns from ${portalId}! Syncing to Google Sheet...`, 'ok');
+  const syncRes = await sendBg({ type: 'SSU_SYNC_DROPDOWNS_TO_SHEET', portalId });
+  if (syncRes.ok) {
+    addLog(`Aligned ${count} ${portalId} dropdowns to Google Sheet & PortalUI!`, 'ok');
+  } else {
+    addLog(`Saved ${count} dropdowns locally. (Sheet sync skipped: ${syncRes.error || 'No Web App URL'})`, 'info');
+  }
+});
+
 document.getElementById('btnSyncSheet').addEventListener('click', async () => {
   addLog('Pushing Master Data to School Google Sheet...', 'info');
   const res = await sendBg({ type: 'SSU_SYNC_TO_SHEET' });

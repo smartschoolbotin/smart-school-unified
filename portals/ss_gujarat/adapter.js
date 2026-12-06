@@ -138,12 +138,37 @@
       if (val && E.setInputValue(document.getElementById(id), val)) filled++;
     }
 
-    return { ok: true, msg: `SS Gujarat Auto-Fill updated ${filled} fields for ${stu.name || 'student'}.` };
+    const selectPairs = [
+      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_ddlGender', 'select[id*="Gender"]']), stu.gender],
+      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_ddlCategory', 'select[id*="Category"]']), stu.category],
+      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_ddlCaste', 'select[id*="Caste"]']), stu.caste],
+      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_ddlBankName', 'select[id*="Bank"]']), stu.bankName]
+    ];
+    filled += await E.fillCascadingSelects(selectPairs, 500);
+
+    return { ok: true, msg: `SS Gujarat Auto-Fill updated ${filled} fields (text + dropdowns) for ${stu.name || 'student'}.` };
+  }
+
+  async function handleScrapeDropdowns() {
+    const schema = window.SSUSelectorEngine.scrapeAllSelects(PORTAL_ID);
+    if (!schema.selects.length) {
+      return { ok: false, portalId: PORTAL_ID, error: 'No dropdowns found on this page. Open Manage Students form first.' };
+    }
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage(
+        { type: 'SSU_STORE_PORTAL_DROPDOWNS', portalId: PORTAL_ID, schema },
+        (res) => resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: schema.count, schema })
+      );
+    });
   }
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg?.action === 'SSU_SCRAPE') {
       handleScrape().then(sendResponse);
+      return true;
+    }
+    if (msg?.action === 'SSU_SCRAPE_DROPDOWNS') {
+      handleScrapeDropdowns().then(sendResponse);
       return true;
     }
     if (msg?.action === 'SSU_AUTOFILL') {

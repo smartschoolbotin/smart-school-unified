@@ -90,10 +90,27 @@
     return { ok: true, msg: `Xamta Auto-Fill searched "${stu.name || 'student'}", marked ${isAbsent ? 'Absent' : 'Present'}, filled ${filledMarks} mark fields.` };
   }
 
+  async function handleScrapeDropdowns() {
+    const schema = window.SSUSelectorEngine.scrapeAllSelects(PORTAL_ID);
+    if (!schema.selects.length) {
+      return { ok: false, portalId: PORTAL_ID, error: 'No native dropdowns found on Xamta page.' };
+    }
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage(
+        { type: 'SSU_STORE_PORTAL_DROPDOWNS', portalId: PORTAL_ID, schema },
+        (res) => resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: schema.count, schema })
+      );
+    });
+  }
+
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (!isSaralPage()) return;
     if (msg?.action === 'SSU_SCRAPE') {
       handleScrape().then(sendResponse);
+      return true;
+    }
+    if (msg?.action === 'SSU_SCRAPE_DROPDOWNS') {
+      handleScrapeDropdowns().then(sendResponse);
       return true;
     }
     if (msg?.action === 'SSU_AUTOFILL') {

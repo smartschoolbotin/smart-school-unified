@@ -169,12 +169,36 @@
       if (val && E.setInputValue(E.queryFirst(selList), val)) filled++;
     }
 
-    return { ok: true, msg: `UDISE+ Auto-Fill applied to ${filled} fields for ${stu.name || 'student'}.` };
+    const selectPairs = [
+      [() => E.queryFirst(['select[formcontrolname="gender"]', '#gender']), stu.gender],
+      [() => E.queryFirst(['select[formcontrolname="socialCategory"]', 'select[formcontrolname="socCatId"]', '#socialCategory']), stu.category],
+      [() => E.queryFirst(['select[formcontrolname="classId"]', '#classId']), stu.stdClass]
+    ];
+    filled += await E.fillCascadingSelects(selectPairs, 450);
+
+    return { ok: true, msg: `UDISE+ Auto-Fill applied to ${filled} fields (text + dropdowns) for ${stu.name || 'student'}.` };
+  }
+
+  async function handleScrapeDropdowns() {
+    const schema = window.SSUSelectorEngine.scrapeAllSelects(PORTAL_ID);
+    if (!schema.selects.length) {
+      return { ok: false, portalId: PORTAL_ID, error: 'No dropdowns found on this UDISE+ page. Open Add/Edit Student form first.' };
+    }
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage(
+        { type: 'SSU_STORE_PORTAL_DROPDOWNS', portalId: PORTAL_ID, schema },
+        (res) => resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: schema.count, schema })
+      );
+    });
   }
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg?.action === 'SSU_SCRAPE') {
       handleScrape().then(sendResponse);
+      return true;
+    }
+    if (msg?.action === 'SSU_SCRAPE_DROPDOWNS') {
+      handleScrapeDropdowns().then(sendResponse);
       return true;
     }
     if (msg?.action === 'SSU_AUTOFILL') {

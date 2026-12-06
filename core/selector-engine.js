@@ -62,9 +62,137 @@
     return true;
   }
 
+  const SELECT_ALIASES = {
+    m: ['male', 'boy', 'boys', 'કુમાર'],
+    male: ['m', 'boy', 'boys', 'કુમાર'],
+    f: ['female', 'girl', 'girls', 'કન્યા'],
+    female: ['f', 'girl', 'girls', 'કન્યા'],
+    obc: ['sebc', 'socially and educationally backward', 'obc / sebc'],
+    sebc: ['obc', 'socially and educationally backward', 'obc / sebc'],
+    gen: ['general', 'unreserved', 'open'],
+    general: ['gen', 'unreserved', 'open'],
+    y: ['yes', 'true', '1', 'હા'],
+    n: ['no', 'false', '0', 'ના']
+  };
+
+  function normText(s) {
+    return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  function setSelectValue(el, value) {
+    if (!el || el.tagName !== 'SELECT' || value === undefined || value === null) return false;
+    const raw = String(value).trim();
+    if (!raw) return false;
+    const target = normText(raw);
+    const opts = Array.from(el.options || []);
+    if (opts.length === 0) return false;
+
+    let match =
+      opts.find((o) => normText(o.value) === target) ||
+      opts.find((o) => normText(o.text) === target);
+
+    if (!match && SELECT_ALIASES[target]) {
+      const aliases = SELECT_ALIASES[target];
+      match = opts.find((o) => {
+        const ov = normText(o.value);
+        const ot = normText(o.text);
+        return aliases.some((a) => ov === a || ot === a || ot.includes(a));
+      });
+    }
+
+    if (!match) {
+      match = opts.find((o) => {
+        const ot = normText(o.text);
+        if (!ot || ot.startsWith('--') || ot.includes('select')) return false;
+        return ot.includes(target) || (target.length >= 3 && target.includes(ot));
+      });
+    }
+
+    if (!match || el.value === match.value) return false;
+    el.focus();
+    el.value = match.value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    el.dispatchEvent(new Event('blur', { bubbles: true }));
+    el.style.outline = '2px solid #10b981';
+    return true;
+  }
+
+  async function fillCascadingSelects(items = [], waitMs = 650) {
+    let filled = 0;
+    for (const [resolver, val] of items) {
+      if (val === undefined || val === null || String(val).trim() === '') continue;
+      const el = typeof resolver === 'function' ? resolver() : resolver;
+      if (!el) continue;
+      const changed = setSelectValue(el, val);
+      if (changed) {
+        filled++;
+        const hasPostBack = Boolean(el.getAttribute('onchange') || el.dataset?.cascading);
+        if (hasPostBack) {
+          await new Promise((r) => setTimeout(r, waitMs));
+        }
+      }
+    }
+    return filled;
+  }
+
+  function findSelectLabel(sel) {
+    if (sel.id) {
+      const lbl = document.querySelector(`label[for="${CSS.escape(sel.id)}"]`);
+      if (lbl && lbl.innerText.trim()) return lbl.innerText.trim();
+    }
+    const td = sel.closest('td');
+    if (td && td.previousElementSibling) {
+      const prevTxt = td.previousElementSibling.innerText.replace(/[*:\s]+/g, ' ').trim();
+      if (prevTxt && prevTxt.length < 60) return prevTxt;
+    }
+    const group = sel.closest('.form-group, .col-md-3, .col-md-4, .col-md-6, div');
+    if (group) {
+      const lbl = group.querySelector('label, span.lbl, strong');
+      if (lbl && lbl.innerText.trim() && lbl.innerText.trim().length < 60) {
+        return lbl.innerText.replace(/[*:\s]+/g, ' ').trim();
+      }
+    }
+    return (sel.getAttribute('aria-label') || sel.id || sel.name || 'Dropdown')
+      .replace(/^ctl\d+_ContentPlaceHolder1_(TabContainer1_)?/i, '')
+      .replace(/^(ddl|cmb|sel)/i, '')
+      .trim();
+  }
+
+  function scrapeAllSelects(portalId = '', root = document) {
+    const selects = Array.from(root.querySelectorAll('select'));
+    const schema = [];
+    for (const sel of selects) {
+      const fieldId = sel.id || sel.name || '';
+      if (!fieldId) continue;
+      const options = Array.from(sel.options || [])
+        .map((o) => ({ value: String(o.value || '').trim(), text: String(o.text || '').replace(/\s+/g, ' ').trim() }))
+        .filter((o) => o.text && !/^--\s*select/i.test(o.text) && !/^select\s+/i.test(o.text));
+      if (options.length === 0) continue;
+      const tabPane = sel.closest('.ajax__tab_panel, .tab-pane, fieldset');
+      const tabName = tabPane ? (tabPane.id || tabPane.getAttribute('aria-labelledby') || 'Tab') : 'Main';
+      schema.push({
+        fieldId,
+        label: findSelectLabel(sel),
+        tabName: tabName.replace(/^ctl\d+_ContentPlaceHolder1_TabContainer1_/i, ''),
+        options
+      });
+    }
+    return {
+      portalId,
+      url: window.location.href,
+      capturedAt: new Date().toISOString(),
+      count: schema.length,
+      selects: schema
+    };
+  }
+
   global.SSUSelectorEngine = {
     queryFirst,
     queryAllFirst,
-    setInputValue
+    setInputValue,
+    setSelectValue,
+    fillCascadingSelects,
+    scrapeAllSelects
   };
 })(window);

@@ -174,12 +174,43 @@
       if (val && E.setInputValue(document.getElementById(id), val)) filled++;
     }
 
-    return { ok: true, msg: `GSSP Auto-Fill updated ${filled} fields for ${stu.name || 'student'}.` };
+    // Universal Cascading Dropdowns across GSSP Tabs (matches exact value, text, or fuzzy alias)
+    const selectPairs = [
+      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlGender', 'select[id*="ddlGender"]']), stu.gender],
+      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCategory', 'select[id*="ddlCategory"]']), stu.category],
+      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCaste', 'select[id*="ddlCaste"]']), stu.caste],
+      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlStd', 'select[id*="ddlStd"]', 'select[id*="ddlClass"]']), stu.stdClass],
+      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlHosteller', 'select[id*="Hostel"]']), stu.hostelType],
+      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlDistrict', 'select[id*="ddlDistrict"]']), stu.district],
+      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlTaluka', 'select[id*="ddlTaluka"]']), stu.taluka],
+      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlVillage', 'select[id*="ddlVillage"]']), stu.village || stu.habitation],
+      [() => E.queryFirst(['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_ddlBankName', 'select[id*="ddlBank"]']), stu.bankName]
+    ];
+    filled += await E.fillCascadingSelects(selectPairs, 650);
+
+    return { ok: true, msg: `GSSP Auto-Fill updated ${filled} fields (text + dropdowns) for ${stu.name || 'student'}.` };
+  }
+
+  async function handleScrapeDropdowns() {
+    const schema = window.SSUSelectorEngine.scrapeAllSelects(PORTAL_ID);
+    if (!schema.selects.length) {
+      return { ok: false, portalId: PORTAL_ID, error: 'No dropdowns found on this page. Open Student Entry form first.' };
+    }
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage(
+        { type: 'SSU_STORE_PORTAL_DROPDOWNS', portalId: PORTAL_ID, schema },
+        (res) => resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: schema.count, schema })
+      );
+    });
   }
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg?.action === 'SSU_SCRAPE') {
       handleScrape().then(sendResponse);
+      return true;
+    }
+    if (msg?.action === 'SSU_SCRAPE_DROPDOWNS') {
+      handleScrapeDropdowns().then(sendResponse);
       return true;
     }
     if (msg?.action === 'SSU_AUTOFILL') {

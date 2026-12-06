@@ -12,6 +12,7 @@ import {
 
 const MASTER_STUDENTS_KEY = 'ssu_master_students';
 const PORTAL_KPIS_KEY = 'ssu_portal_kpis';
+const PORTAL_DROPDOWNS_KEY = 'ssu_portal_dropdowns';
 
 const PORTAL_URL_PATTERNS = {
   udise: ['*://*.udiseplus.gov.in/*'],
@@ -141,6 +142,27 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         sendResponse({ ok: true, totalStored: merged.length });
         break;
       }
+      case 'SSU_STORE_PORTAL_DROPDOWNS': {
+        const prev = (await chrome.storage.local.get([PORTAL_DROPDOWNS_KEY]))[PORTAL_DROPDOWNS_KEY] || {};
+        prev[msg.portalId || 'unknown'] = msg.schema || {};
+        await chrome.storage.local.set({ [PORTAL_DROPDOWNS_KEY]: prev });
+        sendResponse({ ok: true, portalId: msg.portalId, count: msg.schema?.count || 0 });
+        break;
+      }
+      case 'SSU_SYNC_DROPDOWNS_TO_SHEET': {
+        const settings = await getSettings();
+        const stored = await chrome.storage.local.get([PORTAL_DROPDOWNS_KEY]);
+        const dropdowns = msg.dropdowns || stored[PORTAL_DROPDOWNS_KEY] || {};
+        const result = await pushToSchoolSheet(settings.sheetWebAppUrl, {
+          action: 'sync_portal_dropdowns',
+          key: settings.licenseKey || '',
+          udiseCode: settings.udiseCode || '',
+          portalId: msg.portalId || 'all',
+          data: dropdowns
+        });
+        sendResponse({ ok: true, result });
+        break;
+      }
       case 'SSU_SYNC_TO_SHEET': {
         const settings = await getSettings();
         const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY]);
@@ -237,6 +259,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           const resp = await sendToPortalTab(payload.portalId, { action: 'SSU_SCRAPE' });
           const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY]);
           sendResponse({ ...resp, students: stored[MASTER_STUDENTS_KEY] || [] });
+          break;
+        }
+        if (action === 'SCRAPE_DROPDOWNS' && payload?.portalId) {
+          const resp = await sendToPortalTab(payload.portalId, { action: 'SSU_SCRAPE_DROPDOWNS' });
+          const stored = await chrome.storage.local.get([PORTAL_DROPDOWNS_KEY]);
+          sendResponse({ ...resp, dropdowns: stored[PORTAL_DROPDOWNS_KEY] || {} });
+          break;
+        }
+        if (action === 'GET_PORTAL_DROPDOWNS') {
+          const stored = await chrome.storage.local.get([PORTAL_DROPDOWNS_KEY]);
+          sendResponse({ ok: true, dropdowns: stored[PORTAL_DROPDOWNS_KEY] || {} });
           break;
         }
         if (action === 'AUTOFILL_PORTAL' && payload?.portalId) {

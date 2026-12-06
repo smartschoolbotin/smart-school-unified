@@ -255,6 +255,11 @@ function handleGet(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
 
   try {
+    if (action === "get_portal_dropdowns") {
+      return ContentService.createTextOutput(getPortalDropdowns())
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
     if (action === "get_pending" || action === "mark_synced" || action === "mark_error" || action === "get_students") {
       var check = verifyLicense(e.parameter.key);
       if (!check.valid) {
@@ -412,6 +417,12 @@ function handlePost(e) {
     if (payload.action === "sync_students" || payload.action === "sync_unified_students") {
       var result = upsertStudentsByClass(payload.data || [], payload.className || "");
       return ContentService.createTextOutput(JSON.stringify(result))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (payload.action === "sync_portal_dropdowns") {
+      var ddRes = JSON.parse(syncPortalDropdowns(payload.data || {}, payload.portalId || "all"));
+      return ContentService.createTextOutput(JSON.stringify(ddRes))
         .setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -670,6 +681,9 @@ function updateSingleStudentData(data) {
     }
 
     var updates = {
+      "GENDER": data.gender,
+      "CATEGORY": data.category,
+      "CASTE": data.caste,
       "NEW INCOME": data.income,
       "NEW HOSTEL TYPE": data.hostel,
       "NEW MOBILE": data.mobile,
@@ -827,6 +841,139 @@ function getNipunReport(std, subject) {
 }
 
 /**
+ * UNIVERSAL PORTAL DROPDOWN SCHEMA SYNC & GOOGLE SHEET DATA VALIDATION ALIGNMENT
+ * Stores scraped <select> options from all bots (GSSP, SSA, UDISE+, Xamta) into PORTAL_DROPDOWNS
+ * and applies matching Data Validation dropdowns directly onto Class sheets.
+ */
+function syncPortalDropdowns(dropdownMap, portalId) {
+  try {
+    var map = typeof dropdownMap === "string" ? JSON.parse(dropdownMap) : (dropdownMap || {});
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName("PORTAL_DROPDOWNS");
+    if (!sh) {
+      sh = ss.insertSheet("PORTAL_DROPDOWNS");
+      sh.appendRow(["PortalID", "FieldID", "Label", "TabName", "OptionCount", "OptionsText", "OptionsJSON", "UpdatedAt"]);
+      sh.getRange(1, 1, 1, 8).setFontWeight("bold").setBackground("#ede9fe");
+    }
+
+    var existing = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 8).getValues() : [];
+    var rowMap = {};
+    for (var i = 0; i < existing.length; i++) {
+      var k = String(existing[i][0] || "") + "::" + String(existing[i][1] || "");
+      if (k !== "::") rowMap[k] = existing[i];
+    }
+
+    var now = Utilities.formatDate(new Date(), "Asia/Kolkata", "dd/MM/yyyy HH:mm:ss");
+    var targetPortals = (portalId && portalId !== "all" && map[portalId]) ? [portalId] : Object.keys(map);
+    var totalFields = 0;
+
+    targetPortals.forEach(function (pid) {
+      var schema = map[pid];
+      var selects = (schema && Array.isArray(schema.selects)) ? schema.selects : [];
+      selects.forEach(function (sel) {
+        if (!sel || !sel.fieldId) return;
+        var opts = Array.isArray(sel.options) ? sel.options : [];
+        var texts = opts.map(function (o) { return String(o.text || o.value || "").trim(); }).filter(Boolean);
+        var key = pid + "::" + sel.fieldId;
+        rowMap[key] = [
+          pid,
+          sel.fieldId,
+          sel.label || sel.fieldId,
+          sel.tabName || "Main",
+          opts.length,
+          texts.slice(0, 120).join(" | "),
+          JSON.stringify(opts.slice(0, 250)),
+          now
+        ];
+        totalFields++;
+      });
+    });
+
+    var outRows = Object.keys(rowMap).map(function (k) { return rowMap[k]; });
+    if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 8).clearContent();
+    if (outRows.length > 0) sh.getRange(2, 1, outRows.length, 8).setValues(outRows).setNumberFormat("@");
+
+    applyAlignedDropdownValidations(ss, outRows);
+    return JSON.stringify({ success: true, totalFields: totalFields, totalStored: outRows.length, msg: totalFields + " પોર્ટલ ડ્રોપડાઉન Google Sheet સાથે Align થઈ ગયા!" });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
+  }
+}
+
+function applyAlignedDropdownValidations(ss, rows) {
+  var colRules = {
+    "GENDER": /gender/i,
+    "CATEGORY": /category|soccat/i,
+    "CASTE": /caste/i,
+    "NEW HOSTEL TYPE": /hostel/i,
+    "NEW BANK NAME": /bankname|ddlbank/i,
+    "BANK NAME": /bankname|ddlbank/i
+  };
+
+  var optionsByCol = {};
+  (rows || []).forEach(function (r) {
+    var fieldKey = String(r[1] || "") + " " + String(r[2] || "");
+    var opts = [];
+    try { opts = JSON.parse(r[6] || "[]"); } catch (e) {}
+    var texts = opts.map(function (o) { return String(o.text || "").trim(); }).filter(Boolean).slice(0, 100);
+    if (texts.length === 0) return;
+    Object.keys(colRules).forEach(function (colName) {
+      if (colRules[colName].test(fieldKey) && (!optionsByCol[colName] || texts.length > optionsByCol[colName].length)) {
+        optionsByCol[colName] = texts;
+      }
+    });
+  });
+
+  if (Object.keys(optionsByCol).length === 0) return;
+  var sheets = ss.getSheets();
+  for (var s = 0; s < sheets.length; s++) {
+    var sh = sheets[s];
+    var sName = sh.getName();
+    if (sName.indexOf("Class") === -1 && sName !== "Portal_Data") continue;
+    var maxCols = sh.getLastColumn();
+    var maxRows = Math.max(sh.getLastRow(), 50);
+    if (maxCols < 1) continue;
+    var headers = sh.getRange(1, 1, 1, maxCols).getValues()[0].map(function (h) { return String(h).toUpperCase().trim(); });
+    Object.keys(optionsByCol).forEach(function (colName) {
+      var colIdx = headers.indexOf(colName);
+      if (colIdx !== -1) {
+        var rule = SpreadsheetApp.newDataValidation()
+          .requireValueInList(optionsByCol[colName], true)
+          .setAllowInvalid(true)
+          .build();
+        sh.getRange(2, colIdx + 1, maxRows - 1, 1).setDataValidation(rule);
+      }
+    });
+  }
+}
+
+function getPortalDropdowns() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName("PORTAL_DROPDOWNS");
+    if (!sh || sh.getLastRow() < 2) return JSON.stringify({ success: true, data: {} });
+    var vals = sh.getDataRange().getValues();
+    var byPortal = {};
+    for (var i = 1; i < vals.length; i++) {
+      var pid = String(vals[i][0] || "").trim();
+      if (!pid) continue;
+      if (!byPortal[pid]) byPortal[pid] = { portalId: pid, selects: [] };
+      var opts = [];
+      try { opts = JSON.parse(vals[i][6] || "[]"); } catch (e) {}
+      byPortal[pid].selects.push({
+        fieldId: vals[i][1],
+        label: vals[i][2],
+        tabName: vals[i][3],
+        options: opts
+      });
+    }
+    return JSON.stringify({ success: true, data: byPortal });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
+  }
+}
+
+/**
  * PUBLISH YEARLY RESULTS (BV -> Std 8): Batch-writes current year summary into YEARLY_HISTORY tab
  * Fast even for 500+ students x 9 years (~4500 compact rows = <0.3s lookup)
  */
@@ -973,6 +1120,139 @@ function getTeachersMaster() {
       out.push({ name: vals[i][0], email: vals[i][1], mobile: vals[i][2], role: vals[i][3], subjects: vals[i][4], classes: vals[i][5], teacherId: vals[i][6] });
     }
     return JSON.stringify({ success: true, data: out });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
+  }
+}
+
+/**
+ * UNIVERSAL PORTAL DROPDOWN SCHEMA SYNC & GOOGLE SHEET DATA VALIDATION ALIGNMENT
+ * Stores scraped <select> options from all bots (GSSP, SSA, UDISE+, Xamta) into PORTAL_DROPDOWNS
+ * and applies matching Data Validation dropdowns directly onto Class sheets.
+ */
+function syncPortalDropdowns(dropdownMap, portalId) {
+  try {
+    var map = typeof dropdownMap === "string" ? JSON.parse(dropdownMap) : (dropdownMap || {});
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName("PORTAL_DROPDOWNS");
+    if (!sh) {
+      sh = ss.insertSheet("PORTAL_DROPDOWNS");
+      sh.appendRow(["PortalID", "FieldID", "Label", "TabName", "OptionCount", "OptionsText", "OptionsJSON", "UpdatedAt"]);
+      sh.getRange(1, 1, 1, 8).setFontWeight("bold").setBackground("#ede9fe");
+    }
+
+    var existing = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 8).getValues() : [];
+    var rowMap = {};
+    for (var i = 0; i < existing.length; i++) {
+      var k = String(existing[i][0] || "") + "::" + String(existing[i][1] || "");
+      if (k !== "::") rowMap[k] = existing[i];
+    }
+
+    var now = Utilities.formatDate(new Date(), "Asia/Kolkata", "dd/MM/yyyy HH:mm:ss");
+    var targetPortals = (portalId && portalId !== "all" && map[portalId]) ? [portalId] : Object.keys(map);
+    var totalFields = 0;
+
+    targetPortals.forEach(function (pid) {
+      var schema = map[pid];
+      var selects = (schema && Array.isArray(schema.selects)) ? schema.selects : [];
+      selects.forEach(function (sel) {
+        if (!sel || !sel.fieldId) return;
+        var opts = Array.isArray(sel.options) ? sel.options : [];
+        var texts = opts.map(function (o) { return String(o.text || o.value || "").trim(); }).filter(Boolean);
+        var key = pid + "::" + sel.fieldId;
+        rowMap[key] = [
+          pid,
+          sel.fieldId,
+          sel.label || sel.fieldId,
+          sel.tabName || "Main",
+          opts.length,
+          texts.slice(0, 120).join(" | "),
+          JSON.stringify(opts.slice(0, 250)),
+          now
+        ];
+        totalFields++;
+      });
+    });
+
+    var outRows = Object.keys(rowMap).map(function (k) { return rowMap[k]; });
+    if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 8).clearContent();
+    if (outRows.length > 0) sh.getRange(2, 1, outRows.length, 8).setValues(outRows).setNumberFormat("@");
+
+    applyAlignedDropdownValidations(ss, outRows);
+    return JSON.stringify({ success: true, totalFields: totalFields, totalStored: outRows.length, msg: totalFields + " પોર્ટલ ડ્રોપડાઉન Google Sheet સાથે Align થઈ ગયા!" });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
+  }
+}
+
+function applyAlignedDropdownValidations(ss, rows) {
+  var colRules = {
+    "GENDER": /gender/i,
+    "CATEGORY": /category|soccat/i,
+    "CASTE": /caste/i,
+    "NEW HOSTEL TYPE": /hostel/i,
+    "NEW BANK NAME": /bankname|ddlbank/i,
+    "BANK NAME": /bankname|ddlbank/i
+  };
+
+  var optionsByCol = {};
+  (rows || []).forEach(function (r) {
+    var fieldKey = String(r[1] || "") + " " + String(r[2] || "");
+    var opts = [];
+    try { opts = JSON.parse(r[6] || "[]"); } catch (e) {}
+    var texts = opts.map(function (o) { return String(o.text || "").trim(); }).filter(Boolean).slice(0, 100);
+    if (texts.length === 0) return;
+    Object.keys(colRules).forEach(function (colName) {
+      if (colRules[colName].test(fieldKey) && (!optionsByCol[colName] || texts.length > optionsByCol[colName].length)) {
+        optionsByCol[colName] = texts;
+      }
+    });
+  });
+
+  if (Object.keys(optionsByCol).length === 0) return;
+  var sheets = ss.getSheets();
+  for (var s = 0; s < sheets.length; s++) {
+    var sh = sheets[s];
+    var sName = sh.getName();
+    if (sName.indexOf("Class") === -1 && sName !== "Portal_Data") continue;
+    var maxCols = sh.getLastColumn();
+    var maxRows = Math.max(sh.getLastRow(), 50);
+    if (maxCols < 1) continue;
+    var headers = sh.getRange(1, 1, 1, maxCols).getValues()[0].map(function (h) { return String(h).toUpperCase().trim(); });
+    Object.keys(optionsByCol).forEach(function (colName) {
+      var colIdx = headers.indexOf(colName);
+      if (colIdx !== -1) {
+        var rule = SpreadsheetApp.newDataValidation()
+          .requireValueInList(optionsByCol[colName], true)
+          .setAllowInvalid(true)
+          .build();
+        sh.getRange(2, colIdx + 1, maxRows - 1, 1).setDataValidation(rule);
+      }
+    });
+  }
+}
+
+function getPortalDropdowns() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName("PORTAL_DROPDOWNS");
+    if (!sh || sh.getLastRow() < 2) return JSON.stringify({ success: true, data: {} });
+    var vals = sh.getDataRange().getValues();
+    var byPortal = {};
+    for (var i = 1; i < vals.length; i++) {
+      var pid = String(vals[i][0] || "").trim();
+      if (!pid) continue;
+      if (!byPortal[pid]) byPortal[pid] = { portalId: pid, selects: [] };
+      var opts = [];
+      try { opts = JSON.parse(vals[i][6] || "[]"); } catch (e) {}
+      byPortal[pid].selects.push({
+        fieldId: vals[i][1],
+        label: vals[i][2],
+        tabName: vals[i][3],
+        options: opts
+      });
+    }
+    return JSON.stringify({ success: true, data: byPortal });
   } catch (e) {
     return JSON.stringify({ success: false, msg: e.toString() });
   }

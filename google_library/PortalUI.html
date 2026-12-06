@@ -91,6 +91,7 @@
         <button data-portal="udise" onclick="autoFillStudent('udise', 0)" class="ext-portal-btn bg-sky-700 hover:bg-sky-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold">⚡ Fill UDISE+</button>
         <button data-portal="ss_gujarat" onclick="autoFillStudent('ss_gujarat', 0)" class="ext-portal-btn bg-teal-700 hover:bg-teal-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold">⚡ Fill SSA</button>
         <button data-portal="digital_gujarat" onclick="autoFillStudent('digital_gujarat', 0)" class="ext-portal-btn bg-violet-700 hover:bg-violet-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold">⚡ Fill GSSP</button>
+        <button onclick="syncAllPortalDropdowns()" class="bg-fuchsia-700 hover:bg-fuchsia-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🎛️ Sync Dropdowns</button>
         <button onclick="printClassRegister()" class="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🖨️ Print Register</button>
         <button onclick="openPatrakBuilder()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📋 Patrak Builder</button>
         <button onclick="publishOnlineResults()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📢 Publish Results</button>
@@ -200,11 +201,15 @@
       </div>
       <form onsubmit="saveModalData(event)" class="grid grid-cols-2 md:grid-cols-3 gap-3">
         <input type="hidden" id="editSsa"><input type="hidden" id="editPen">
+        <div><label class="text-[10px] text-slate-400">Gender (Aligned)</label><select id="editGender" class="form-input"></select></div>
+        <div><label class="text-[10px] text-slate-400">Category (Aligned)</label><select id="editCategory" class="form-input"></select></div>
+        <div><label class="text-[10px] text-slate-400">Caste (Aligned)</label><select id="editCaste" class="form-input"></select></div>
+        <div><label class="text-[10px] text-slate-400">Hostel Type (Aligned)</label><select id="editHostelType" class="form-input"></select></div>
         <div><label class="text-[10px] text-slate-400">Income</label><input id="editIncome" type="number" class="form-input"></div>
         <div><label class="text-[10px] text-slate-400">Mobile (10 digits)</label><input id="editMobile" maxlength="10" class="form-input"></div>
         <div><label class="text-[10px] text-slate-400">Aadhaar</label><input id="editAadhar" maxlength="12" class="form-input"></div>
         <div><label class="text-[10px] text-slate-400">IFSC (Auto-Lookup)</label><input id="editIfsc" onkeyup="verifyIFSC(this.value)" class="form-input uppercase"></div>
-        <div><label class="text-[10px] text-slate-400">Bank Name</label><input id="editBankName" class="form-input"></div>
+        <div><label class="text-[10px] text-slate-400">Bank Name (Aligned)</label><input id="editBankName" list="bankNameList" class="form-input"><datalist id="bankNameList"></datalist></div>
         <div><label class="text-[10px] text-slate-400">Bank Account</label><input id="editBankAcc" class="form-input"></div>
         <div class="col-span-2 md:col-span-3 flex justify-end gap-2 mt-2">
           <button type="submit" class="px-5 py-2 rounded-lg bg-[#38bdf8] text-slate-950 font-bold text-xs">💾 Save & Queue for Bot</button>
@@ -217,6 +222,7 @@
 
   <script>
     let masterData = [], filteredData = [], currentUserRole = '', currentTeacherGrade = '';
+    let portalDropdowns = {};
     let schoolCfg = { schoolName: 'SMART SCHOOL', udiseCode: '', taluka: '', district: '', academicYear: '2026-27' };
     const pendingExt = new Map(); let extSeq = 1;
 
@@ -294,6 +300,88 @@
       const resp = await callExt('AUTOFILL_PORTAL', { portalId, studentIdx: idx });
       toast(resp.ok ? (resp.data?.msg || 'Auto-Filled!') : (resp.error || 'Auto-Fill failed'));
     }
+
+    async function syncAllPortalDropdowns() {
+      const portals = ['digital_gujarat', 'ss_gujarat', 'udise'];
+      let capturedCount = 0;
+      for (const pid of portals) {
+        const resp = await callExt('SCRAPE_DROPDOWNS', { portalId: pid });
+        if (resp.ok && resp.data?.dropdowns) {
+          portalDropdowns = Object.assign(portalDropdowns, resp.data.dropdowns);
+          capturedCount += resp.data.count || 0;
+        }
+      }
+      if (capturedCount === 0) {
+        toast('Open any portal student form tab first, then click Sync Dropdowns.');
+        return;
+      }
+      populateAlignedSelects();
+      callServer('syncPortalDropdowns', portalDropdowns, 'all')
+        .then((res) => {
+          const parsed = typeof res === 'string' ? JSON.parse(res) : res;
+          toast(parsed?.msg || `Aligned ${capturedCount} dropdowns!`);
+        })
+        .catch(() => toast(`Captured ${capturedCount} dropdowns in HTML UI!`));
+    }
+
+    function findDropdownOptions(regex, fallbackOpts = []) {
+      const all = [];
+      Object.values(portalDropdowns || {}).forEach((schema) => {
+        (schema?.selects || []).forEach((s) => {
+          if (regex.test(`${s.fieldId} ${s.label}`) && Array.isArray(s.options) && s.options.length > 0) {
+            all.push(...s.options);
+          }
+        });
+      });
+      const seen = new Set();
+      const dedup = [];
+      all.forEach((o) => {
+        const t = String(o.text || o.value || '').trim();
+        if (t && !seen.has(t.toLowerCase())) { seen.add(t.toLowerCase()); dedup.push(t); }
+      });
+      return dedup.length > 0 ? dedup : fallbackOpts;
+    }
+
+    function fillSelectOptions(elId, opts, currentVal = '') {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.innerHTML = '<option value="">-- Select --</option>' +
+        opts.map((o) => `<option value="${o.replace(/"/g, '&quot;')}">${o}</option>`).join('');
+      if (currentVal) {
+        const norm = String(currentVal).trim().toLowerCase();
+        const found = opts.find((o) => o.toLowerCase() === norm || o.toLowerCase().includes(norm));
+        if (found) el.value = found;
+        else {
+          const opt = document.createElement('option');
+          opt.value = currentVal; opt.textContent = currentVal + ' (Sheet)';
+          el.appendChild(opt); el.value = currentVal;
+        }
+      }
+    }
+
+    function populateAlignedSelects() {
+      const genders = findDropdownOptions(/gender/i, ['Male', 'Female', 'Transgender']);
+      const cats = findDropdownOptions(/category|soccat/i, ['GEN', 'SC', 'ST', 'SEBC', 'OBC', 'EWS']);
+      const castes = findDropdownOptions(/caste/i, ['GENERAL', 'SC', 'ST', 'SEBC / OBC']);
+      const hostels = findDropdownOptions(/hostel/i, ['Not Applicable', 'Private Hostel', 'Government Hostel']);
+      const banks = findDropdownOptions(/bankname|ddlbank/i, []);
+
+      fillSelectOptions('editGender', genders);
+      fillSelectOptions('editCategory', cats);
+      fillSelectOptions('editCaste', castes);
+      fillSelectOptions('editHostelType', hostels);
+      fillSelectOptions('globalHst', hostels);
+
+      const dl = document.getElementById('bankNameList');
+      if (dl && banks.length > 0) {
+        dl.innerHTML = banks.map((b) => `<option value="${b.replace(/"/g, '&quot;')}">`).join('');
+      }
+    }
+
+    callServer('getPortalDropdowns').then((raw) => {
+      const res = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (res?.data) { portalDropdowns = res.data; populateAlignedSelects(); }
+    }).catch(() => populateAlignedSelects());
 
     function selectRole(role) {
       currentUserRole = role;
@@ -427,9 +515,14 @@
 
     function openEdit(i) {
       const s = filteredData[i]; if (!s) return;
+      populateAlignedSelects();
       document.getElementById('editSsa').value = s.ssa || '';
       document.getElementById('editPen').value = s.pen || '';
       document.getElementById('modalStudentName').textContent = s.name || 'Edit';
+      fillSelectOptions('editGender', findDropdownOptions(/gender/i, ['Male', 'Female', 'Transgender']), s.gender || '');
+      fillSelectOptions('editCategory', findDropdownOptions(/category|soccat/i, ['GEN', 'SC', 'ST', 'SEBC', 'OBC', 'EWS']), s.category || '');
+      fillSelectOptions('editCaste', findDropdownOptions(/caste/i, ['GENERAL', 'SC', 'ST', 'SEBC / OBC']), s.caste || '');
+      fillSelectOptions('editHostelType', findDropdownOptions(/hostel/i, ['Not Applicable', 'Private Hostel', 'Government Hostel']), s.newHostel || '');
       document.getElementById('editIncome').value = s.newIncome || s.income || '';
       document.getElementById('editMobile').value = s.newMobile || s.mobile || '';
       document.getElementById('editAadhar').value = s.newAadharNo || s.aadharNo || '';
@@ -452,6 +545,10 @@
       const payload = {
         ssa: document.getElementById('editSsa').value,
         pen: document.getElementById('editPen').value,
+        gender: document.getElementById('editGender').value,
+        category: document.getElementById('editCategory').value,
+        caste: document.getElementById('editCaste').value,
+        hostel: document.getElementById('editHostelType').value,
         income: document.getElementById('editIncome').value,
         mobile: document.getElementById('editMobile').value,
         aadharNo: document.getElementById('editAadhar').value,
