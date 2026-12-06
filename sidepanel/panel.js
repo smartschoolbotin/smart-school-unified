@@ -398,6 +398,55 @@ document.getElementById('btnRunDoctor').addEventListener('click', async () => {
   }
 });
 
+// Plug & Play Magic Setup Code (SSU1:...)
+document.getElementById('btnActivateMagic')?.addEventListener('click', async () => {
+  const raw = (document.getElementById('inpMagicCode')?.value || '').trim();
+  if (!raw.startsWith('SSU1:')) {
+    addLog('Invalid Magic Code. Must start with SSU1:', 'err');
+    return;
+  }
+  try {
+    const json = decodeURIComponent(escape(atob(raw.slice(5))));
+    const cfg = JSON.parse(json);
+    const settings = {
+      udiseCode: String(cfg.u || cfg.udiseCode || '').trim(),
+      licenseKey: String(cfg.k || cfg.licenseKey || '').trim(),
+      sheetWebAppUrl: String(cfg.s || cfg.sheetWebAppUrl || '').trim(),
+      licenseApiUrl: String(cfg.a || cfg.licenseApiUrl || '').trim(),
+      mode: cfg.m || (String(cfg.u || '').startsWith('24') ? 'gujarat_3in1' : 'pan_india')
+    };
+    const res = await sendBg({ type: 'SSU_SAVE_SETTINGS', settings, keepMode: !settings.udiseCode });
+    if (res.ok) {
+      document.getElementById('inpUdise').value = settings.udiseCode;
+      document.getElementById('inpLicenseKey').value = settings.licenseKey;
+      document.getElementById('inpSheetUrl').value = settings.sheetWebAppUrl;
+      if (settings.licenseApiUrl) document.getElementById('inpLicenseApi').value = settings.licenseApiUrl;
+      document.getElementById('selMode').value = res.settings.mode;
+      applyModeVisibility(res.settings.mode, res.settings.allowedPortals, res.settings.planTier);
+      addLog(`Plug & Play Activated for UDISE ${settings.udiseCode || 'School'}!`, 'ok');
+      if (settings.sheetWebAppUrl) {
+        const pull = await sendBg({ type: 'SSU_FETCH_FROM_SHEET' });
+        if (pull.ok) await refreshStudentDropdown();
+      }
+    }
+  } catch {
+    addLog('Failed to decode Magic Setup Code.', 'err');
+  }
+});
+
+document.getElementById('btnCopyMagic')?.addEventListener('click', async () => {
+  const payload = {
+    u: document.getElementById('inpUdise').value.trim(),
+    k: document.getElementById('inpLicenseKey').value.trim(),
+    s: document.getElementById('inpSheetUrl').value.trim(),
+    m: document.getElementById('selMode').value
+  };
+  const code = 'SSU1:' + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  await navigator.clipboard.writeText(code).catch(() => {});
+  document.getElementById('inpMagicCode').value = code;
+  addLog('School Magic Setup Code copied! Share it with teachers.', 'ok');
+});
+
 // Settings
 document.getElementById('btnSaveSettings').addEventListener('click', async () => {
   const settings = {

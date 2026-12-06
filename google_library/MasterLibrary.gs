@@ -160,6 +160,7 @@ function initTabs() {
       .setFontWeight("bold").setBackground("#38bdf8").setFontColor("black");
     sheet.setFrozenRows(1);
   }
+  syncPortalDropdowns(getDefaultPortalDropdowns(), "all");
   return sheet;
 }
 
@@ -221,7 +222,9 @@ function dispatch(fnName, args) {
     saveActivityAheval: saveActivityAheval,
     getActivityAhevals: getActivityAhevals,
     saveTeachersMaster: saveTeachersMaster,
-    getTeachersMaster: getTeachersMaster
+    getTeachersMaster: getTeachersMaster,
+    syncPortalDropdowns: syncPortalDropdowns,
+    getPortalDropdowns: getPortalDropdowns
   };
   var fn = allowed[String(fnName || "").trim()];
   if (typeof fn !== "function") {
