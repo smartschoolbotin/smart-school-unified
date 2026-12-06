@@ -1,9 +1,22 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "source": "GCERT Gujarat (gcert.gujarat.gov.in) & GSSTB (gsbstb.online)",
   "updatedAt": "2026-12-06",
   "textbookPortalUrl": "https://gsbstb.online/",
   "gcertPortalUrl": "https://gcert.gujarat.gov.in/",
+  "months": {
+    "6": "જૂન (June)",
+    "7": "જુલાઈ (July)",
+    "8": "ઓગસ્ટ (August)",
+    "9": "સપ્ટેમ્બર (September)",
+    "10": "ઓક્ટોબર (October)",
+    "11": "નવેમ્બર (November)",
+    "12": "ડિસેમ્બર (December)",
+    "1": "જાન્યુઆરી (January)",
+    "2": "ફેબ્રુઆરી (February)",
+    "3": "માર્ચ (March)",
+    "4": "એપ્રિલ (April)"
+  },
   "classes": {
     "1": {
       "labelGu": "ધોરણ 1",
@@ -13,17 +26,17 @@
           "bookTitle": "કલરવ (ગુજરાતી)",
           "bookUrl": "https://gsbstb.online/",
           "chapters": [
-            { "ch": 1, "title": "શાળા તત્પરતા - ૧ (ચાંદો સૂરજ રમતા'તા)", "loCode": "GUJ-01-01", "loGu": "ચિત્રો જોઈને સરળ શબ્દો અને બાળગીતો બોલે તથા સમજે.", "loEn": "Recite simple rhymes and identify familiar words from pictures.", "pdfPage": 1 },
-            { "ch": 2, "title": "શાળા તત્પરતા - ૨ (અજબ જેવી વાત છે)", "loCode": "GUJ-01-02", "loGu": "શરીરના અંગો અને રોજિંદા અવાજોની ઓળખ કરે.", "loEn": "Identify body parts and everyday sounds.", "pdfPage": 12 },
-            { "ch": 3, "title": "અજબ જેવી વાત છે (કક્કો: ગ, મ, ન, જ)", "loCode": "GUJ-01-03", "loGu": "મૂળાક્ષરો ગ, મ, ન, જ ઓળખે, વાંચે અને લખે.", "loEn": "Recognize, read, and write primary Gujarati consonants.", "pdfPage": 24 }
+            { "ch": 1, "month": 6, "title": "શાળા તત્પરતા - ૧ (ચાંદો સૂરજ રમતા'તા)", "loCode": "GUJ-01-01", "loGu": "ચિત્રો જોઈને સરળ શબ્દો અને બાળગીતો બોલે તથા સમજે.", "loEn": "Recite simple rhymes and identify familiar words from pictures.", "activityGu": "બાળગીત અભિનય અને ચિત્ર ઓળખ રમત", "pdfPage": 1 },
+            { "ch": 2, "month": 7, "title": "શાળા તત્પરતા - ૨ (અજબ જેવી વાત છે)", "loCode": "GUJ-01-02", "loGu": "શરીરના અંગો અને રોજિંદા અવાજોની ઓળખ કરે.", "loEn": "Identify body parts and everyday sounds.", "activityGu": "અવાજ ઓળખો અને અંગ સ્પર્શ પ્રવૃત્તિ", "pdfPage": 12 },
+            { "ch": 3, "month": 8, "title": "અજબ જેવી વાત છે (કક્કો: ગ, મ, ન, જ)", "loCode": "GUJ-01-03", "loGu": "મૂળાક્ષરો ગ, મ, ન, જ ઓળખે, વાંચે અને લખે.", "loEn": "Recognize, read, and write primary Gujarati consonants.", "activityGu": "ફ્લેશકાર્ડ અને રેતીમાં મૂળાક્ષર લેખન", "pdfPage": 24 }
           ]
         },
         "Maths": {
           "bookTitle": "ગણિત ગમ્મત - ૧",
           "bookUrl": "https://gsbstb.online/",
           "chapters": [
-            { "ch": 1, "title": "આકારો અને જગ્યા", "loCode": "MAT-01-01", "loGu": "અંદર-બહાર, નાનું-મોટું અને આસપાસના આકારોની સમજ મેળવે.", "loEn": "Understand spatial concepts (inside-outside, big-small) and basic shapes.", "pdfPage": 1 },
-            { "ch": 2, "title": "૧ થી ૯ સુધીની સંખ્યા", "loCode": "MAT-01-02", "loGu": "૧ થી ૯ સુધીની વસ્તુઓ ગણે અને સંખ્યા સાથે જોડે.", "loEn": "Count objects from 1 to 9 and match with numerals.", "pdfPage": 21 }
+            { "ch": 1, "month": 6, "title": "આકારો અને જગ્યા", "loCode": "MAT-01-01", "loGu": "અંદર-બહાર, નાનું-મોટું અને આસપાસના આકારોની સમજ મેળવે.", "loEn": "Understand spatial concepts (inside-outside, big-small) and basic shapes.", "activityGu": "વસ્તુ વર્ગીકરણ અને આકાર ટ્રેસિંગ", "pdfPage": 1 },
+            { "ch": 2, "month": 7, "title": "૧ થી ૯ સુધીની સંખ્યા", "loCode": "MAT-01-02", "loGu": "૧ થી ૯ સુધીની વસ્તુઓ ગણે અને સંખ્યા સાથે જોડે.", "loEn": "Count objects from 1 to 9 and match with numerals.", "activityGu": "કાંકરા/મણકા ગણતરી પ્રવૃત્તિ", "pdfPage": 21 }
           ]
         }
       }
@@ -36,24 +49,24 @@
           "bookTitle": "કેકારવ (ગુજરાતી)",
           "bookUrl": "https://gsbstb.online/",
           "chapters": [
-            { "ch": 1, "title": "વાંદરાને વાંચતાં ન આવડે", "loCode": "GUJ-05-01", "loGu": "વાર્તા વાંચીને તેનો મુખ્ય ભાવ અને પ્રશ્નોના ઉત્તર પોતાની ભાષામાં આપે.", "loEn": "Read stories with comprehension and answer questions in own words.", "pdfPage": 1 },
-            { "ch": 2, "title": "પોટલાં ટપકે ટપ", "loCode": "GUJ-05-02", "loGu": "કવિતાનું લયબદ્ધ ગાન કરે અને નવા શબ્દોનો વાક્યમાં પ્રયોગ કરે.", "loEn": "Recite poems rhythmically and use new vocabulary in sentences.", "pdfPage": 14 }
+            { "ch": 1, "month": 6, "title": "વાંદરાને વાંચતાં ન આવડે", "loCode": "GUJ-05-01", "loGu": "વાર્તા વાંચીને તેનો મુખ્ય ભાવ અને પ્રશ્નોના ઉત્તર પોતાની ભાષામાં આપે.", "loEn": "Read stories with comprehension and answer questions in own words.", "activityGu": "વાર્તા કથન અને પાત્રાભિનય", "pdfPage": 1 },
+            { "ch": 2, "month": 7, "title": "પોટલાં ટપકે ટપ", "loCode": "GUJ-05-02", "loGu": "કવિતાનું લયબદ્ધ ગાન કરે અને નવા શબ્દોનો વાક્યમાં પ્રયોગ કરે.", "loEn": "Recite poems rhythmically and use new vocabulary in sentences.", "activityGu": "સમૂહ ગાન અને નવા શબ્દ-વાક્ય નિર્માણ", "pdfPage": 14 }
           ]
         },
         "Maths": {
           "bookTitle": "ગણિત ગમ્મત - ૫",
           "bookUrl": "https://gsbstb.online/",
           "chapters": [
-            { "ch": 1, "title": "રાષ્ટ્રીય ફળ: કેરી", "loCode": "MAT-05-01", "loGu": "મોટી સંખ્યાઓ વાંચે, લખે અને વ્યવહારુ દાખલા ગણે.", "loEn": "Read, write, and solve word problems with large numbers.", "pdfPage": 1 },
-            { "ch": 2, "title": "આકાર અને ખૂણા", "loCode": "MAT-05-02", "loGu": "કાટકોણ, લઘુકોણ અને ગુરુકોણની ઓળખ તથા વર્ગીકરણ કરે.", "loEn": "Identify and classify right, acute, and obtuse angles.", "pdfPage": 16 },
-            { "ch": 3, "title": "કેટલા ચોરસ?", "loCode": "MAT-05-03", "loGu": "નિયમિત અને અનિયમિત આકૃતિઓની પરિમિતિ અને ક્ષેત્રફળ શોધે.", "loEn": "Calculate perimeter and area using square grids.", "pdfPage": 34 }
+            { "ch": 1, "month": 6, "title": "રાષ્ટ્રીય ફળ: કેરી", "loCode": "MAT-05-01", "loGu": "મોટી સંખ્યાઓ વાંચે, લખે અને વ્યવહારુ દાખલા ગણે.", "loEn": "Read, write, and solve word problems with large numbers.", "activityGu": "બજાર ભાવપત્રક દ્વારા ગુણાકાર-ભાગાકાર રમત", "pdfPage": 1 },
+            { "ch": 2, "month": 7, "title": "આકાર અને ખૂણા", "loCode": "MAT-05-02", "loGu": "કાટકોણ, લઘુકોણ અને ગુરુકોણની ઓળખ તથા વર્ગીકરણ કરે.", "loEn": "Identify and classify right, acute, and obtuse angles.", "activityGu": "દીવાસળીની સળી અને ઘડિયાળના કાંટાથી ખૂણા બનાવવા", "pdfPage": 16 },
+            { "ch": 3, "month": 8, "title": "કેટલા ચોરસ?", "loCode": "MAT-05-03", "loGu": "નિયમિત અને અનિયમિત આકૃતિઓની પરિમિતિ અને ક્ષેત્રફળ શોધે.", "loEn": "Calculate perimeter and area using square grids.", "activityGu": "ગ્રાફ પેપર પર હથેળી અને પાંદડાનું ક્ષેત્રફળ માપવું", "pdfPage": 34 }
           ]
         },
         "Environment": {
           "bookTitle": "આસપાસ (પર્યાવરણ) - ૫",
           "bookUrl": "https://gsbstb.online/",
           "chapters": [
-            { "ch": 1, "title": "મજાની ઇન્દ્રિયો", "loCode": "EVS-05-01", "loGu": "પ્રાણીઓની અસાધારણ ઇન્દ્રિયો અને સંવેદનાઓની તુલના કરે.", "loEn": "Compare super senses and communication in animals.", "pdfPage": 1 }
+            { "ch": 1, "month": 6, "title": "મજાની ઇન્દ્રિયો", "loCode": "EVS-05-01", "loGu": "પ્રાણીઓની અસાધારણ ઇન્દ્રિયો અને સંવેદનાઓની તુલના કરે.", "loEn": "Compare super senses and communication in animals.", "activityGu": "ગંધ અને અવાજ ઓળખવાની વર્ગખંડ પ્રવૃત્તિ", "pdfPage": 1 }
           ]
         }
       }
@@ -66,15 +79,38 @@
           "bookTitle": "ગણિત - ૬",
           "bookUrl": "https://gsbstb.online/",
           "chapters": [
-            { "ch": 1, "title": "સંખ્યા પરિચય", "loCode": "MAT-06-01", "loGu": "ભારતીય અને આંતરરાષ્ટ્રીય પદ્ધતિ મુજબ મોટી સંખ્યાઓનો ઉપયોગ કરે.", "loEn": "Use large numbers in Indian and International place value systems.", "pdfPage": 1 },
-            { "ch": 3, "title": "સંખ્યા સાથે રમત", "loCode": "MAT-06-03", "loGu": "અવયવ, અવયવી, અવિભાજ્ય સંખ્યાઓ, ગુ.સા.અ. અને લ.સા.અ. શોધે.", "loEn": "Find factors, multiples, primes, HCF, and LCM.", "pdfPage": 46 }
+            { "ch": 1, "month": 6, "title": "સંખ્યા પરિચય", "loCode": "MAT-06-01", "loGu": "ભારતીય અને આંતરરાષ્ટ્રીય પદ્ધતિ મુજબ મોટી સંખ્યાઓનો ઉપયોગ કરે.", "loEn": "Use large numbers in Indian and International place value systems.", "activityGu": "સંખ્યા કાર્ડથી સૌથી મોટી/નાની સંખ્યા બનાવવી", "pdfPage": 1 },
+            { "ch": 3, "month": 8, "title": "સંખ્યા સાથે રમત", "loCode": "MAT-06-03", "loGu": "અવયવ, અવયવી, અવિભાજ્ય સંખ્યાઓ, ગુ.સા.અ. અને લ.સા.અ. શોધે.", "loEn": "Find factors, multiples, primes, HCF, and LCM.", "activityGu": "ઈરેટોસ્થિનિસની ચાળણી વડે અવિભાજ્ય સંખ્યા શોધવી", "pdfPage": 46 },
+            { "ch": 7, "month": 12, "title": "અપૂર્ણાંક સંખ્યાઓ", "loCode": "MAT-06-07", "loGu": "સમઅપૂર્ણાંક, શુદ્ધ-અશુદ્ધ અપૂર્ણાંક અને અપૂર્ણાંકોના સરવાળા-બાદબાકી કરે.", "loEn": "Identify equivalent fractions and perform addition/subtraction.", "activityGu": "કાગળની પટ્ટીઓ વાળીને અપૂર્ણાંક દર્શાવવા", "pdfPage": 133 }
           ]
         },
         "Science": {
           "bookTitle": "વિજ્ઞાન - ૬",
           "bookUrl": "https://gsbstb.online/",
           "chapters": [
-            { "ch": 1, "title": "ખોરાકના ઘટકો", "loCode": "SCI-06-01", "loGu": "કાર્બોદિત, પ્રોટીન, ચરબી, વિટામિન અને ખનિજ ક્ષારની પરીક્ષા કરે.", "loEn": "Test and identify nutrients in food components.", "pdfPage": 1 }
+            { "ch": 1, "month": 6, "title": "ખોરાકના ઘટકો", "loCode": "SCI-06-01", "loGu": "કાર્બોદિત, પ્રોટીન, ચરબી, વિટામિન અને ખનિજ ક્ષારની પરીક્ષા કરે.", "loEn": "Test and identify nutrients in food components.", "activityGu": "આયોડિન ટીંપાથી સ્ટાર્ચ પરીક્ષણ", "pdfPage": 1 }
+          ]
+        }
+      }
+    },
+    "7": {
+      "labelGu": "ધોરણ 7",
+      "labelEn": "Standard 7",
+      "subjects": {
+        "Science": {
+          "bookTitle": "વિજ્ઞાન - ૭",
+          "bookUrl": "https://gsbstb.online/",
+          "chapters": [
+            { "ch": 1, "month": 6, "title": "વનસ્પતિમાં પોષણ", "loCode": "SCI-07-01", "loGu": "સ્વયંપોષી અને પરપોષી પોષણ તથા પ્રકાશસંશ્લેષણ પ્રક્રિયા સમજાવે.", "loEn": "Explain autotrophic/heterotrophic nutrition and photosynthesis.", "activityGu": "પર્ણરંધ્રનું માઈક્રોસ્કોપ અવલોકન અને ચાર્ટ", "pdfPage": 1 },
+            { "ch": 4, "month": 8, "title": "ઉષ્મા (Heat)", "loCode": "SCI-07-04", "loGu": "ઉષ્માવહન, ઉષ્માનયન અને ઉષ્માવિકિરણના તફાવતો પ્રયોગ દ્વારા સમજાવે.", "loEn": "Differentiate conduction, convection, and radiation via experiments.", "activityGu": "ક્લિનિકલ અને લેબોરેટરી થર્મોમીટરથી તાપમાન માપન", "pdfPage": 35 },
+            { "ch": 10, "month": 12, "title": "સજીવોમાં શ્વસન", "loCode": "SCI-07-10", "loGu": "જારક અને અજારક શ્વસન તથા શ્વાસોચ્છ્વાસની ક્રિયાવિધિ સમજાવે.", "loEn": "Explain aerobic/anaerobic respiration and breathing mechanism.", "activityGu": "બોટલ અને ફુગ્ગાનું ફેફસાં મોડેલ બનાવવું", "pdfPage": 108 }
+          ]
+        },
+        "Maths": {
+          "bookTitle": "ગણિત - ૭",
+          "bookUrl": "https://gsbstb.online/",
+          "chapters": [
+            { "ch": 1, "month": 6, "title": "પૂર્ણાંક સંખ્યાઓ", "loCode": "MAT-07-01", "loGu": "ધન અને ઋણ પૂર્ણાંકોના ગુણાકાર અને ભાગાકારના ગુણધર્મો વાપરે.", "loEn": "Apply properties of multiplication and division of integers.", "activityGu": "સંખ્યારેખા પર પૂર્ણાંક કૂદકા રમત", "pdfPage": 1 }
           ]
         }
       }
@@ -87,15 +123,16 @@
           "bookTitle": "ગણિત - ૮ (NMMS તૈયારી)",
           "bookUrl": "https://gsbstb.online/",
           "chapters": [
-            { "ch": 1, "title": "સંમેય સંખ્યાઓ", "loCode": "MAT-08-01", "loGu": "સંમેય સંખ્યાઓના ગુણધર્મો અને સંખ્યારેખા પર નિરૂપણ કરે.", "loEn": "Apply properties of rational numbers and represent on number line.", "pdfPage": 1 },
-            { "ch": 2, "title": "એક ચલ સુરેખ સમીકરણ", "loCode": "MAT-08-02", "loGu": "રોજિંદા જીવનના વ્યવહારુ કોયડાઓ સુરેખ સમીકરણથી ઉકેલે.", "loEn": "Solve linear equations in one variable from word problems.", "pdfPage": 21 }
+            { "ch": 1, "month": 6, "title": "સંમેય સંખ્યાઓ", "loCode": "MAT-08-01", "loGu": "સંમેય સંખ્યાઓના ગુણધર્મો અને સંખ્યારેખા પર નિરૂપણ કરે.", "loEn": "Apply properties of rational numbers and represent on number line.", "activityGu": "સંમેય સંખ્યા કાર્ડ ક્રમિક ગોઠવણી", "pdfPage": 1 },
+            { "ch": 2, "month": 7, "title": "એક ચલ સુરેખ સમીકરણ", "loCode": "MAT-08-02", "loGu": "રોજિંદા જીવનના વ્યવહારુ કોયડાઓ સુરેખ સમીકરણથી ઉકેલે.", "loEn": "Solve linear equations in one variable from word problems.", "activityGu": "સંતુલિત ત્રાજવું મોડેલ દ્વારા સમીકરણ ઉકેલ", "pdfPage": 21 },
+            { "ch": 8, "month": 12, "title": "રાશિઓની તુલના (ટકા, નફો-ખોટ, ચક્રવૃદ્ધિ વ્યાજ)", "loCode": "MAT-08-08", "loGu": "ટકાવારી, વળતર, નફો-ખોટ અને ચક્રવૃદ્ધિ વ્યાજના NMMS સ્તરના દાખલા ગણે.", "loEn": "Solve percentage, discount, profit-loss, and compound interest problems.", "activityGu": "બેંક પાસબુક વ્યાજ ગણતરી અને NMMS પ્રશ્ન વર્કશોપ", "pdfPage": 117 }
           ]
         },
         "Science": {
           "bookTitle": "વિજ્ઞાન - ૮ (NMMS તૈયારી)",
           "bookUrl": "https://gsbstb.online/",
           "chapters": [
-            { "ch": 1, "title": "પાક ઉત્પાદન અને વ્યવસ્થાપન", "loCode": "SCI-08-01", "loGu": "ખરીફ અને રવી પાક તથા ખેતીની આધુનિક પદ્ધતિઓ સમજાવે.", "loEn": "Classify Kharif/Rabi crops and explain modern agricultural practices.", "pdfPage": 1 }
+            { "ch": 1, "month": 6, "title": "પાક ઉત્પાદન અને વ્યવસ્થાપન", "loCode": "SCI-08-01", "loGu": "ખરીફ અને રવી પાક તથા ખેતીની આધુનિક પદ્ધતિઓ સમજાવે.", "loEn": "Classify Kharif/Rabi crops and explain modern agricultural practices.", "activityGu": "વિવિધ બીજનો સંગ્રહ અને ટપક સિંચાઈ મોડેલ", "pdfPage": 1 }
           ]
         }
       }
