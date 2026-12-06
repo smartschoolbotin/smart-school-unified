@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Smart School Hub — Unified Multi-Project Portal</title>
+  <meta name="theme-color" content="#06b6d4" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -36,10 +38,16 @@
     .proj-card p { margin: 0 0 14px; font-size: 12px; color: #94a3b8; line-height: 1.5; }
     .proj-card button { padding: 9px 12px; border: none; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; color: #fff; background: #059669; }
     .proj-card.locked button { background: #475569; }
+    .notice-bar { display: none; background: linear-gradient(90deg, rgba(6,182,212,0.18), rgba(37,99,235,0.18)); border-bottom: 1px solid rgba(56,189,248,0.35); color: #e0f2fe; padding: 8px 16px; font-size: 12px; font-weight: 600; align-items: center; justify-content: space-between; gap: 10px; }
+    .notice-close { background: transparent; border: none; color: #94a3b8; cursor: pointer; font-size: 14px; font-weight: 800; }
     iframe#appFrame { flex: 1; width: 100%; border: none; display: none; background: #fff; }
   </style>
 </head>
 <body>
+  <div id="globalNoticeBar" class="notice-bar">
+    <span id="globalNoticeText"></span>
+    <button class="notice-close" onclick="document.getElementById('globalNoticeBar').style.display='none'">✕</button>
+  </div>
 
   <!-- 1. SINGLE UNIFIED LOGIN PAGE FOR ALL SCHOOLS -->
   <div id="loginView" class="login-wrap">
@@ -79,6 +87,7 @@
       </div>
       <div id="projTabs" class="proj-tabs"></div>
       <div style="display:flex;gap:8px;align-items:center;">
+        <button id="btnMagicLink" class="lang-pill" onclick="copyMagicLink()" title="Copy 1-Click School Setup Link">🔗 Setup Link</button>
         <button id="langBtnHub" class="lang-pill" onclick="toggleHubLang()">🌐 English</button>
         <button id="btnLogout" class="proj-tab" onclick="logoutHub()">🚪 Logout</button>
       </div>
@@ -161,6 +170,48 @@
 
     let hubLang = detectHubLang('');
     let activeSchool = null;
+    let cachedNotice = null;
+
+    async function loadGlobalNotice() {
+      const urls = [
+        'https://raw.githubusercontent.com/smartschoolbotin/smart-school-unified/main/config/notices.json',
+        '../config/notices.json'
+      ];
+      for (const u of urls) {
+        try {
+          const r = await fetch(u, { cache: 'no-store' });
+          if (r.ok) {
+            const data = await r.json();
+            if (data && data.active) {
+              cachedNotice = data;
+              renderNoticeBanner();
+            }
+            return;
+          }
+        } catch {}
+      }
+    }
+
+    function renderNoticeBanner() {
+      if (!cachedNotice || !cachedNotice.active) return;
+      const msg = hubLang === 'gu' ? (cachedNotice.messageGu || cachedNotice.messageEn) : (cachedNotice.messageEn || cachedNotice.messageGu);
+      if (!msg) return;
+      document.getElementById('globalNoticeText').textContent = '📢 ' + msg;
+      document.getElementById('globalNoticeBar').style.display = 'flex';
+    }
+
+    function copyMagicLink() {
+      if (!activeSchool) return;
+      const p = new URLSearchParams();
+      p.set('udise', activeSchool.udise);
+      if (activeSchool.unlocked.unified_5in1) p.set('u5', activeSchool.unlocked.unified_5in1);
+      if (activeSchool.unlocked.sna_sparsh) p.set('sparsh', activeSchool.unlocked.sna_sparsh);
+      if (activeSchool.unlocked.result_portal) p.set('res', activeSchool.unlocked.result_portal);
+      const link = `${location.origin}${location.pathname}?${p.toString()}`;
+      navigator.clipboard?.writeText(link).then(() => {
+        alert(hubLang === 'gu' ? '✅ 1-Click Magic Setup Link કોપી થઈ ગઈ! શાળાને મોકલી શકો છો.' : '✅ 1-Click Magic Setup Link copied! Ready to share.');
+      }).catch(() => prompt('Copy Setup Link:', link));
+    }
 
     function applyHubLang(lang) {
       hubLang = lang;
@@ -177,6 +228,7 @@
       const btnText = lang === 'gu' ? '🌐 English' : '🌐 ગુજરાતી';
       document.getElementById('langBtnLogin').textContent = btnText;
       document.getElementById('langBtnHub').textContent = btnText;
+      renderNoticeBanner();
       if (activeSchool) renderHub();
     }
 
@@ -223,19 +275,50 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      const lastUdise = Object.keys(localStorage).find((k) => k.startsWith('ssu_hub_'));
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+      loadGlobalNotice();
+
+      // 1-Click Magic Onboarding Link (?udise=...&u5=...&sparsh=...&res=...)
+      const qp = new URLSearchParams(location.search);
+      const qUdise = (qp.get('udise') || '').trim();
       let u = '';
-      if (lastUdise) {
-        try {
-          u = lastUdise.replace('ssu_hub_', '');
-          const saved = JSON.parse(localStorage.getItem(lastUdise) || '{}');
-          document.getElementById('inpUdise').value = u;
-          document.getElementById('inpUrlUnified').value = saved.unified_5in1 || '';
-          document.getElementById('inpUrlSparsh').value = saved.sna_sparsh || '';
-          document.getElementById('inpUrlResult').value = saved.result_portal || '';
-        } catch {}
+      if (qUdise) {
+        u = qUdise;
+        const magicUrls = {
+          unified_5in1: (qp.get('u5') || '').trim(),
+          sna_sparsh: (qp.get('sparsh') || '').trim(),
+          result_portal: (qp.get('res') || '').trim()
+        };
+        document.getElementById('inpUdise').value = u;
+        document.getElementById('inpUrlUnified').value = magicUrls.unified_5in1;
+        document.getElementById('inpUrlSparsh').value = magicUrls.sna_sparsh;
+        document.getElementById('inpUrlResult').value = magicUrls.result_portal;
+        localStorage.setItem('ssu_hub_' + u, JSON.stringify(magicUrls));
+      } else {
+        const lastUdise = Object.keys(localStorage).find((k) => k.startsWith('ssu_hub_'));
+        if (lastUdise) {
+          try {
+            u = lastUdise.replace('ssu_hub_', '');
+            const saved = JSON.parse(localStorage.getItem(lastUdise) || '{}');
+            document.getElementById('inpUdise').value = u;
+            document.getElementById('inpUrlUnified').value = saved.unified_5in1 || '';
+            document.getElementById('inpUrlSparsh').value = saved.sna_sparsh || '';
+            document.getElementById('inpUrlResult').value = saved.result_portal || '';
+          } catch {}
+        }
       }
       applyHubLang(detectHubLang(u));
+
+      // Keyboard Shortcuts: Alt+0 (Overview), Alt+1/2/3 (Projects)
+      window.addEventListener('keydown', (e) => {
+        if (!activeSchool || !e.altKey) return;
+        if (e.key === '0') showOverview();
+        if (e.key === '1') openProject('unified_5in1');
+        if (e.key === '2') openProject('sna_sparsh');
+        if (e.key === '3') openProject('result_portal');
+      });
     });
 
     function renderHub() {

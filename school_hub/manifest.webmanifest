@@ -1,0 +1,17 @@
+{
+  "name": "Smart School Unified Hub",
+  "short_name": "School Hub",
+  "description": "Unified 5-in-1 School Automation & ERP Hub with 100% School-Owned Google Sheet & Drive.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#06b6d4",
+  "icons": [
+    {
+      "src": "../assets/icon128.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    }
+  ]
+}

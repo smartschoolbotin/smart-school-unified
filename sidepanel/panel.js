@@ -303,13 +303,36 @@ document.getElementById('btnRefreshConfig').addEventListener('click', async () =
   }
 });
 
+async function loadSidePanelNotice(isGujarat) {
+  const urls = [
+    'https://raw.githubusercontent.com/smartschoolbotin/smart-school-unified/main/config/notices.json',
+    '../config/notices.json'
+  ];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { cache: 'no-store' });
+      if (r.ok) {
+        const d = await r.json();
+        const el = document.getElementById('spNoticeBanner');
+        if (d?.active && el) {
+          el.textContent = '📢 ' + (isGujarat ? (d.messageGu || d.messageEn) : (d.messageEn || d.messageGu));
+          el.style.display = 'block';
+        }
+        return;
+      }
+    } catch {}
+  }
+}
+
 async function init() {
   const [settingsRes, cfgRes] = await Promise.all([
     sendBg({ type: 'SSU_GET_SETTINGS' }),
     sendBg({ type: 'SSU_GET_CONFIG' })
   ]);
+  let isGujarat = true;
   if (settingsRes.ok && settingsRes.settings) {
     const s = settingsRes.settings;
+    isGujarat = (s.mode || 'gujarat_3in1') !== 'pan_india';
     document.getElementById('inpUdise').value = s.udiseCode || '';
     document.getElementById('selMode').value = s.mode || 'gujarat_3in1';
     document.getElementById('inpSheetUrl').value = s.sheetWebAppUrl || '';
@@ -321,6 +344,7 @@ async function init() {
   if (cfgRes.ok) {
     configBadge.textContent = cfgRes.source || 'bundled';
   }
+  loadSidePanelNotice(isGujarat);
   await refreshStudentDropdown();
   addLog('Unified Panel ready.', 'ok');
 }

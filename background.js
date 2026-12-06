@@ -171,6 +171,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY, PORTAL_KPIS_KEY]);
         const students = stored[MASTER_STUDENTS_KEY] || [];
         const issues = findCrossPortalMismatches(students);
+        for (const st of students) {
+          const name = st.name || st.studentName || st.udiseId || 'Student';
+          const aadhaar = String(st.aadhaar || st.aadharNo || '').replace(/\s+/g, '');
+          if (aadhaar && !/^\d{12}$/.test(aadhaar)) {
+            issues.push({ name, issue: `Invalid Aadhaar (${aadhaar.length} digits, need 12)` });
+          }
+          const ifsc = String(st.ifsc || st.newIfsc || '').trim().toUpperCase();
+          if (ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
+            issues.push({ name, issue: `Invalid IFSC format (${ifsc})` });
+          }
+          const mob = String(st.mobile || st.newMobile || '').replace(/\D/g, '');
+          if (mob && mob.length !== 10) {
+            issues.push({ name, issue: `Invalid Mobile (${mob.length} digits, need 10)` });
+          }
+        }
         sendResponse({ ok: true, totalStudents: students.length, issues, kpis: stored[PORTAL_KPIS_KEY] || {} });
         break;
       }
