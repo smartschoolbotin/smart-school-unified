@@ -184,6 +184,13 @@
         descEn: '3-Color GCERT Ladder (Yellow/Pink/Green), V.L.G. Mastery & WhatsApp FLN Report.',
         descGu: '૩-કલર FLN મેટ્રિક્સ (Yellow/Pink/Green), V.L.G. વાંચન-લેખન-ગણન & WhatsApp રિપોર્ટ.',
         defaultUrl: '../nipun_gujarat/index.html'
+      },
+      {
+        id: 'principal_suite',
+        title: '🏛️ Principal Suite (LC • News • Logbook)',
+        descEn: '1-Click LC/Bonafide PDF, Exam Blueprint, Daily News Board, Principal Logbook & AI Radar.',
+        descGu: 'LC/બોનાફાઇડ PDF, Blueprint પેપર, દૈનિક સમાચાર-પ્રાર્થના, આચાર્ય લોગબુક & AI Radar.',
+        defaultUrl: '../school_suite/index.html'
       }
     ];
 
@@ -295,7 +302,8 @@
         teacher_studio: '../teacher_studio/index.html',
         future_skills: '../teacher_studio/future_lab.html',
         student_portal: '../student_portal/index.html',
-        nipun_gujarat: '../nipun_gujarat/index.html'
+        nipun_gujarat: '../nipun_gujarat/index.html',
+        principal_suite: '../school_suite/index.html'
       };
       localStorage.setItem('ssu_hub_' + udise, JSON.stringify(urls));
 
@@ -354,6 +362,7 @@
         if (e.key === '5') openProject('future_skills');
         if (e.key === '6') openProject('student_portal');
         if (e.key === '7') openProject('nipun_gujarat');
+        if (e.key === '8') openProject('principal_suite');
       });
     });
 

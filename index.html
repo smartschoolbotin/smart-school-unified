@@ -400,9 +400,15 @@
       </p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="./school_hub/index.html" data-i18n="ctaHub">🎓 Open My School Hub</a>
-        <a class="btn btn-glass" href="./teacher_studio/index.html">👩‍🏫 Teacher Studio (AI + Timetable)</a>
-        <a class="btn btn-glass" href="./student_portal/index.html">🎓 Student Portal (Std 1–8)</a>
-        <a class="btn btn-glass" href="./demo_portal/index.html" data-i18n="ctaDemo">⚡ Live Demo &amp; Queue Test</a>
+        <a class="btn btn-glass" href="./school_suite/index.html">🏛️ Principal Suite (LC • News • Logbook)</a>
+        <a class="btn btn-glass" href="./teacher_studio/index.html">👩‍🏫 Teacher Studio</a>
+        <a class="btn btn-glass" href="./student_portal/index.html">🎓 Student Portal</a>
+      </div>
+
+      <!-- Universal Ctrl+K Quick Launcher Search -->
+      <div style="max-width:560px;margin:0 auto 28px;position:relative;">
+        <input id="uniSearch" placeholder="🔍 Search any Module, Lab, LC, Logbook, NIPUN, CET... (Ctrl+K)" oninput="runUniSearch()" style="width:100%;padding:13px 16px;border-radius:14px;border:1px solid rgba(56,189,248,0.4);background:rgba(15,23,42,0.88);color:#fff;font-size:14px;outline:none;backdrop-filter:blur(12px);" />
+        <div id="uniSearchResults" style="display:none;position:absolute;left:0;right:0;top:52px;background:#0f172a;border:1px solid #334155;border-radius:14px;padding:8px;z-index:60;text-align:left;max-height:260px;overflow:auto;box-shadow:0 20px 40px rgba(0,0,0,0.75);"></div>
       </div>
 
       <div class="trust-grid">
@@ -697,6 +703,27 @@
     }
 
     applyLang(currentLang);
+
+    let REG_MODULES = [];
+    fetch('./config/modules_registry.json').then((r) => r.json()).then((d) => { REG_MODULES = d.modules || []; }).catch(() => {});
+
+    function runUniSearch() {
+      const q = (document.getElementById('uniSearch').value || '').trim().toLowerCase();
+      const box = document.getElementById('uniSearchResults');
+      if (!q) { box.style.display = 'none'; return; }
+      const hits = REG_MODULES.filter((m) => (m.title + ' ' + m.keywords).toLowerCase().includes(q));
+      box.innerHTML = hits.length
+        ? hits.map((m) => `<a href="${m.url}" style="display:block;padding:9px 12px;border-radius:8px;color:#e0f2fe;text-decoration:none;font-size:13px;font-weight:700;" onmouseover="this.style.background='#1e293b'" onmouseout="this.style.background='transparent'">${m.title}</a>`).join('')
+        : '<div style="padding:8px 12px;color:#94a3b8;font-size:13px;">No matching module</div>';
+      box.style.display = 'block';
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        document.getElementById('uniSearch')?.focus();
+      }
+    });
   </script>
 </body>
 </html>
