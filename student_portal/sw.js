@@ -7,7 +7,8 @@ const OFFLINE_ASSETS = [
   '../teacher_studio/language_lab.html',
   '../teacher_studio/games_lab.html',
   '../teacher_studio/future_lab.html',
-  '../teacher_studio/knowledge_hub.html'
+  '../teacher_studio/knowledge_hub.html',
+  '../teacher_studio/nipun_tutor.html'
 ];
 
 self.addEventListener('install', (e) => {

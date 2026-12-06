@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NIPUN Mastery &amp; Step-by-Step AI Tutor — Zero Cost</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#020617; --card:rgba(15,23,42,0.9); --border:rgba(148,163,184,0.18); --emerald:#34d399; --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; font-family:'Anek Gujarati','Plus Jakarta Sans',system-ui,sans-serif; }
+    body { margin:0; background:radial-gradient(circle at 20% 10%,rgba(16,185,129,0.14),transparent 42%),radial-gradient(circle at 80% 80%,rgba(56,189,248,0.12),transparent 45%),#020617; color:var(--text); min-height:100vh; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 18px; background:rgba(15,23,42,0.94); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:30; backdrop-filter:blur(12px); }
+    .brand { font-size:17px; font-weight:800; color:var(--emerald); }
+    .nav { display:flex; flex-wrap:wrap; gap:6px; }
+    .btn { padding:7px 12px; border-radius:9px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:12px; font-weight:700; cursor:pointer; text-decoration:none; }
+    .btn.active { background:linear-gradient(135deg,#059669,#0284c7); border-color:#34d399; color:#fff; }
+    .wrap { max-width:1120px; margin:0 auto; padding:22px 20px; }
+    .nipun-bar { background:#0f172a; border:1px solid rgba(52,211,153,0.35); border-radius:14px; padding:12px 16px; margin-bottom:18px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+    .pane { display:none; }
+    .pane.active { display:grid; grid-template-columns:1fr 360px; gap:20px; align-items:start; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:20px; }
+    .step-box { background:#030712; border-left:4px solid #38bdf8; border-radius:10px; padding:10px 14px; margin-bottom:10px; font-size:14px; line-height:1.55; }
+    .grid-100 { display:grid; grid-template-columns:repeat(10,1fr); gap:3px; max-width:280px; margin:12px auto; }
+    .cell-100 { aspect-ratio:1; border-radius:3px; background:#1e293b; transition:background 0.2s; }
+    .cell-100.on { background:#10b981; }
+    input, select { width:100%; padding:9px 11px; border-radius:9px; border:1px solid #334155; background:#020617; color:#fff; font-size:14px; margin-top:4px; }
+    label { display:block; font-size:12px; color:var(--muted); font-weight:700; margin-top:10px; }
+    .matra-btn { padding:10px 14px; border-radius:10px; border:1px solid #334155; background:#0f172a; color:#fff; font-size:18px; font-weight:800; cursor:pointer; }
+    .matra-btn:hover { border-color:#34d399; background:#064e3b; }
+    @media (max-width:840px) { .pane.active { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🧠 NIPUN Step-by-Step AI Tutor <span style="font-size:11px;color:#38bdf8;">(100% Zero Cost)</span></div>
+    <div class="nav">
+      <button class="btn active" onclick="showTutor('percent', this)">📊 ટકાવારી Tutor (%)</button>
+      <button class="btn" onclick="showTutor('division', this)">➗ ભાગાકાર Stepper</button>
+      <button class="btn" onclick="showTutor('fln', this)">📖 NIPUN વાંચન (માત્રા)</button>
+      <a class="btn" href="../student_portal/index.html">🎓 Student Portal</a>
+      <a class="btn" href="./index.html">← Studio</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="nipun-bar">
+      <span style="font-size:13px;font-weight:800;color:#34d399;">🏅 NIPUN Competency Badge: <span id="nipunBadge">🥉 Starter</span></span>
+      <span id="nipunSolved" style="font-size:12px;color:#cbd5e1;">Solved Steps: 0 • 100% Offline &amp; Free Visual Guidance</span>
+    </div>
+
+    <!-- 1. PERCENTAGE STEP-BY-STEP TUTOR -->
+    <div id="tu-percent" class="pane active">
+      <div class="card">
+        <h2 style="margin:0 0 8px;color:#38bdf8;">📊 ટકાવારી (%) કેવી રીતે શોધવી? — સરળ સ્ટેપ્સ</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0 0 12px;">જો ટકાવારી સમજવામાં મૂંઝવણ હોય, તો નીચે રકમ નાખો — Tutor તમને 100-ચોરસ ગ્રીડ સાથે સમજાવશે!</p>
+        <div id="pctGrid100" class="grid-100"></div>
+        <div id="pctSteps"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 8px;color:#34d399;">✏️ તમારો દાખલો નાખો:</h3>
+        <label>મેળવેલા ગુણ / ભાગ (Part):</label>
+        <input id="inpPctPart" type="number" value="45" oninput="solvePercentage()" />
+        <label>કુલ ગુણ / રકમ (Total):</label>
+        <input id="inpPctTotal" type="number" value="60" oninput="solvePercentage()" />
+        <hr style="border:none;border-top:1px solid #1e293b;margin:14px 0;" />
+        <h4 style="margin:0 0 6px;color:#fbbf24;">🎯 Quick Practice Check:</h4>
+        <div id="pctQuizQ" style="font-size:13px;margin-bottom:8px;">જો 50 માંથી 25 ગુણ આવે તો કેટલા % થાય?</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="checkPctPractice(25, this)">25%</button>
+          <button class="btn" onclick="checkPctPractice(50, this)">50%</button>
+          <button class="btn" onclick="checkPctPractice(75, this)">75%</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. DIVISION & MULTIPLICATION STEPPER -->
+    <div id="tu-division" class="pane">
+      <div class="card">
+        <h2 style="margin:0 0 8px;color:#38bdf8;">➗ ભાગાકાર &amp; શેષ (Zero-Confusion Stepper)</h2>
+        <div id="divSteps"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 8px;color:#34d399;">✏️ સંખ્યા નાખો:</h3>
+        <label>ભાજ્ય (મોટી સંખ્યા — Total):</label>
+        <input id="inpDivA" type="number" value="125" oninput="solveDivision()" />
+        <label>ભાજક (કેટલા ભાગ કરવા?):</label>
+        <input id="inpDivB" type="number" value="4" oninput="solveDivision()" />
+      </div>
+    </div>
+
+    <!-- 3. NIPUN FLN GUJARATI MATRA BUILDER -->
+    <div id="tu-fln" class="pane">
+      <div class="card">
+        <h2 style="margin:0 0 8px;color:#34d399;">📖 NIPUN પાયાનું વાંચન — કક્કો &amp; બારાખડી</h2>
+        <p style="font-size:13px;color:var(--muted);">અક્ષર અને માત્રા પર ક્લિક કરો — શબ્દ બનીને ઉચ્ચાર સંભળાશે!</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;" id="flnConsonants"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;" id="flnMatras"></div>
+        <div id="flnResult" style="text-align:center;padding:24px;background:#030712;border-radius:16px;border:1px solid #1e293b;">
+          <div id="flnBig" style="font-size:64px;font-weight:800;color:#38bdf8;">કા</div>
+          <div id="flnExp" style="font-size:15px;color:#cbd5e1;">ક્ + આ (કાનો) = કા</div>
+          <button class="btn active" style="margin-top:10px;" onclick="speakGuj(document.getElementById('flnBig').textContent)">🔊 અવાજ સાંભળો</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 8px;color:#fbbf24;">🌟 FLN Reading Practice</h3>
+        <p style="font-size:13px;color:var(--muted);">નીચેના સરળ શબ્દો પર ક્લિક કરીને વાંચતા શીખો:</p>
+        <div id="flnWords" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let solvedCount = Number(localStorage.getItem('ssu_nipun_solved') || 0);
+
+    function bumpNipun() {
+      solvedCount++;
+      localStorage.setItem('ssu_nipun_solved', String(solvedCount));
+      const badge = solvedCount >= 10 ? '🥇 NIPUN Champion' : solvedCount >= 4 ? '🥈 NIPUN Ready' : '🥉 Starter';
+      document.getElementById('nipunBadge').textContent = badge;
+      document.getElementById('nipunSolved').textContent = `Solved Steps: ${solvedCount} • 100% Offline & Free`;
+    }
+
+    function showTutor(id, btn) {
+      document.querySelectorAll('.pane').forEach((p) => p.classList.remove('active'));
+      document.getElementById('tu-' + id)?.classList.add('active');
+      document.querySelectorAll('.topbar .btn').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function solvePercentage() {
+      const part = Math.max(0, Number(document.getElementById('inpPctPart').value) || 0);
+      const total = Math.max(1, Number(document.getElementById('inpPctTotal').value) || 1);
+      const pct = (part / total) * 100;
+      const fillCount = Math.min(100, Math.round(pct));
+
+      document.getElementById('pctGrid100').innerHTML = Array.from({ length: 100 }, (_, i) =>
+        `<div class="cell-100 ${i < fillCount ? 'on' : ''}"></div>`).join('');
+
+      document.getElementById('pctSteps').innerHTML = `
+        <div class="step-box"><b>સ્ટેપ 1 (અર્થ સમજો):</b> "ટકા (%)" એટલે <b>૧૦૦ માંથી કેટલા?</b> (ઉપર લીલા ખાના જુઓ: 100 માંથી ${fillCount} ખાના ભરાયા છે.)</div>
+        <div class="step-box"><b>સ્ટેપ 2 (અપૂર્ણાંક બનાવો):</b> કુલ ${total} માંથી ${part} એટલે અપૂર્ણાંક = <b>${part} / ${total}</b></div>
+        <div class="step-box"><b>સ્ટેપ 3 (100 વડે ગુણો):</b> (${part} ÷ ${total}) × 100 = <b>${(part / total).toFixed(2)} × 100</b></div>
+        <div class="step-box" style="border-color:#10b981;"><b>✅ અંતિમ જવાબ:</b> <span style="font-size:20px;color:#34d399;font-weight:800;">${pct.toFixed(1)}%</span></div>`;
+    }
+
+    function checkPctPractice(ans, btn) {
+      if (ans === 50) {
+        btn.style.background = '#059669';
+        bumpNipun();
+        alert('🎉 બિલકુલ સાચું! 25 એ 50 નો અડધો ભાગ છે એટલે 50%!');
+      } else {
+        btn.style.background = '#dc2626';
+      }
+    }
+
+    function solveDivision() {
+      const a = Math.max(0, Math.floor(Number(document.getElementById('inpDivA').value) || 0));
+      const b = Math.max(1, Math.floor(Number(document.getElementById('inpDivB').value) || 1));
+      const q = Math.floor(a / b);
+      const r = a % b;
+      document.getElementById('divSteps').innerHTML = `
+        <div class="step-box"><b>સ્ટેપ 1 (વાર્તા સ્વરૂપે):</b> માની લો તમારી પાસે <b>${a} ચોકલેટ</b> છે, અને તે <b>${b} મિત્રો</b> વચ્ચે સરખી વહેંચવી છે.</div>
+        <div class="step-box"><b>સ્ટેપ 2 (ઘડિયો વિચારો):</b> ${b} × ${q} = <b>${b * q}</b> (જે ${a} ની સૌથી નજીક છે).</div>
+        <div class="step-box"><b>સ્ટેપ 3 (બાદબાકી કરો):</b> ${a} - ${b * q} = <b>${r}</b> (આ વધેલી ચોકલેટ એટલે શેષ).</div>
+        <div class="step-box" style="border-color:#10b981;"><b>✅ પરિણામ:</b> દરેકને <b>${q}</b> મળશે (ભાગફળ = ${q}), અને <b>${r}</b> વધશે (શેષ = ${r}).</div>`;
+    }
+
+    let selCons = 'ક', selMatra = 'ા', selMatraName = 'આ (કાનો)';
+    const CONS = ['ક', 'ખ', 'ગ', 'ચ', 'જ', 'ત', 'ન', 'પ', 'મ', 'ર', 'લ', 'સ'];
+    const MATRAS = [
+      { m: '', name: 'અ (મૂળ)' }, { m: 'ા', name: 'આ (કાનો)' },
+      { m: 'િ', name: 'ઇ (હ્રસ્વ ઇ)' }, { m: 'ી', name: 'ઈ (દીર્ઘ ઈ)' },
+      { m: 'ુ', name: 'ઉ (હ્રસ્વ ઉ)' }, { m: 'ૂ', name: 'ઊ (દીર્ઘ ઊ)' },
+      { m: 'ે', name: 'એ (એક માત્ર)' }, { m: 'ો', name: 'ઓ (કાનો-માત્ર)' }
+    ];
+    const FLN_WORDS = ['કમળ', 'ઘર', 'પાણી', 'શાળા', 'સૂરજ', 'પુસ્તક', 'ગુજરાત', 'મહેનત'];
+
+    function renderFln() {
+      document.getElementById('flnConsonants').innerHTML = CONS.map((c) =>
+        `<button class="matra-btn" onclick="selCons='${c}';updateFln();">${c}</button>`).join('');
+      document.getElementById('flnMatras').innerHTML = MATRAS.map((x) =>
+        `<button class="matra-btn" style="font-size:14px;" onclick="selMatra='${x.m}';selMatraName='${x.name}';updateFln();">${x.m || 'અ'} <small style="font-size:10px;">${x.name.split(' ')[0]}</small></button>`).join('');
+      document.getElementById('flnWords').innerHTML = FLN_WORDS.map((w) =>
+        `<button class="matra-btn" style="font-size:16px;" onclick="speakGuj('${w}');bumpNipun();">🔊 ${w}</button>`).join('');
+    }
+
+    function updateFln() {
+      const comb = selCons + selMatra;
+      document.getElementById('flnBig').textContent = comb;
+      document.getElementById('flnExp').textContent = `${selCons} + ${selMatraName} = ${comb}`;
+      speakGuj(comb);
+      bumpNipun();
+    }
+
+    function speakGuj(txt) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = 'gu-IN'; u.rate = 0.85;
+      window.speechSynthesis.speak(u);
+    }
+
+    solvePercentage(); solveDivision(); renderFln();
+    const badge = solvedCount >= 10 ? '🥇 NIPUN Champion' : solvedCount >= 4 ? '🥈 NIPUN Ready' : '🥉 Starter';
+    document.getElementById('nipunBadge').textContent = badge;
+    document.getElementById('nipunSolved').textContent = `Solved Steps: ${solvedCount} • 100% Offline & Free`;
+  </script>
+</body>
+</html>
