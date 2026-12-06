@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GCERT Social Science Lab — Map, History, Civics &amp; Compass</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#020617; --card:rgba(15,23,42,0.88); --border:rgba(148,163,184,0.18); --amber:#f59e0b; --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; font-family:'Anek Gujarati','Plus Jakarta Sans',system-ui,sans-serif; }
+    body { margin:0; background:radial-gradient(circle at 20% 10%,rgba(245,158,11,0.12),transparent 42%),#020617; color:var(--text); min-height:100vh; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 18px; background:rgba(15,23,42,0.92); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:30; backdrop-filter:blur(12px); }
+    .brand { font-size:17px; font-weight:800; color:var(--amber); }
+    .nav { display:flex; flex-wrap:wrap; gap:6px; }
+    .btn { padding:7px 11px; border-radius:9px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:11.5px; font-weight:700; cursor:pointer; text-decoration:none; }
+    .btn.active { background:linear-gradient(135deg,#d97706,#2563eb); border-color:#fbbf24; color:#fff; }
+    .wrap { max-width:1120px; margin:0 auto; padding:22px 20px; }
+    .lab-card { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:22px; display:none; grid-template-columns:1fr 340px; gap:22px; align-items:center; }
+    .lab-card.active { display:grid; }
+    .stage { background:#030712; border:1px solid #1e293b; border-radius:16px; min-height:340px; display:flex; align-items:center; justify-content:center; padding:16px; overflow:hidden; flex-direction:column; gap:10px; }
+    .stat-pill { background:rgba(245,158,11,0.12); border:1px solid rgba(251,191,36,0.35); border-radius:12px; padding:12px; margin:12px 0; font-size:14px; font-weight:700; color:#fef3c7; line-height:1.5; }
+    .map-node { cursor:pointer; transition:transform 0.15s; }
+    .map-node:hover { transform:scale(1.06); }
+    .civ-card { width:100%; background:#0f172a; border:1px solid #334155; border-radius:12px; padding:12px; cursor:pointer; transition:border-color 0.2s; }
+    .civ-card:hover { border-color:#fbbf24; }
+    input[type="range"] { width:100%; accent-color:#f59e0b; cursor:pointer; }
+    @media (max-width:840px) { .lab-card.active { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🌍 Social Science Lab <span style="font-size:11px;color:#38bdf8;">(GCERT Std 5–8)</span></div>
+    <div class="nav">
+      <button class="btn active" onclick="showSoc('map', this)">🗺️ ગુજરાત નકશો</button>
+      <button class="btn" onclick="showSoc('history', this)">⏳ ઇતિહાસ Timeline</button>
+      <button class="btn" onclick="showSoc('civics', this)">🏛️ નાગરિકશાસ્ત્ર</button>
+      <button class="btn" onclick="showSoc('compass', this)">🧭 દિશા &amp; કટિબંધ</button>
+      <a class="btn" href="./language_lab.html">🗣️ Language Lab</a>
+      <a class="btn" href="./math_lab.html">📐 Math Lab</a>
+      <a class="btn" href="./science_sim.html">🔬 Science</a>
+      <a class="btn" href="./index.html">← Studio</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- 1. GUJARAT REGIONS MAP QUIZ -->
+    <div id="soc-map" class="lab-card active">
+      <div class="stage"><svg id="svgMap" viewBox="0 0 380 300" width="100%" height="300"></svg></div>
+      <div>
+        <h2 style="color:var(--amber);margin:0 0 6px;">🗺️ ગુજરાતના પ્રદેશો &amp; નકશા ક્વિઝ</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0;">નકશા પર કોઈ પણ પ્રદેશ પર ક્લિક કરીને તેની વિશેષતા જાણો, અથવા ક્વિઝ રમો!</p>
+        <div id="mapStat" class="stat-pill">પ્રદેશ પસંદ કરો અથવા "નવી ક્વિઝ" પર ક્લિક કરો.</div>
+        <button class="btn active" style="width:100%;padding:10px;" onclick="startMapQuiz()">🎯 નકશા ક્વિઝ શરૂ કરો (Quiz Mode)</button>
+      </div>
+    </div>
+
+    <!-- 2. HISTORY TIMELINE -->
+    <div id="soc-history" class="lab-card">
+      <div class="stage" id="histVisual" style="text-align:center;padding:24px;"></div>
+      <div>
+        <h2 style="color:var(--amber);margin:0 0 6px;">⏳ ભારત અને ગુજરાતનો ઇતિહાસ</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0;">ટાઇમલાઇન સ્લાઇડર ખસેડીને દરેક ઐતિહાસિક યુગની મુખ્ય ઘટના જુઓ.</p>
+        <div id="histStat" class="stat-pill">યુગ</div>
+        <input id="rngHist" type="range" min="0" max="6" value="0" oninput="drawHistory()" />
+      </div>
+    </div>
+
+    <!-- 3. CIVICS & CONSTITUTION -->
+    <div id="soc-civics" class="lab-card">
+      <div class="stage" id="civGrid" style="align-items:stretch;"></div>
+      <div>
+        <h2 style="color:var(--amber);margin:0 0 6px;">🏛️ નાગરિકશાસ્ત્ર &amp; પંચાયતી રાજ</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0;">લોકશાહીના ૩ સ્તંભ અને પંચાયતી રાજના કાર્યો પર ક્લિક કરીને સમજો.</p>
+        <div id="civStat" class="stat-pill">કોઈ પણ કાર્ડ પર ક્લિક કરો.</div>
+      </div>
+    </div>
+
+    <!-- 4. COMPASS & HEAT ZONES -->
+    <div id="soc-compass" class="lab-card">
+      <div class="stage"><svg id="svgCompass" viewBox="0 0 360 280" width="100%" height="280"></svg></div>
+      <div>
+        <h2 style="color:var(--amber);margin:0 0 6px;">🧭 ૮ દિશાઓ &amp; પૃથ્વીના કટિબંધો</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0;">હોકાયંત્ર ફેરવો — મુખ્ય ૪ દિશાઓ અને ૪ ખૂણાઓ (ઈશાન, અગ્નિ, નૈઋત્ય, વાયવ્ય) શીખો.</p>
+        <div id="compStat" class="stat-pill">0° — ઉત્તર (North)</div>
+        <input id="rngComp" type="range" min="0" max="315" step="45" value="0" oninput="drawCompass()" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const REGIONS = [
+      { id: 'kutch', name: 'કચ્છ (Kutch)', x: 85, y: 110, r: 44, col: '#0284c7', info: 'વિસ્તારમાં ગુજરાતનો સૌથી મોટો જિલ્લો • સફેદ રણ, ધોળાવીરા અને કંડલા બંદર.' },
+      { id: 'saurashtra', name: 'સૌરાષ્ટ્ર (Saurashtra)', x: 145, y: 210, r: 52, col: '#059669', info: 'ગીર સિંહ અભયારણ્ય, સોમનાથ, દ્વારકા અને લાંબો દરિયાકિનારો.' },
+      { id: 'north', name: 'ઉત્તર ગુજરાત', x: 235, y: 95, r: 40, col: '#7c3aed', info: 'પાટણ રાણકી વાવ, મોઢેરા સૂર્યમંદિર, બનાસ ડેરી અને અંબાજી.' },
+      { id: 'central', name: 'મધ્ય ગુજરાત', x: 265, y: 170, r: 38, col: '#d97706', info: 'અમદાવાદ, ગાંધીનગર (પાટનગર), આણંદ (અમૂલ) અને વડોદરા.' },
+      { id: 'south', name: 'દક્ષિણ ગુજરાત', x: 295, y: 245, r: 38, col: '#db2777', info: 'સુરત (હીરા-કાપડ), ડાંગ જંગલો, સાપુતારા અને દાંડી.' }
+    ];
+    let mapQuizTarget = null;
+
+    function showSoc(id, btn) {
+      document.querySelectorAll('.lab-card').forEach((e) => e.classList.remove('active'));
+      document.getElementById('soc-' + id)?.classList.add('active');
+      document.querySelectorAll('.topbar .btn').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function drawMap() {
+      document.getElementById('svgMap').innerHTML = REGIONS.map((rg) => `
+        <g class="map-node" onclick="clickRegion('${rg.id}')">
+          <circle cx="${rg.x}" cy="${rg.y}" r="${rg.r}" fill="${rg.col}" fill-opacity="0.35" stroke="${rg.col}" stroke-width="3"/>
+          <text x="${rg.x}" y="${rg.y + 4}" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">${rg.name.split(' ')[0]}</text>
+        </g>`).join('');
+    }
+
+    function clickRegion(id) {
+      const rg = REGIONS.find((x) => x.id === id);
+      if (!rg) return;
+      if (mapQuizTarget) {
+        if (mapQuizTarget.id === id) {
+          document.getElementById('mapStat').innerHTML = `🎉 <b>શાબાશ! સાચો જવાબ: ${rg.name}</b><br/>${rg.info}`;
+          mapQuizTarget = null;
+        } else {
+          document.getElementById('mapStat').innerHTML = `❌ એ તો <b>${rg.name}</b> છે — ફરી શોધો: <b>${mapQuizTarget.name}</b>`;
+        }
+      } else {
+        document.getElementById('mapStat').innerHTML = `<b>${rg.name}:</b> ${rg.info}`;
+      }
+    }
+
+    function startMapQuiz() {
+      mapQuizTarget = REGIONS[Math.floor(Math.random() * REGIONS.length)];
+      document.getElementById('mapStat').innerHTML = `🎯 નકશા પર શોધીને ક્લિક કરો: <b>${mapQuizTarget.name}</b>`;
+    }
+
+    const HISTORY = [
+      { yr: '2500 BCE', title: 'સિંધુ ખીણ સભ્યતા (હડપ્પા & લોથલ)', desc: 'લોથલ (પ્રાચીન બંદર) અને ધોળાવીરા (જળ સંચય વ્યવસ્થા) ગુજરાતના ગૌરવ હતા.' },
+      { yr: '322 BCE', title: 'મૌર્ય સામ્રાજ્ય (ચંદ્રગુપ્ત & અશોક)', desc: 'ગિરનાર (જૂનાગઢ) ખાતે સમ્રાટ અશોકનો શિલાલેખ અને સુદર્શન તળાવ.' },
+      { yr: '320 CE', title: 'ગુપ્ત યુગ (ભારતનો સુવર્ણ યુગ)', desc: 'વિજ્ઞાન (આર્યભટ્ટ), સાહિત્ય અને કલામાં અદ્ભુત પ્રગતિ.' },
+      { yr: '1857', title: 'પ્રથમ સ્વાતંત્ર્ય સંગ્રામ', desc: 'મંગળ પાંડે, ઝાંસીની રાણી લક્ષ્મીબાઈ અને તાત્યા ટોપે.' },
+      { yr: '1930', title: 'દાંડી કૂચ (મીઠાનો સત્યાગ્રહ)', desc: 'ગાંધીજીએ સાબરમતીથી દાંડી સુધી 385 કિ.મી. પદયાત્રા કરીને મીઠાનો કાયદો તોડ્યો.' },
+      { yr: '1947', title: 'ભારતની આઝાદી (15 ઓગસ્ટ)', desc: 'ભારત સ્વતંત્ર થયું અને સરદાર વલ્લભભાઈ પટેલે 562 રજવાડાં એક કર્યાં.' },
+      { yr: '1960', title: 'ગુજરાત રાજ્યની સ્થાપના (1 મે)', desc: 'મહાગુજરાત આંદોલન બાદ 1 મે 1960 ના રોજ અલગ ગુજરાત રાજ્ય બન્યું.' }
+    ];
+
+    function drawHistory() {
+      const i = Number(document.getElementById('rngHist').value);
+      const h = HISTORY[i];
+      document.getElementById('histVisual').innerHTML = `
+        <div style="font-size:44px;font-weight:800;color:#fbbf24;">${h.yr}</div>
+        <div style="font-size:22px;font-weight:800;color:#fff;margin-top:8px;">${h.title}</div>
+        <p style="font-size:15px;color:#cbd5e1;max-width:520px;margin:12px auto 0;">${h.desc}</p>`;
+      document.getElementById('histStat').textContent = `${h.yr} — ${h.title}`;
+    }
+
+    const CIVICS = [
+      { t: '📜 ધારાસભા (Legislature)', d: 'સંસદ (લોકસભા + રાજ્યસભા) અને વિધાનસભા: દેશ અને રાજ્ય માટે નવા કાયદા ઘડે છે.' },
+      { t: '🏛️ કારોબારી (Executive)', d: 'રાષ્ટ્રપતિ, વડાપ્રધાન, મુખ્યમંત્રી અને મંત્રીમંડળ: કાયદાઓનો અમલ કરાવે છે.' },
+      { t: '⚖️ ન્યાયતંત્ર (Judiciary)', d: 'સુપ્રીમ કોર્ટ અને હાઈકોર્ટ: બંધારણનું રક્ષણ કરે છે અને નાગરિકોને ન્યાય આપે છે.' },
+      { t: '🏘️ પંચાયતી રાજ (૩ સ્તર)', d: '૧) ગ્રામ પંચાયત (ગામ) → ૨) તાલુકા પંચાયત → ૩) જિલ્લા પંચાયત.' }
+    ];
+    function drawCivics() {
+      document.getElementById('civGrid').innerHTML = CIVICS.map((c, idx) =>
+        `<div class="civ-card" onclick="document.getElementById('civStat').innerHTML='<b>${c.t}:</b> ${c.d}'"><b>${c.t}</b></div>`).join('');
+    }
+
+    function drawCompass() {
+      const deg = Number(document.getElementById('rngComp').value);
+      const dirs = { 0:'ઉત્તર (North)', 45:'ઈશાન (North-East)', 90:'પૂર્વ (East)', 135:'અગ્નિ (South-East)', 180:'દક્ષિણ (South)', 225:'નૈઋત્ય (South-West)', 270:'પશ્ચિમ (West)', 315:'વાયવ્ય (North-West)' };
+      document.getElementById('compStat').textContent = `${deg}° — ${dirs[deg] || ''}`;
+      const rad = (deg - 90) * Math.PI / 180;
+      const nx = 180 + 75 * Math.cos(rad), ny = 140 + 75 * Math.sin(rad);
+      document.getElementById('svgCompass').innerHTML = `
+        <circle cx="180" cy="140" r="95" fill="#0f172a" stroke="#f59e0b" stroke-width="3"/>
+        <text x="180" y="34" text-anchor="middle" fill="#38bdf8" font-weight="800">ઉત્તર (N)</text>
+        <text x="180" y="260" text-anchor="middle" fill="#94a3b8" font-weight="800">દક્ષિણ (S)</text>
+        <text x="305" y="145" text-anchor="middle" fill="#34d399" font-weight="800">પૂર્વ (E)</text>
+        <text x="55" y="145" text-anchor="middle" fill="#f472b6" font-weight="800">પશ્ચિમ (W)</text>
+        <line x1="180" y1="140" x2="${nx}" y2="${ny}" stroke="#ef4444" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="180" cy="140" r="7" fill="#fff"/>`;
+    }
+
+    drawMap(); drawHistory(); drawCivics(); drawCompass();
+  </script>
+</body>
+</html>

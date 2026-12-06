@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Language &amp; Spoken Studio — Gujarati, English, Hindi &amp; Sanskrit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#020617; --card:rgba(15,23,42,0.88); --border:rgba(148,163,184,0.18); --pink:#f472b6; --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; font-family:'Anek Gujarati','Plus Jakarta Sans',system-ui,sans-serif; }
+    body { margin:0; background:radial-gradient(circle at 80% 10%,rgba(244,114,182,0.13),transparent 42%),#020617; color:var(--text); min-height:100vh; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 18px; background:rgba(15,23,42,0.92); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:30; backdrop-filter:blur(12px); }
+    .brand { font-size:17px; font-weight:800; color:var(--pink); }
+    .nav { display:flex; flex-wrap:wrap; gap:6px; }
+    .btn { padding:7px 11px; border-radius:9px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:11.5px; font-weight:700; cursor:pointer; text-decoration:none; }
+    .btn.active { background:linear-gradient(135deg,#db2777,#7c3aed); border-color:#f472b6; color:#fff; }
+    .wrap { max-width:1050px; margin:0 auto; padding:22px 20px; }
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:22px; display:none; }
+    .panel.active { display:block; }
+    .stat-pill { background:rgba(244,114,182,0.12); border:1px solid rgba(244,114,182,0.35); border-radius:12px; padding:14px; margin:12px 0; font-size:16px; font-weight:700; color:#fce7f3; }
+    .grid-3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
+    select, input { width:100%; padding:10px; border-radius:10px; border:1px solid #334155; background:#020617; color:#fff; font-size:14px; }
+    .word-card { background:#0f172a; border:1px solid #334155; border-radius:12px; padding:14px; cursor:pointer; transition:border-color 0.2s; }
+    .word-card:hover { border-color:#f472b6; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🗣️ Language &amp; Spoken Studio <span style="font-size:11px;color:#38bdf8;">(Gujarati • English • Hindi • Sanskrit)</span></div>
+    <div class="nav">
+      <button class="btn active" onclick="showLang('spoken', this)">🎙️ Spoken English &amp; Mic</button>
+      <button class="btn" onclick="showLang('tense', this)">📝 English Tense Machine</button>
+      <button class="btn" onclick="showLang('guj', this)">🔤 ગુજરાતી વ્યાકરણ</button>
+      <button class="btn" onclick="showLang('sanskrit', this)">🕉️ સંસ્કૃત &amp; શ્લોક</button>
+      <a class="btn" href="./social_lab.html">🌍 Social Lab</a>
+      <a class="btn" href="./index.html">← Studio</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- 1. SPOKEN ENGLISH & VOICE -->
+    <div id="lang-spoken" class="panel active">
+      <h2 style="margin:0 0 6px;color:var(--pink);">🎙️ બોલીને શીખો (Spoken English &amp; Pronunciation)</h2>
+      <p style="font-size:13px;color:var(--muted);margin:0;">વાક્ય સાંભળવા <b>🔊 Listen</b> દબાવો, અને જાતે બોલીને ચકાસવા <b>🎤 Speak Check</b> દબાવો!</p>
+      <div id="spokenList" class="grid-3" style="margin-top:14px;"></div>
+      <div id="micResult" class="stat-pill" style="display:none;"></div>
+    </div>
+
+    <!-- 2. ENGLISH TENSE MACHINE -->
+    <div id="lang-tense" class="panel">
+      <h2 style="margin:0 0 6px;color:var(--pink);">📝 English Sentence &amp; Tense Builder</h2>
+      <div class="grid-3" style="margin-top:12px;">
+        <div><label>Subject (કર્તા)</label><select id="selSubj" onchange="buildSentence()"><option value="I|હું|am|was">I (હું)</option><option value="We|અમે|are|were">We (અમે)</option><option value="He|તે (છોકરો)|is|was">He (તે)</option><option value="She|તેણી|is|was">She (તેણી)</option></select></div>
+        <div><label>Verb (ક્રિયાપદ)</label><select id="selVerb" onchange="buildSentence()"><option value="read|reads|read|વાંચું છું / વાંચે છે">read (વાંચવું)</option><option value="write|writes|wrote|લખું છું / લખે છે">write (લખવું)</option><option value="play|plays|played|રમું છું / રમે છે">play (રમવું)</option><option value="go to school|goes to school|went to school|શાળાએ જાઉં છું">go to school (શાળાએ જવું)</option></select></div>
+        <div><label>Tense (કાળ)</label><select id="selTense" onchange="buildSentence()"><option value="present">Simple Present (વર્તમાનકાળ)</option><option value="past">Simple Past (ભૂતકાળ)</option><option value="future">Simple Future (ભવિષ્યકાળ)</option><option value="cont">Present Continuous (ચાલુ વર્તમાન)</option></select></div>
+      </div>
+      <div id="tenseOut" class="stat-pill">I read daily.</div>
+      <button class="btn active" onclick="speakText(document.getElementById('tenseEn').textContent, 'en-IN')">🔊 Listen English Pronunciation</button>
+    </div>
+
+    <!-- 3. GUJARATI GRAMMAR -->
+    <div id="lang-guj" class="panel">
+      <h2 style="margin:0 0 6px;color:var(--pink);">🔤 ગુજરાતી વ્યાકરણ: સમાનાર્થી, વિરુદ્ધાર્થી &amp; રૂઢિપ્રયોગ</h2>
+      <p style="font-size:13px;color:var(--muted);">કાર્ડ પર ક્લિક કરીને ઉત્તર જુઓ.</p>
+      <div id="gujGrid" class="grid-3" style="margin-top:14px;"></div>
+    </div>
+
+    <!-- 4. SANSKRIT & HINDI -->
+    <div id="lang-sanskrit" class="panel">
+      <h2 style="margin:0 0 6px;color:var(--pink);">🕉️ સંસ્કૃત શ્લોક &amp; હિન્દી સંવાદ</h2>
+      <div id="sanGrid" class="grid-3" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <script>
+    function showLang(id, btn) {
+      document.querySelectorAll('.panel').forEach((e) => e.classList.remove('active'));
+      document.getElementById('lang-' + id)?.classList.add('active');
+      document.querySelectorAll('.topbar .btn').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function speakText(text, lang = 'en-IN') {
+      if (!('speechSynthesis' in window)) return alert('Audio not supported in this browser.');
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = 0.9;
+      window.speechSynthesis.speak(u);
+    }
+
+    function checkSpeech(target) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const box = document.getElementById('micResult');
+      box.style.display = 'block';
+      if (!SR) { box.textContent = '⚠️ આ બ્રાઉઝરમાં Mic Check ઉપલબ્ધ નથી (Chrome વાપરો).'; return; }
+      const rec = new SR();
+      rec.lang = 'en-IN';
+      box.textContent = `🎤 બોલો: "${target}"...`;
+      rec.onresult = (e) => {
+        const said = e.results[0][0].transcript;
+        const ok = said.toLowerCase().includes(target.toLowerCase().replace(/[^a-z ]/g, '').slice(0, 6));
+        box.innerHTML = `તમે બોલ્યા: <b>"${said}"</b> — ${ok ? '<span style="color:#34d399">🎉 સરસ ઉચ્ચાર!</span>' : '<span style="color:#fcd34d">ફરી પ્રયાસ કરો!</span>'}`;
+      };
+      rec.start();
+    }
+
+    const SPOKEN = [
+      { en: 'Good morning, Teacher!', gu: 'સુપ્રભાત, શિક્ષક!' },
+      { en: 'May I come in, please?', gu: 'શું હું અંદર આવી શકું?' },
+      { en: 'Please open your notebook.', gu: 'કૃપા કરીને તમારી નોટબુક ખોલો.' },
+      { en: 'I have completed my homework.', gu: 'મેં મારું ગૃહકાર્ય પૂર્ણ કર્યું છે.' },
+      { en: 'Thank you very much!', gu: 'તમારો ખૂબ ખૂબ આભાર!' },
+      { en: 'What is the time now?', gu: 'અત્યારે કેટલા વાગ્યા છે?' }
+    ];
+
+    function renderSpoken() {
+      document.getElementById('spokenList').innerHTML = SPOKEN.map((s) => `
+        <div class="word-card">
+          <div style="font-size:15px;font-weight:800;color:#fff;">${s.en}</div>
+          <div style="font-size:12px;color:#94a3b8;margin:4px 0 10px;">${s.gu}</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn active" onclick="speakText('${s.en.replace(/'/g, '')}','en-IN')">🔊 Listen</button>
+            <button class="btn" onclick="checkSpeech('${s.en.replace(/'/g, '')}')">🎤 Speak</button>
+          </div>
+        </div>`).join('');
+    }
+
+    function buildSentence() {
+      const [sub, subGu, bePres] = document.getElementById('selSubj').value.split('|');
+      const [v1, vs, v2, vGu] = document.getElementById('selVerb').value.split('|');
+      const tense = document.getElementById('selTense').value;
+      const is3rd = sub === 'He' || sub === 'She';
+      let en = '';
+      if (tense === 'present') en = `${sub} ${is3rd ? vs : v1} every day.`;
+      else if (tense === 'past') en = `${sub} ${v2} yesterday.`;
+      else if (tense === 'future') en = `${sub} will ${v1} tomorrow.`;
+      else en = `${sub} ${bePres} ${v1.split(' ')[0]}ing ${v1.includes(' ') ? v1.split(' ').slice(1).join(' ') : ''} now.`;
+      document.getElementById('tenseOut').innerHTML = `<div id="tenseEn" style="font-size:22px;color:#38bdf8;">${en}</div><div style="font-size:13px;color:#cbd5e1;margin-top:4px;">${subGu} — ${vGu}</div>`;
+    }
+
+    const GUJ_GRAMMAR = [
+      { q: 'સમાનાર્થી: સૂર્ય', a: 'રવિ, ભાસ્કર, દિનકર' },
+      { q: 'સમાનાર્થી: પાણી', a: 'જળ, નીર, સલિલ' },
+      { q: 'વિરુદ્ધાર્થી: પ્રાચીન', a: 'અર્વાચીન' },
+      { q: 'રૂઢિપ્રયોગ: કમર કસવી', a: 'સજ્જ થવું / મક્કમ નિર્ધાર કરવો' },
+      { q: 'શબ્દસમૂહ: જેની ગણતરી ન થઈ શકે', a: 'અસંખ્ય / અગણિત' },
+      { q: 'અલંકાર: ઉપમા', a: '"જેવું", "સમોવડું" વડે સરખામણી' }
+    ];
+    function renderGuj() {
+      document.getElementById('gujGrid').innerHTML = GUJ_GRAMMAR.map((g) => `
+        <div class="word-card" onclick="this.querySelector('.ans').style.display='block'">
+          <div style="font-weight:800;color:#fbbf24;">${g.q}</div>
+          <div class="ans" style="display:none;color:#34d399;margin-top:8px;font-weight:700;">✅ ${g.a}</div>
+        </div>`).join('');
+    }
+
+    const SANSKRIT = [
+      { t: 'गुरुर्ब्रह्मा गुरुर्विष्णुः', d: 'ગુરુ બ્રહ્મા, વિષ્ણુ અને મહેશ સમાન પૂજનીય છે.', s: 'Gurur Brahma Gurur Vishnuh' },
+      { t: 'सत्यमेव जयते', d: 'હંમેશા સત્યનો જ વિજય થાય છે.', s: 'Satyameva Jayate' },
+      { t: 'वसुधैव कुटुम्बकम्', d: 'આખી પૃથ્વી જ એક પરિવાર છે.', s: 'Vasudhaiva Kutumbakam' },
+      { t: 'विद्या ददाति विनयम्', d: 'વિદ્યા વિનય (નમ્રતા) આપે છે.', s: 'Vidya Dadati Vinayam' }
+    ];
+    function renderSan() {
+      document.getElementById('sanGrid').innerHTML = SANSKRIT.map((x) => `
+        <div class="word-card">
+          <div style="font-size:17px;font-weight:800;color:#fcd34d;">${x.t}</div>
+          <div style="font-size:13px;color:#cbd5e1;margin:6px 0;">${x.d}</div>
+          <button class="btn active" onclick="speakText('${x.s}','hi-IN')">🔊 ઉચ્ચાર સાંભળો</button>
+        </div>`).join('');
+    }
+
+    renderSpoken(); buildSentence(); renderGuj(); renderSan();
+  </script>
+</body>
+</html>
