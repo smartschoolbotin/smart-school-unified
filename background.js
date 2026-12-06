@@ -22,6 +22,80 @@ const PORTAL_URL_PATTERNS = {
   xamta_marks: ['*://*.gujaratvsk.org/*', '*://web.convegenius.ai/*']
 };
 
+const PORTAL_LAUNCH_URLS = {
+  udise: 'https://sdms.udiseplus.gov.in/one-view/dashboard',
+  ss_gujarat: 'https://www.ssgujarat.org/CTELogin.aspx',
+  digital_gujarat: 'https://gssp.gujarat.gov.in/LoginApp/SJEDLogin.aspx',
+  swiftchat_attendance: 'https://web.convegenius.ai/home',
+  xamta_marks: 'https://links.swiftchat.ai/3c7t0v'
+};
+
+async function ensureOrOpenPortalTab(portalId) {
+  const patterns = PORTAL_URL_PATTERNS[portalId];
+  const launchUrl = PORTAL_LAUNCH_URLS[portalId];
+  if (!patterns || !launchUrl) throw new Error(`Unknown portalId: ${portalId}`);
+  const existing = await chrome.tabs.query({ url: patterns });
+  if (existing && existing.length > 0) {
+    await chrome.tabs.update(existing[0].id, { active: true });
+    return existing[0];
+  }
+  return chrome.tabs.create({ url: launchUrl, active: true });
+}
+
+function sendMessageToTab(tabId, payload) {
+  return new Promise((resolve) => {
+    chrome.tabs.sendMessage(tabId, payload, (resp) => {
+      if (chrome.runtime.lastError) {
+        resolve({ ok: false, transient: true, error: chrome.runtime.lastError.message });
+      } else {
+        resolve(resp || { ok: false, transient: true, error: 'Waiting for page...' });
+      }
+    });
+  });
+}
+
+async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0, closeAfterSync = true, callerTabId = null }) {
+  const targetTab = await ensureOrOpenPortalTab(portalId);
+  const tabId = targetTab.id;
+  const maxWaitMs = 150000;
+  const started = Date.now();
+
+  while (Date.now() - started < maxWaitMs) {
+    // Check tab still exists
+    const tabStillOpen = await chrome.tabs.get(tabId).catch(() => null);
+    if (!tabStillOpen) {
+      return { ok: false, portalId, error: 'Portal tab was closed before completion.' };
+    }
+
+    const actionPayload = mode === 'push'
+      ? { action: 'SSU_AUTOFILL', studentIdx }
+      : { action: 'SSU_SCRAPE' };
+
+    const resp = await sendMessageToTab(tabId, actionPayload);
+    if (resp && resp.ok) {
+      if (mode === 'sync') {
+        await sendMessageToTab(tabId, { action: 'SSU_SCRAPE_DROPDOWNS' }).catch(() => {});
+        const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY]);
+        if (closeAfterSync) {
+          await chrome.tabs.remove(tabId).catch(() => {});
+          if (callerTabId) await chrome.tabs.update(callerTabId, { active: true }).catch(() => {});
+        }
+        return {
+          ...resp,
+          portalId,
+          closedTab: Boolean(closeAfterSync),
+          students: stored[MASTER_STUDENTS_KEY] || []
+        };
+      }
+      return { ...resp, portalId };
+    }
+
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+
+  return { ok: false, portalId, error: `Timed out waiting for login/form on ${portalId}.` };
+}
+
 async function sendToPortalTab(portalId, payload) {
   const patterns = PORTAL_URL_PATTERNS[portalId];
   if (!patterns) throw new Error(`Unknown portalId: ${portalId}`);
@@ -294,6 +368,27 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           const resp = await sendToPortalTab(payload.portalId, {
             action: 'SSU_AUTOFILL',
             studentIdx: Number.isInteger(payload.studentIdx) ? payload.studentIdx : 0
+          });
+          sendResponse(resp);
+          break;
+        }
+        if (action === 'SMART_SYNC_PORTAL' && payload?.portalId) {
+          const resp = await runGuidedPortalWorkflow({
+            portalId: payload.portalId,
+            mode: 'sync',
+            closeAfterSync: payload.closeAfterSync !== false,
+            callerTabId: sender?.tab?.id || null
+          });
+          sendResponse(resp);
+          break;
+        }
+        if (action === 'SMART_PUSH_PORTAL' && payload?.portalId) {
+          const resp = await runGuidedPortalWorkflow({
+            portalId: payload.portalId,
+            mode: 'push',
+            studentIdx: Number.isInteger(payload.studentIdx) ? payload.studentIdx : 0,
+            closeAfterSync: false,
+            callerTabId: sender?.tab?.id || null
           });
           sendResponse(resp);
           break;

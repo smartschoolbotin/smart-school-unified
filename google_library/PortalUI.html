@@ -85,12 +85,15 @@
       <h2 id="pageTitle" class="text-base font-bold text-white">Master Grid</h2>
       <!-- 2-WAY EXTENSION CONTROLS RIGHT INSIDE PORTAL -->
       <div class="flex flex-wrap items-center gap-1.5">
-        <button data-portal="udise" onclick="pickFromPortal('udise')" class="ext-portal-btn bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📥 Pick UDISE+</button>
-        <button data-portal="ss_gujarat" onclick="pickFromPortal('ss_gujarat')" class="ext-portal-btn bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📥 Pick SSA</button>
-        <button data-portal="digital_gujarat" onclick="pickFromPortal('digital_gujarat')" class="ext-portal-btn bg-purple-600 hover:bg-purple-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📥 Pick GSSP</button>
-        <button data-portal="udise" onclick="autoFillStudent('udise', 0)" class="ext-portal-btn bg-sky-700 hover:bg-sky-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold">⚡ Fill UDISE+</button>
-        <button data-portal="ss_gujarat" onclick="autoFillStudent('ss_gujarat', 0)" class="ext-portal-btn bg-teal-700 hover:bg-teal-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold">⚡ Fill SSA</button>
-        <button data-portal="digital_gujarat" onclick="autoFillStudent('digital_gujarat', 0)" class="ext-portal-btn bg-violet-700 hover:bg-violet-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold">⚡ Fill GSSP</button>
+        <button data-portal="udise" onclick="smartSyncPortal('udise')" class="ext-portal-btn bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold" title="Open UDISE+ -> Login/OTP -> Sync -> Auto-Close">📥 Sync UDISE+</button>
+        <button data-portal="ss_gujarat" onclick="smartSyncPortal('ss_gujarat')" class="ext-portal-btn bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold" title="Open SSA -> Login -> Sync -> Auto-Close">📥 Sync SSA</button>
+        <button data-portal="digital_gujarat" onclick="smartSyncPortal('digital_gujarat')" class="ext-portal-btn bg-purple-600 hover:bg-purple-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold" title="Open GSSP -> Login/OTP -> Sync -> Auto-Close">📥 Sync GSSP</button>
+        <button data-portal="swiftchat_attendance" onclick="smartSyncPortal('swiftchat_attendance')" class="ext-portal-btn bg-amber-700 hover:bg-amber-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open SwiftChat -> Login -> Sync">📥 Sync SwiftChat</button>
+        <button data-portal="xamta_marks" onclick="smartSyncPortal('xamta_marks')" class="ext-portal-btn bg-pink-700 hover:bg-pink-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open Xamta -> Login -> Sync">📥 Sync Xamta</button>
+        <button data-portal="udise" onclick="smartPushPortal('udise', 0)" class="ext-portal-btn bg-sky-700 hover:bg-sky-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open UDISE+ -> Login/OTP -> Auto-Fill">⚡ Push UDISE+</button>
+        <button data-portal="ss_gujarat" onclick="smartPushPortal('ss_gujarat', 0)" class="ext-portal-btn bg-teal-700 hover:bg-teal-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open SSA -> Login -> Auto-Fill">⚡ Push SSA</button>
+        <button data-portal="digital_gujarat" onclick="smartPushPortal('digital_gujarat', 0)" class="ext-portal-btn bg-violet-700 hover:bg-violet-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open GSSP -> Login/OTP -> Auto-Fill">⚡ Push GSSP</button>
+        <button data-portal="xamta_marks" onclick="smartPushPortal('xamta_marks', 0)" class="ext-portal-btn bg-rose-700 hover:bg-rose-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open Xamta -> Login -> Auto-Fill">⚡ Push Xamta</button>
         <button onclick="syncAllPortalDropdowns()" class="bg-fuchsia-700 hover:bg-fuchsia-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🎛️ Sync Dropdowns</button>
         <button onclick="printClassRegister()" class="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🖨️ Print Register</button>
         <button onclick="openPatrakBuilder()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📋 Patrak Builder</button>
@@ -271,13 +274,35 @@
       if (res) { pendingExt.delete(e.data.requestId); res(e.data); }
     });
 
-    function callExt(action, payload = {}) {
+    function callExt(action, payload = {}, timeoutMs = 15000) {
       const requestId = 'lib_' + (extSeq++);
       return new Promise((resolve) => {
         pendingExt.set(requestId, resolve);
         window.postMessage({ source: 'SSU_HTML_PORTAL', requestId, action, payload }, '*');
-        setTimeout(() => { if (pendingExt.has(requestId)) { pendingExt.delete(requestId); resolve({ ok: false, error: 'Extension timeout' }); } }, 10000);
+        setTimeout(() => { if (pendingExt.has(requestId)) { pendingExt.delete(requestId); resolve({ ok: false, error: 'Extension timeout' }); } }, timeoutMs);
       });
+    }
+
+    async function smartSyncPortal(portalId) {
+      toast(`Opening ${portalId}... Login & OTP પૂર્ણ કરો, ડેટા ઓટોમેટિક Sync થઈને Tab બંધ થશે!`);
+      const resp = await callExt('SMART_SYNC_PORTAL', { portalId, closeAfterSync: true }, 160000);
+      if (resp.ok && resp.data?.students) {
+        if (typeof google !== 'undefined' && google.script) {
+          google.script.run.withSuccessHandler(() => { toast(`✅ ${portalId} Synced (${resp.data.count || 0}) & Tab Closed!`); loadData(); })
+            .saveFromPortal(resp.data.students, portalId);
+        } else {
+          masterData = resp.data.students; applyFilters(); toast(`✅ Captured ${resp.data.count || 0} records!`);
+        }
+      } else {
+        toast(resp.error || resp.data?.error || 'Sync cancelled or timed out.');
+      }
+    }
+
+    async function smartPushPortal(portalId, idx = 0) {
+      toast(`Opening ${portalId}... Login & OTP પછી Auto-Fill આપોઆપ શરૂ થશે!`);
+      await callExt('SET_MASTER_DATA', { students: filteredData });
+      const resp = await callExt('SMART_PUSH_PORTAL', { portalId, studentIdx: idx }, 160000);
+      toast(resp.ok ? (resp.data?.msg || `✅ ${portalId} Auto-Fill Complete!`) : (resp.error || 'Auto-Fill timed out'));
     }
 
     async function pickFromPortal(portalId) {
