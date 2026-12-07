@@ -262,6 +262,35 @@
     return { ...stu, aadharNo, aadharName, name, bankHolder, bankAcc, bankIfsc, bankName, mobile };
   }
 
+  function showQueueBar({ pos = 1, total = 1, studentName = 'Student' } = {}) {
+    let bar = document.getElementById('ssu-queue-float-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'ssu-queue-float-bar';
+      bar.style.cssText = [
+        'position:fixed', 'bottom:16px', 'right:16px', 'z-index:2147483647',
+        'background:#0f172a', 'color:#f8fafc', 'border:2px solid #38bdf8',
+        'border-radius:14px', 'padding:10px 14px', 'font-family:system-ui,sans-serif',
+        'font-size:12px', 'box-shadow:0 12px 30px rgba(0,0,0,0.45)',
+        'display:flex', 'align-items:center', 'gap:10px'
+      ].join(';');
+      (document.body || document.documentElement).appendChild(bar);
+    }
+    bar.innerHTML = `
+      <div>
+        <div style="font-weight:800;color:#38bdf8;">⚡ Smart School Bot (${pos}/${total})</div>
+        <div style="font-size:11px;color:#cbd5e1;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${studentName}</div>
+      </div>
+      <button id="ssu-q-next" style="background:#10b981;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer;">⏭️ Next</button>
+      <button id="ssu-q-stop" style="background:#e11d48;color:#fff;border:none;border-radius:8px;padding:7px 10px;font-weight:700;cursor:pointer;">⏹️</button>
+    `;
+    document.getElementById('ssu-q-next').onclick = () => chrome.runtime.sendMessage({ type: 'SSU_QUEUE_STEP', step: 'next' });
+    document.getElementById('ssu-q-stop').onclick = () => {
+      chrome.runtime.sendMessage({ type: 'SSU_QUEUE_STEP', step: 'stop' });
+      bar.remove();
+    };
+  }
+
   global.SSUSelectorEngine = {
     queryFirst,
     queryAllFirst,
@@ -272,6 +301,7 @@
     scrapeAllSelects,
     isVerifiedStatus,
     showStatusPill,
+    showQueueBar,
     resolveStudentIdentity
   };
 })(window);

@@ -55,8 +55,10 @@
     const idxIfsc = idxOf('ifsc');
 
     const students = [];
+    let hasPager = false;
     for (let i = 1; i < rows.length; i++) {
       const cells = Array.from(rows[i].querySelectorAll('td'));
+      if (cells.length <= 3 && /\b1\b.*\b2\b/.test(rows[i].innerText)) { hasPager = true; continue; }
       if (cells.length < 4) continue;
       const uidRaw = idxUid !== -1 ? (cells[idxUid]?.innerText || '').trim() : '';
       const name = idxName !== -1 ? (cells[idxName]?.innerText || '').trim() : '';
@@ -81,6 +83,9 @@
         bankIfsc: idxIfsc !== -1 ? (cells[idxIfsc]?.innerText || '').trim() : '',
         ssaEntryType: (!ssaCode && isNewEntryStd) ? 'NEW_BALVATIKA_STD12' : 'UPDATE_EXISTING'
       });
+    }
+    if (hasPager && window.SSUSelectorEngine?.showStatusPill) {
+      window.SSUSelectorEngine.showStatusPill(`⚠️ Page 1 (${students.length} rows) Synced — બીજા પેજ માટે "All" સિલેક્ટ કરો!`, 'warn');
     }
     return students;
   }
@@ -235,6 +240,11 @@
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg?.action === 'SSU_STATUS_PILL') {
       window.SSUSelectorEngine.showStatusPill(msg.text || '', msg.tone || 'info');
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (msg?.action === 'SSU_QUEUE_BAR') {
+      window.SSUSelectorEngine.showQueueBar(msg);
       sendResponse({ ok: true });
       return false;
     }

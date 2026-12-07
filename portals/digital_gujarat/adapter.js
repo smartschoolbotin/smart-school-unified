@@ -87,9 +87,14 @@
 
     const rows = Array.from(table.querySelectorAll('tr'));
     const students = [];
+    let hasPager = false;
     for (let i = 1; i < rows.length; i++) {
       const cells = rows[i].querySelectorAll('td');
-      if (cells.length < 5 || rows[i].innerText.includes('Page')) continue;
+      if (rows[i].innerText.includes('Page') || (cells.length <= 3 && /\b1\b.*\b2\b/.test(rows[i].innerText))) {
+        hasPager = true;
+        continue;
+      }
+      if (cells.length < 5) continue;
       const getCell = (idx) => (idx !== -1 && cells[idx]) ? cells[idx].innerText.trim().replace(/[\r\n\t]+/g, ' ') : '';
       const ssaRaw = getCell(map.ssa);
       const ssaMatch = ssaRaw.match(/\d{18}/);
@@ -122,6 +127,9 @@
         income: getCell(map.income),
         occupation: getCell(map.occupation)
       });
+    }
+    if (hasPager && window.SSUSelectorEngine?.showStatusPill) {
+      window.SSUSelectorEngine.showStatusPill(`⚠️ Page 1 (${students.length} rows) Synced — બીજા પેજ હોય તો "All" સિલેક્ટ કરો!`, 'warn');
     }
     return students;
   }
@@ -250,6 +258,11 @@
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg?.action === 'SSU_STATUS_PILL') {
       window.SSUSelectorEngine.showStatusPill(msg.text || '', msg.tone || 'info');
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (msg?.action === 'SSU_QUEUE_BAR') {
+      window.SSUSelectorEngine.showQueueBar(msg);
       sendResponse({ ok: true });
       return false;
     }

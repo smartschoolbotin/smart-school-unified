@@ -974,3 +974,30 @@ else {
     }
   }
 }
+
+// =========================================================================
+// 🔗 SMART SCHOOL UNIFIED BRIDGE (SSU_SCRAPE + SSU_STATUS_PILL)
+// =========================================================================
+if (window.self === window.top && typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
+  chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg?.action === 'SSU_STATUS_PILL' && window.SSUSelectorEngine?.showStatusPill) {
+      window.SSUSelectorEngine.showStatusPill(msg.text || '', msg.tone || 'info');
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (msg?.action === 'SSU_SCRAPE') {
+      const hasChat = Boolean(document.querySelector('#swift-bot-bar, [class*="chat"], main'));
+      if (!hasChat) {
+        sendResponse({ ok: false, portalId: 'swiftchat_attendance', error: 'Open SwiftChat Home/Chat first.' });
+        return false;
+      }
+      const statusText = document.getElementById('swift-bot-text')?.innerText || 'SwiftChat Ready';
+      const kpis = { status: statusText, attendancePct: 100, updatedAt: new Date().toISOString() };
+      chrome.runtime.sendMessage(
+        { type: 'SSU_STORE_PORTAL_DATA', portalId: 'swiftchat_attendance', students: [], kpis },
+        (res) => sendResponse({ ok: Boolean(res?.ok), portalId: 'swiftchat_attendance', count: 0, mode: 'Attendance KPI', kpis })
+      );
+      return true;
+    }
+  });
+}

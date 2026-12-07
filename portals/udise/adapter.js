@@ -297,6 +297,11 @@
       sendResponse({ ok: true });
       return false;
     }
+    if (msg?.action === 'SSU_QUEUE_BAR') {
+      window.SSUSelectorEngine.showQueueBar(msg);
+      sendResponse({ ok: true });
+      return false;
+    }
     if (msg?.action === 'SSU_SCRAPE') {
       handleScrape().then(sendResponse);
       return true;

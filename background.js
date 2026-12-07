@@ -126,10 +126,20 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
   return { ok: false, portalId, error: `Timed out waiting for login/form on ${portalId}.` };
 }
 
+let pendingQueueStepResolver = null;
+function waitForQueueStep(timeoutMs = 120000) {
+  return new Promise((resolve) => {
+    const t = setTimeout(() => { pendingQueueStepResolver = null; resolve('next'); }, timeoutMs);
+    pendingQueueStepResolver = (step) => { clearTimeout(t); pendingQueueStepResolver = null; resolve(step); };
+  });
+}
+
 async function runGuidedBatchPush({ portalId, indices = [], callerTabId = null }) {
   if (!Array.isArray(indices) || indices.length === 0) {
     return { ok: false, portalId, error: 'No pending students selected for batch push.' };
   }
+  const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY]);
+  const allStudents = stored[MASTER_STUDENTS_KEY] || [];
   const firstRes = await runGuidedPortalWorkflow({
     portalId,
     mode: 'push',
@@ -146,6 +156,11 @@ async function runGuidedBatchPush({ portalId, indices = [], callerTabId = null }
 
   for (let i = 1; i < indices.length; i++) {
     if (!tabId) break;
+    const stuName = allStudents[indices[i - 1]]?.name || `Student #${i}`;
+    await sendMessageToTab(tabId, { action: 'SSU_QUEUE_BAR', pos: i, total: indices.length, studentName: `Saved? Click Next for #${i + 1}` });
+    const step = await waitForQueueStep(120000);
+    if (step === 'stop') break;
+
     await sendMessageToTab(tabId, {
       action: 'SSU_STATUS_PILL',
       text: `⚡ Batch Push ${i + 1}/${indices.length}...`,
@@ -154,7 +169,6 @@ async function runGuidedBatchPush({ portalId, indices = [], callerTabId = null }
     const r = await sendMessageToTab(tabId, { action: 'SSU_AUTOFILL', studentIdx: indices[i] });
     if (r && r.ok) pushedIndices.push(indices[i]);
     else failedIndices.push(indices[i]);
-    await new Promise((res) => setTimeout(res, 800));
   }
 
   if (tabId) {
@@ -250,6 +264,11 @@ async function mergeAndStoreStudents(rawList = [], sourcePortal = 'unknown') {
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     switch (msg?.type) {
+      case 'SSU_QUEUE_STEP': {
+        if (pendingQueueStepResolver) pendingQueueStepResolver(msg.step || 'next');
+        sendResponse({ ok: true });
+        break;
+      }
       case 'SSU_GET_CONFIG': {
         const result = await getActiveConfig({ forceRefresh: Boolean(msg.forceRefresh) });
         sendResponse({ ok: true, ...result });
