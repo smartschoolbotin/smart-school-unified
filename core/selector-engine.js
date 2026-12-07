@@ -291,6 +291,58 @@
     };
   }
 
+  function mountFloatingDock({ portalId = '', onScrape, onDropdowns, onAutoFill } = {}) {
+    if (document.getElementById('ssu-floating-dock')) return;
+    const dock = document.createElement('div');
+    dock.id = 'ssu-floating-dock';
+    dock.style.cssText = [
+      'position:fixed', 'bottom:16px', 'right:16px', 'z-index:2147483646',
+      'background:rgba(15,23,42,0.96)', 'color:#f8fafc', 'border:2px solid #38bdf8',
+      'border-radius:14px', 'padding:10px 12px', 'font-family:system-ui,sans-serif',
+      'font-size:11px', 'box-shadow:0 12px 32px rgba(0,0,0,0.5)', 'width:260px'
+    ].join(';');
+    dock.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-weight:800;color:#38bdf8;">🤖 Smart School (${portalId.toUpperCase()})</span>
+        <button id="ssu-dock-min" style="background:none;border:none;color:#10b981;font-weight:800;cursor:pointer;">[-]</button>
+      </div>
+      <div id="ssu-dock-body" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <button id="ssu-dock-sync" style="background:#7c3aed;color:#fff;border:none;border-radius:8px;padding:7px;font-weight:700;cursor:pointer;">📥 Sync Data</button>
+        <button id="ssu-dock-fill" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:7px;font-weight:700;cursor:pointer;">⚡ Auto-Fill</button>
+        <button id="ssu-dock-dd" style="background:#0284c7;color:#fff;border:none;border-radius:8px;padding:7px;font-weight:700;cursor:pointer;">🎛️ Dropdowns</button>
+        <button id="ssu-dock-push" style="background:#d97706;color:#fff;border:none;border-radius:8px;padding:7px;font-weight:700;cursor:pointer;">☁️ Save Sheet</button>
+      </div>
+    `;
+    (document.body || document.documentElement).appendChild(dock);
+
+    const bodyEl = document.getElementById('ssu-dock-body');
+    document.getElementById('ssu-dock-min').onclick = () => {
+      const hidden = bodyEl.style.display === 'none';
+      bodyEl.style.display = hidden ? 'grid' : 'none';
+      document.getElementById('ssu-dock-min').textContent = hidden ? '[-]' : '[+]';
+    };
+    document.getElementById('ssu-dock-sync').onclick = async () => {
+      showStatusPill(`📥 Syncing ${portalId}...`, 'info');
+      const r = onScrape ? await onScrape() : null;
+      if (r?.ok) showStatusPill(`✅ Synced ${r.count || 0} records!`, 'ok');
+      else if (r?.error && !r?.omniRunning) showStatusPill(r.error, 'warn');
+    };
+    document.getElementById('ssu-dock-fill').onclick = async () => {
+      const r = onAutoFill ? await onAutoFill({}) : null;
+      showStatusPill(r?.msg || r?.error || 'Done', r?.ok ? 'ok' : 'err');
+    };
+    document.getElementById('ssu-dock-dd').onclick = async () => {
+      const r = onDropdowns ? await onDropdowns() : null;
+      showStatusPill(r?.ok ? `🎛️ Captured ${r.count} dropdowns!` : (r?.error || 'No dropdowns'), r?.ok ? 'ok' : 'warn');
+    };
+    document.getElementById('ssu-dock-push').onclick = () => {
+      showStatusPill('☁️ Pushing to Google Sheet...', 'info');
+      chrome.runtime.sendMessage({ type: 'SSU_SYNC_TO_SHEET', portalId }, (res) => {
+        showStatusPill(res?.ok ? `☁️ Saved ${res.count || 0} to Sheet!` : (res?.error || 'Set Sheet URL in Side Panel'), res?.ok ? 'ok' : 'err');
+      });
+    };
+  }
+
   global.SSUSelectorEngine = {
     queryFirst,
     queryAllFirst,
@@ -302,6 +354,7 @@
     isVerifiedStatus,
     showStatusPill,
     showQueueBar,
+    mountFloatingDock,
     resolveStudentIdentity
   };
 })(window);
