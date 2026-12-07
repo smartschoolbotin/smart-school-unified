@@ -226,8 +226,9 @@
     let filled = 0;
 
     const aadharLocked = E.isVerifiedStatus(stu.aadharStatus);
+    const isNewBalStd1 = !stu.pen && /bal|bv|^0$|^1$/i.test(String(stu.stdClass || '').replace(/std|class|\s/gi, ''));
 
-    // General Profile + Enrolment + Facility fields
+    // General Profile (GP) + Enrolment Profile (EP) + Facility fields
     const fieldMap = [
       [selectors.addStuName, stu.name],
       [selectors.addDob, stu.dob],
@@ -237,7 +238,11 @@
       [selectors.addMobile, stu.mobile],
       [['#stuCode', 'input[formcontrolname="studentCodeState"]'], stu.ssaCode],
       [['#admNo', 'input[formcontrolname="admnNumber"]'], stu.grNo],
-      [['#nameAsUuid', 'input[formcontrolname="nameAsUuid"]'], aadharLocked ? '' : stu.aadharName]
+      [['#nameAsUuid', 'input[formcontrolname="nameAsUuid"]'], aadharLocked ? '' : stu.aadharName],
+      // Enrolment Profile (EP) fields
+      [['input[formcontrolname="admnStartDate"]', '#admnDate', 'input[formcontrolname="admissionDate"]'], stu.entryDate],
+      [['input[formcontrolname="noOfDaysAttended"]', 'input[formcontrolname="attendance"]', '#attendance'], stu.presDays],
+      [['input[formcontrolname="marksPerc"]', 'input[formcontrolname="prevClassMarksPerc"]', '#marksPerc'], stu.newPrevPerc || stu.prevPerc]
     ];
 
     for (const [selList, val] of fieldMap) {
@@ -249,11 +254,14 @@
       { selectors: ['select[formcontrolname="socialCategory"]', 'select[formcontrolname="socCatId"]', '#socialCategory'], labelPattern: /social\s*category|category/i, value: stu.category },
       { selectors: ['select[formcontrolname="motherTongue"]', '#motherTongue'], labelPattern: /mother\s*tongue/i, value: stu.motherTongue },
       { selectors: ['select[formcontrolname="mediumOfInstr"]', '#mediumOfInstr'], labelPattern: /medium/i, value: stu.medium },
-      { selectors: ['select[formcontrolname="classId"]', '#classId'], labelPattern: /class|standard/i, value: stu.stdClass }
+      { selectors: ['select[formcontrolname="classId"]', '#classId'], labelPattern: /class|standard/i, value: stu.stdClass },
+      { selectors: ['select[formcontrolname="sectionId"]', '#sectionId'], labelPattern: /section|division/i, value: stu.section || stu.division }
     ];
     filled += await E.fillDropdownsByRules(dropdownRules, 450);
 
-    return { ok: true, msg: `UDISE+ Auto-Fill applied to ${filled} fields (text + dropdowns) for ${stu.name || 'student'}.` };
+    const modeTag = isNewBalStd1 ? '🆕 New (Balvatika/Std 1)' : '✏️ EP/GP Update';
+    E.showStatusPill(`UDISE+ ${modeTag}: Filled ${filled} fields`, 'ok');
+    return { ok: true, msg: `UDISE+ (${modeTag}) applied to ${filled} fields for ${stu.name || 'student'}.` };
   }
 
   async function handleScrapeDropdowns() {
