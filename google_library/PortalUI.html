@@ -503,7 +503,7 @@
 
     // 2-Way Extension Bridge
     window.addEventListener('message', (e) => {
-      if (e.source !== window || !e.data || e.data.source !== 'SSU_EXTENSION') return;
+      if ((e.source !== window && e.source !== window.parent) || !e.data || e.data.source !== 'SSU_EXTENSION') return;
       if (e.data.event === 'READY') {
         document.getElementById('extStatusBadge').textContent = '✅ Extension Connected v' + e.data.version;
         document.getElementById('extStatusBadge').className = 'text-[10px] text-emerald-400 font-semibold mt-1';
@@ -521,11 +521,15 @@
       if (res) { pendingExt.delete(e.data.requestId); res(e.data); }
     });
 
+    function postToBridge(msg) {
+      window.postMessage(msg, '*');
+      try { if (window.parent && window.parent !== window) window.parent.postMessage(msg, '*'); } catch (_) {}
+    }
     function callExt(action, payload = {}, timeoutMs = 15000) {
       const requestId = 'lib_' + (extSeq++);
       return new Promise((resolve) => {
         pendingExt.set(requestId, resolve);
-        window.postMessage({ source: 'SSU_HTML_PORTAL', requestId, action, payload }, '*');
+        postToBridge({ source: 'SSU_HTML_PORTAL', requestId, action, payload });
         setTimeout(() => { if (pendingExt.has(requestId)) { pendingExt.delete(requestId); resolve({ ok: false, error: 'Extension timeout' }); } }, timeoutMs);
       });
     }
@@ -535,7 +539,7 @@
       _extPingTries++;
       const b = document.getElementById('extStatusBadge');
       if ((b && b.textContent.includes('Connected')) || _extPingTries > 8) { clearInterval(_extPingTimer); return; }
-      window.postMessage({ source: 'SSU_HTML_PORTAL', requestId: 'ping_' + _extPingTries, action: 'PING', payload: {} }, '*');
+      postToBridge({ source: 'SSU_HTML_PORTAL', requestId: 'ping_' + _extPingTries, action: 'PING', payload: {} });
     }, 1000);
 
     const PORTAL_DIRECT_URLS = {

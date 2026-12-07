@@ -12,19 +12,20 @@
   window.postMessage({ source: 'SSU_EXTENSION', event: 'READY', version: '1.0.0' }, '*');
 
   window.addEventListener('message', (event) => {
-    if (event.source !== window || !event.data || event.data.source !== 'SSU_HTML_PORTAL') {
+    if (!event.data || event.data.source !== 'SSU_HTML_PORTAL') {
       return;
     }
+    const replyTarget = event.source || window;
 
     const { requestId, action, payload } = event.data;
     if (action === 'PING') {
-      window.postMessage({ source: 'SSU_EXTENSION', event: 'READY', version: '1.0.0' }, '*');
+      replyTarget.postMessage({ source: 'SSU_EXTENSION', event: 'READY', version: '1.0.0' }, '*');
     }
     chrome.runtime.sendMessage(
       { type: 'SSU_HTML_PORTAL_CMD', action, payload: payload || {} },
       (response) => {
         const err = chrome.runtime.lastError ? chrome.runtime.lastError.message : null;
-        window.postMessage(
+        replyTarget.postMessage(
           {
             source: 'SSU_EXTENSION',
             requestId,

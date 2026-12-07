@@ -148,14 +148,18 @@
   }
 
   function triggerShowBtn(selectors = {}) {
+    const allBtns = Array.from(document.querySelectorAll('input[type="submit"], button, a.btn')).filter((b) => {
+      const t = (b.value || b.innerText || b.id || '').trim().toLowerCase();
+      return t === 'show' || t === 'search' || t.includes('btnshow');
+    });
+    if (allBtns.length > 0) {
+      allBtns[allBtns.length - 1].click();
+      return true;
+    }
     const btn = window.SSUSelectorEngine.queryFirst(
       selectors.showBtn || ['#ctl00_ContentPlaceHolder1_btnShow', 'input[id*="btnShow"]', 'input[value="Show"]']
     );
     if (btn) { btn.click(); return true; }
-    const allBtns = Array.from(document.querySelectorAll('input[type="submit"], button')).filter((b) =>
-      /^(show|search)$/i.test((b.value || b.innerText || '').trim())
-    );
-    if (allBtns.length > 0) { allBtns[allBtns.length - 1].click(); return true; }
     return false;
   }
 
@@ -251,8 +255,12 @@
     const autoActive = auto === true || (auto && auto.active && (Date.now() - (auto.startedAt || 0) < 600000));
     if (autoActive) {
       const hrefLower = window.location.href.toLowerCase();
-      if (hrefLower.includes('loginapp') || hrefLower.includes('sjedlogin')) {
+      if (hrefLower.includes('loginapp') || hrefLower.includes('sjedlogin') || hrefLower.includes('otplogin')) {
         window.SSUSelectorEngine.showStatusPill('🔐 Login & OTP પૂર્ણ કરો — પછી ઓટોમેટિક Sync શરૂ થશે!', 'warn');
+        return;
+      }
+      if (hrefLower.includes('changefinancialyear')) {
+        window.SSUSelectorEngine.showStatusPill('📅 Financial Year પસંદ કરીને OK દબાવો — પછી ઓટોમેટિક Sync શરૂ થશે!', 'warn');
         return;
       }
       if (!hrefLower.includes('studentdatashow')) {
@@ -282,9 +290,13 @@
     const selectors = cfg.selectors || {};
     const hrefLower = window.location.href.toLowerCase();
 
-    if (hrefLower.includes('loginapp') || hrefLower.includes('sjedlogin')) {
+    if (hrefLower.includes('loginapp') || hrefLower.includes('sjedlogin') || hrefLower.includes('otplogin')) {
       window.SSUSelectorEngine.showStatusPill('🔐 Login & OTP પૂર્ણ કરો — પછી ઓટોમેટિક Sync શરૂ થશે!', 'warn');
       return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'Waiting for user login...' };
+    }
+    if (hrefLower.includes('changefinancialyear')) {
+      window.SSUSelectorEngine.showStatusPill('📅 Financial Year પસંદ કરીને OK દબાવો — પછી ઓટોમેટિક Sync શરૂ થશે!', 'warn');
+      return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'Waiting for Financial Year selection...' };
     }
 
     const omniStore = await chrome.storage.local.get(['ssu_gssp_omni', 'ssu_gssp_omni_done']);
