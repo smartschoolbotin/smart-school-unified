@@ -30,16 +30,39 @@ const PORTAL_LAUNCH_URLS = {
   xamta_marks: 'https://links.swiftchat.ai/3c7t0v'
 };
 
-async function ensureOrOpenPortalTab(portalId) {
+async function ensureOrOpenPortalTab(portalId, callerTabId = null) {
   const patterns = PORTAL_URL_PATTERNS[portalId];
   const launchUrl = PORTAL_LAUNCH_URLS[portalId];
   if (!patterns || !launchUrl) throw new Error(`Unknown portalId: ${portalId}`);
   const existing = await chrome.tabs.query({ url: patterns });
   if (existing && existing.length > 0) {
+    await chrome.windows.update(existing[0].windowId, { focused: true }).catch(() => {});
     await chrome.tabs.update(existing[0].id, { active: true });
     return existing[0];
   }
-  return chrome.tabs.create({ url: launchUrl, active: true });
+  try {
+    const curWin = callerTabId
+      ? await chrome.windows.get((await chrome.tabs.get(callerTabId)).windowId)
+      : await chrome.windows.getCurrent();
+    const w = curWin.width || 1366;
+    const h = curWin.height || 768;
+    const left = curWin.left || 0;
+    const top = curWin.top || 0;
+    const halfW = Math.max(520, Math.floor(w / 2));
+    await chrome.windows.update(curWin.id, { left, top, width: halfW, height: h, state: 'normal' }).catch(() => {});
+    const pop = await chrome.windows.create({
+      url: launchUrl,
+      type: 'popup',
+      focused: true,
+      left: left + halfW,
+      top,
+      width: Math.max(520, w - halfW),
+      height: h
+    });
+    return pop.tabs[0];
+  } catch {
+    return chrome.tabs.create({ url: launchUrl, active: true });
+  }
 }
 
 function sendMessageToTab(tabId, payload) {
@@ -55,7 +78,7 @@ function sendMessageToTab(tabId, payload) {
 }
 
 async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0, closeAfterSync = true, callerTabId = null }) {
-  const targetTab = await ensureOrOpenPortalTab(portalId);
+  const targetTab = await ensureOrOpenPortalTab(portalId, callerTabId);
   const tabId = targetTab.id;
   const maxWaitMs = 150000;
   const started = Date.now();
