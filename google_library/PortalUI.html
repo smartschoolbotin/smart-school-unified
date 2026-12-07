@@ -82,30 +82,23 @@
 
   <!-- MAIN CONTENT -->
   <main class="flex-1 flex flex-col min-w-0 h-full">
-    <header class="min-h-14 py-2 border-b border-slate-800 bg-slate-900/90 flex flex-wrap items-center justify-between gap-2 px-4 shrink-0">
-      <h2 id="pageTitle" class="text-base font-bold text-white">Master Grid</h2>
-      <!-- 2-WAY EXTENSION CONTROLS RIGHT INSIDE PORTAL -->
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button data-portal="udise" onclick="smartSyncPortal('udise')" class="ext-portal-btn bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold" title="Open UDISE+ -> Login/OTP -> Sync -> Auto-Close">📥 Sync UDISE+</button>
-        <button data-portal="ss_gujarat" onclick="smartSyncPortal('ss_gujarat')" class="ext-portal-btn bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold" title="Open SSA -> Login -> Sync -> Auto-Close">📥 Sync SSA</button>
-        <button data-portal="digital_gujarat" onclick="smartSyncPortal('digital_gujarat')" class="ext-portal-btn bg-purple-600 hover:bg-purple-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold" title="Open GSSP -> Login/OTP -> Sync -> Auto-Close">📥 Sync GSSP</button>
-        <button data-portal="swiftchat_attendance" onclick="smartSyncPortal('swiftchat_attendance')" class="ext-portal-btn bg-amber-700 hover:bg-amber-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open SwiftChat -> Login -> Sync">📥 Sync SwiftChat</button>
-        <button data-portal="xamta_marks" onclick="smartSyncPortal('xamta_marks')" class="ext-portal-btn bg-pink-700 hover:bg-pink-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open Xamta -> Login -> Sync">📥 Sync Xamta</button>
-        <button data-portal="udise" onclick="smartPushPortal('udise', 0)" class="ext-portal-btn bg-sky-700 hover:bg-sky-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open UDISE+ -> Login/OTP -> Auto-Fill">⚡ Push UDISE+</button>
-        <button data-portal="ss_gujarat" onclick="smartPushPortal('ss_gujarat', 0)" class="ext-portal-btn bg-teal-700 hover:bg-teal-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open SSA -> Login -> Auto-Fill">⚡ Push SSA</button>
-        <button data-portal="digital_gujarat" onclick="smartPushPortal('digital_gujarat', 0)" class="ext-portal-btn bg-violet-700 hover:bg-violet-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open GSSP -> Login/OTP -> Auto-Fill">⚡ Push GSSP</button>
-        <button data-portal="xamta_marks" onclick="smartPushPortal('xamta_marks', 0)" class="ext-portal-btn bg-rose-700 hover:bg-rose-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Open Xamta -> Login -> Auto-Fill">⚡ Push Xamta</button>
-        <button onclick="smartPushQueue('digital_gujarat')" class="ext-portal-btn bg-orange-600 hover:bg-orange-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold" title="Push All PENDING_FOR_PORTAL Students">🚀 Push Queue</button>
-        <button onclick="autoPilotSyncAll()" class="ext-portal-btn bg-cyan-700 hover:bg-cyan-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold" title="Sequentially Sync All Portals">🤖 Auto-Pilot All</button>
-        <button onclick="syncUdiseTeachers()" class="ext-portal-btn bg-indigo-700 hover:bg-indigo-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold" title="Open UDISE+ Teacher Module -> Sync to TEACHERS_MASTER">👩‍🏫 Sync Teachers</button>
-        <button onclick="syncAllPortalDropdowns()" class="bg-fuchsia-700 hover:bg-fuchsia-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🎛️ Sync Dropdowns</button>
-        <button onclick="printClassRegister()" class="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🖨️ Print Register</button>
-        <button onclick="openPatrakBuilder()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📋 Patrak Builder</button>
-        <button onclick="publishOnlineResults()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📢 Publish Results</button>
-        <button onclick="autoFillGujaratiNames()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🔤 Gujarati Names</button>
-        <button onclick="runYearlyRollover()" class="bg-rose-700 hover:bg-rose-600 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">📅 New Year Rollover</button>
-        <button onclick="loadData()" class="bg-slate-800 border border-slate-700 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🔄 Refresh</button>
+    <header class="min-h-14 py-2 border-b border-slate-800 bg-slate-900/95 flex flex-col gap-2 px-4 shrink-0">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <h2 id="pageTitle" class="text-base font-bold text-white">Master Grid</h2>
+          <div class="flex flex-wrap items-center gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800" id="portalWorkspaceTabs">
+            <button onclick="selectPortalWorkspace('overall')" id="ws-overall" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#38bdf8] text-slate-950">🌐 Overall</button>
+            <button onclick="selectPortalWorkspace('digital_gujarat')" id="ws-digital_gujarat" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800">🎓 Digital Gujarat</button>
+            <button onclick="selectPortalWorkspace('udise')" id="ws-udise" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800">🇮🇳 UDISE+</button>
+            <button onclick="selectPortalWorkspace('ss_gujarat')" id="ws-ss_gujarat" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800">🦁 SS Gujarat</button>
+            <button onclick="selectPortalWorkspace('swiftchat_attendance')" id="ws-swiftchat_attendance" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800">🍽️ SwiftChat</button>
+            <button onclick="selectPortalWorkspace('xamta_marks')" id="ws-xamta_marks" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800">📝 Xamta</button>
+          </div>
+        </div>
+        <button onclick="loadData()" class="bg-slate-800 border border-slate-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold">🔄 Refresh</button>
       </div>
+      <!-- CONTEXTUAL PORTAL ACTION BAR -->
+      <div id="portalActionBar" class="flex flex-wrap items-center gap-1.5 pb-0.5"></div>
     </header>
 
     <div class="flex-1 overflow-y-auto p-4 relative">
@@ -387,7 +380,63 @@
 
   <script>
     let masterData = [], filteredData = [], teachersData = [], currentUserRole = '', currentTeacherGrade = '';
-    let portalDropdowns = {}, portalKpis = {};
+    let portalDropdowns = {}, portalKpis = {}, activeWorkspace = 'overall';
+
+    const WORKSPACE_ACTIONS = {
+      overall: [
+        { label: '🤖 Auto-Pilot All', cls: 'bg-cyan-700 hover:bg-cyan-600', fn: 'autoPilotSyncAll()' },
+        { label: '🎛️ Sync Dropdowns', cls: 'bg-fuchsia-700 hover:bg-fuchsia-600', fn: 'syncAllPortalDropdowns()' },
+        { label: '🖨️ Print Register', cls: 'bg-amber-600 hover:bg-amber-500', fn: 'printClassRegister()' },
+        { label: '📋 Patrak Builder', cls: 'bg-sky-700 hover:bg-sky-600', fn: 'openPatrakBuilder()' },
+        { label: '📢 Publish Results', cls: 'bg-emerald-600 hover:bg-emerald-500', fn: 'publishOnlineResults()' },
+        { label: '🔤 Gujarati Names', cls: 'bg-indigo-600 hover:bg-indigo-500', fn: 'autoFillGujaratiNames()' },
+        { label: '📅 New Year Rollover', cls: 'bg-rose-700 hover:bg-rose-600', fn: 'runYearlyRollover()' }
+      ],
+      digital_gujarat: [
+        { label: '📥 Sync GSSP (Reports 29-Col)', cls: 'bg-purple-600 hover:bg-purple-500', fn: "smartSyncPortal('digital_gujarat')", portal: 'digital_gujarat' },
+        { label: '⚡ Push GSSP (Single)', cls: 'bg-violet-700 hover:bg-violet-600', fn: "smartPushPortal('digital_gujarat', 0)", portal: 'digital_gujarat' },
+        { label: '🚀 Push All Queue (GSSP)', cls: 'bg-orange-600 hover:bg-orange-500', fn: "smartPushQueue('digital_gujarat')", portal: 'digital_gujarat' },
+        { label: '✨ Fix Bank Holder = Aadhaar', cls: 'bg-emerald-600 hover:bg-emerald-500', fn: 'alignBankHolderNames()' },
+        { label: '🎛️ Sync GSSP Dropdowns', cls: 'bg-fuchsia-700 hover:bg-fuchsia-600', fn: 'syncAllPortalDropdowns()' }
+      ],
+      udise: [
+        { label: '📥 Sync UDISE+ (Turbo JSON)', cls: 'bg-blue-600 hover:bg-blue-500', fn: "smartSyncPortal('udise')", portal: 'udise' },
+        { label: '⚡ Push UDISE+ (GP/EP)', cls: 'bg-sky-700 hover:bg-sky-600', fn: "smartPushPortal('udise', 0)", portal: 'udise' },
+        { label: '🚀 Push All Queue (UDISE+)', cls: 'bg-orange-600 hover:bg-orange-500', fn: "smartPushQueue('udise')", portal: 'udise' },
+        { label: '👩‍🏫 Sync UDISE+ Teachers', cls: 'bg-indigo-700 hover:bg-indigo-600', fn: 'syncUdiseTeachers()', portal: 'udise' },
+        { label: '🖨️ APAAR Consent Letters', cls: 'bg-amber-600 hover:bg-amber-500', fn: 'printApaarConsents()' }
+      ],
+      ss_gujarat: [
+        { label: '📥 Sync SS Gujarat', cls: 'bg-emerald-600 hover:bg-emerald-500', fn: "smartSyncPortal('ss_gujarat')", portal: 'ss_gujarat' },
+        { label: '⚡ Push SS Gujarat', cls: 'bg-teal-700 hover:bg-teal-600', fn: "smartPushPortal('ss_gujarat', 0)", portal: 'ss_gujarat' },
+        { label: '🚀 Push All Queue (SSA)', cls: 'bg-orange-600 hover:bg-orange-500', fn: "smartPushQueue('ss_gujarat')", portal: 'ss_gujarat' },
+        { label: '👩‍🏫 Sync SSA Teachers', cls: 'bg-indigo-700 hover:bg-indigo-600', fn: 'syncSsaTeachers()', portal: 'ss_gujarat' }
+      ],
+      swiftchat_attendance: [
+        { label: '📥 Sync SwiftChat Attendance/MDM', cls: 'bg-amber-700 hover:bg-amber-600', fn: "smartSyncPortal('swiftchat_attendance')", portal: 'swiftchat_attendance' }
+      ],
+      xamta_marks: [
+        { label: '📥 Sync Xamta Student', cls: 'bg-pink-700 hover:bg-pink-600', fn: "smartSyncPortal('xamta_marks')", portal: 'xamta_marks' },
+        { label: '⚡ Push Xamta Marks', cls: 'bg-rose-700 hover:bg-rose-600', fn: "smartPushPortal('xamta_marks', 0)", portal: 'xamta_marks' }
+      ]
+    };
+
+    function selectPortalWorkspace(ws) {
+      activeWorkspace = WORKSPACE_ACTIONS[ws] ? ws : 'overall';
+      document.querySelectorAll('#portalWorkspaceTabs button').forEach((b) => {
+        const isAct = b.id === 'ws-' + activeWorkspace;
+        b.className = isAct
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#38bdf8] text-slate-950'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800';
+      });
+      const bar = document.getElementById('portalActionBar');
+      if (bar) {
+        bar.innerHTML = WORKSPACE_ACTIONS[activeWorkspace].map((a) =>
+          `<button ${a.portal ? `data-portal="${a.portal}"` : ''} onclick="${a.fn}" class="${a.portal ? 'ext-portal-btn ' : ''}${a.cls} text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">${a.label}</button>`
+        ).join('');
+      }
+    }
+    setTimeout(() => selectPortalWorkspace('overall'), 0);
     let schoolCfg = { schoolName: 'SMART SCHOOL', udiseCode: '', taluka: '', district: '', academicYear: '2026-27' };
     const pendingExt = new Map(); let extSeq = 1;
 
