@@ -80,10 +80,14 @@ function sendMessageToTab(tabId, payload) {
 }
 
 async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0, closeAfterSync = true, callerTabId = null }) {
+  if (portalId === 'digital_gujarat' && mode === 'sync') {
+    await chrome.storage.local.remove(['ssu_gssp_omni', 'ssu_gssp_omni_done', 'ssu_gssp_auto_start']);
+  }
   const targetTab = await ensureOrOpenPortalTab(portalId, callerTabId);
   const tabId = targetTab.id;
-  const maxWaitMs = 150000;
+  const maxWaitMs = 300000;
   const started = Date.now();
+  let lastState = 'waiting';
 
   while (Date.now() - started < maxWaitMs) {
     // Check tab still exists
@@ -92,18 +96,19 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
       return { ok: false, portalId, error: 'Portal tab was closed before completion.' };
     }
 
-    await sendMessageToTab(tabId, {
-      action: 'SSU_STATUS_PILL',
-      text: `⏳ Smart School Bot: ${portalId.toUpperCase()} Login/OTP પૂર્ણ કરો...`,
-      tone: 'warn'
-    });
+    if (lastState === 'waiting') {
+      await sendMessageToTab(tabId, {
+        action: 'SSU_STATUS_PILL',
+        text: `⏳ Smart School Bot: ${portalId.toUpperCase()} Login/OTP પૂર્ણ કરો...`,
+        tone: 'warn'
+      });
+    }
 
     if (mode === 'sync') {
       // 1. On first live sync for this portal, fetch ALL dropdowns FIRST before student data
       const ddStore = (await chrome.storage.local.get([PORTAL_DROPDOWNS_KEY]))[PORTAL_DROPDOWNS_KEY] || {};
       let dropdownsUpdated = false;
       if (!ddStore[portalId]?.liveCapturedAt) {
-        await sendMessageToTab(tabId, { action: 'SSU_STATUS_PILL', text: '🎛️ Syncing Portal Dropdowns...', tone: 'info' });
         const ddResp = await sendMessageToTab(tabId, { action: 'SSU_SCRAPE_DROPDOWNS' });
         if (ddResp && ddResp.ok && ddResp.schema) {
           ddStore[portalId] = { ...ddResp.schema, liveCapturedAt: new Date().toISOString() };
@@ -113,8 +118,9 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
       }
 
       // 2. Then fetch all live student data (autoNavigate: true lets adapter jump straight to Reports after login)
-      await sendMessageToTab(tabId, { action: 'SSU_STATUS_PILL', text: '📥 Syncing Live Student Data...', tone: 'info' });
       const resp = await sendMessageToTab(tabId, { action: 'SSU_SCRAPE', autoNavigate: true });
+      if (resp?.waitingLogin) lastState = 'waiting';
+      else if (resp?.navigating || resp?.omniRunning) lastState = 'running';
       if (resp && resp.ok) {
         await sendMessageToTab(tabId, { action: 'SSU_STATUS_PILL', text: `✅ Synced ${resp.count || 0} records!`, tone: 'ok' });
         const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY, 'ssu_portal_last_sync']);

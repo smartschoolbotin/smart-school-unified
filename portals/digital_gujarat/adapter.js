@@ -135,9 +135,16 @@
   }
 
   function findClassDropdown(selectors = {}) {
-    return window.SSUSelectorEngine.queryFirst(
+    const direct = window.SSUSelectorEngine.queryFirst(
       selectors.classDropdown || ['select[id*="ddlClass"]', 'select[id*="Class"]', 'select[id*="Std"]']
     );
+    if (direct) return direct;
+    return Array.from(document.querySelectorAll('select')).find((sel) => {
+      const idOrName = ((sel.id || '') + ' ' + (sel.name || '')).toLowerCase();
+      if (/class|std/.test(idOrName)) return true;
+      const opts = Array.from(sel.options || []).map((o) => (o.innerText || '').trim().toLowerCase());
+      return opts.some((t) => /^(std|class)?\s*[1-8]$/.test(t) || t.includes('select class') || t.includes('select std'));
+    }) || null;
   }
 
   function triggerShowBtn(selectors = {}) {
@@ -173,25 +180,29 @@
     if (st.step === 1) {
       window.SSUSelectorEngine.showStatusPill(`📚 [${st.idx + 1}/${st.options.length}] Selecting ${lbl}...`, 'info');
       st.step = 2;
+      st.updatedAt = Date.now();
       await chrome.storage.local.set({ ssu_gssp_omni: st });
       const dd = findClassDropdown(selectors);
       if (dd) {
         dd.value = opt.value;
         dd.dispatchEvent(new Event('change', { bubbles: true }));
-        setTimeout(runOmniStep, 2200);
+        setTimeout(runOmniStep, 3500);
       } else {
         st.step = 1; st.idx++;
+        st.updatedAt = Date.now();
         await chrome.storage.local.set({ ssu_gssp_omni: st });
         setTimeout(runOmniStep, 800);
       }
     } else if (st.step === 2) {
       window.SSUSelectorEngine.showStatusPill(`🔎 [${st.idx + 1}/${st.options.length}] Loading ${lbl}...`, 'info');
       st.step = 3;
+      st.updatedAt = Date.now();
       await chrome.storage.local.set({ ssu_gssp_omni: st });
       if (triggerShowBtn(selectors)) {
-        setTimeout(runOmniStep, 3200);
+        setTimeout(runOmniStep, 4800);
       } else {
         st.step = 1; st.idx++;
+        st.updatedAt = Date.now();
         await chrome.storage.local.set({ ssu_gssp_omni: st });
         setTimeout(runOmniStep, 800);
       }
@@ -208,8 +219,9 @@
       window.SSUSelectorEngine.showStatusPill(`✅ ${lbl}: ${rows.length} Students (Total: ${st.totalCount || 0})`, 'ok');
       st.idx++;
       st.step = 1;
+      st.updatedAt = Date.now();
       await chrome.storage.local.set({ ssu_gssp_omni: st });
-      setTimeout(runOmniStep, 1000);
+      setTimeout(runOmniStep, 1200);
     }
   }
 
@@ -219,18 +231,27 @@
       .filter((o) => o.value && o.value !== '0' && !/select|all|--/i.test(o.text));
     if (options.length === 0) return false;
     await chrome.storage.local.set({
-      ssu_gssp_omni: { active: true, options, idx: 0, step: 1, totalCount: 0 }
+      ssu_gssp_omni: { active: true, options, idx: 0, step: 1, totalCount: 0, updatedAt: Date.now() }
     });
-    await chrome.storage.local.remove('ssu_gssp_omni_done');
+    await chrome.storage.local.remove(['ssu_gssp_omni_done', 'ssu_gssp_auto_start']);
     setTimeout(runOmniStep, 300);
     return true;
   }
 
-  // Auto-resume Omni-Sync across ASP.NET postbacks
+  // Auto-resume Omni-Sync across ASP.NET postbacks or post-login redirect
   setTimeout(async () => {
-    const st = (await chrome.storage.local.get(['ssu_gssp_omni'])).ssu_gssp_omni;
-    if (st && st.active) runOmniStep();
-  }, 1500);
+    const store = await chrome.storage.local.get(['ssu_gssp_omni', 'ssu_gssp_auto_start']);
+    const st = store.ssu_gssp_omni;
+    if (st && st.active && (Date.now() - (st.updatedAt || 0) < 35000)) {
+      runOmniStep();
+      return;
+    }
+    if (store.ssu_gssp_auto_start && window.location.href.toLowerCase().includes('studentdatashow')) {
+      const cfg = await getConfig();
+      const dd = findClassDropdown(cfg.selectors || {});
+      if (dd) await startOmniClassScrape(dd);
+    }
+  }, 1200);
 
   async function handleScrape(msg = {}) {
     const cfg = await getConfig();
@@ -249,7 +270,11 @@
       return { ok: true, portalId: PORTAL_ID, count: done.count, mode: `Omni (${done.classes} Classes)` };
     }
     if (omniStore.ssu_gssp_omni?.active) {
-      return { ok: false, omniRunning: true, portalId: PORTAL_ID, error: 'Omni-Sync is scraping all classes automatically...' };
+      const isFresh = (Date.now() - (omniStore.ssu_gssp_omni.updatedAt || 0)) < 35000;
+      if (isFresh && hrefLower.includes('studentdatashow')) {
+        return { ok: false, omniRunning: true, portalId: PORTAL_ID, error: 'Omni-Sync is scraping all classes automatically...' };
+      }
+      await chrome.storage.local.remove('ssu_gssp_omni');
     }
 
     const kpis = scrapeDashboardKpis();
@@ -263,19 +288,11 @@
       }
     }
 
-    if (msg.autoNavigate && !hrefLower.includes('studentdatashow')) {
+    if (msg.autoNavigate !== false && !hrefLower.includes('studentdatashow')) {
       if (kpis) chrome.runtime.sendMessage({ type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: [], kpis });
-      window.SSUSelectorEngine.showStatusPill('🚀 Login Detected! Opening Reports -> Student Data Show...', 'info');
-      const targetLink = Array.from(document.querySelectorAll('a')).find((a) => {
-        const t = (a.innerText || '').trim().toLowerCase();
-        return t === 'school student data' || t === 'student list' || t.includes('student data show');
-      });
-      if (targetLink && targetLink.href && !targetLink.href.includes('javascript:')) {
-        targetLink.click();
-        setTimeout(() => { window.location.href = targetLink.href; }, 500);
-      } else {
-        window.location.href = 'https://gssp.gujarat.gov.in/sjedapp/studentdatashow.aspx';
-      }
+      window.SSUSelectorEngine.showStatusPill('🚀 Login Detected! Opening Student Data Show...', 'info');
+      await chrome.storage.local.set({ ssu_gssp_auto_start: true });
+      window.location.href = 'https://gssp.gujarat.gov.in/sjedapp/studentdatashow.aspx';
       return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Navigating to Student Data Show...' };
     }
 
