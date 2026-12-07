@@ -246,7 +246,19 @@
       runOmniStep();
       return;
     }
-    if (store.ssu_gssp_auto_start && window.location.href.toLowerCase().includes('studentdatashow')) {
+    const auto = store.ssu_gssp_auto_start;
+    const autoActive = auto === true || (auto && auto.active && (Date.now() - (auto.startedAt || 0) < 600000));
+    if (autoActive) {
+      const hrefLower = window.location.href.toLowerCase();
+      if (hrefLower.includes('loginapp') || hrefLower.includes('sjedlogin')) {
+        window.SSUSelectorEngine.showStatusPill('🔐 Login & OTP પૂર્ણ કરો — પછી ઓટોમેટિક Sync શરૂ થશે!', 'warn');
+        return;
+      }
+      if (!hrefLower.includes('studentdatashow')) {
+        window.SSUSelectorEngine.showStatusPill('🚀 Login Detected! Opening Student Data Show...', 'info');
+        window.location.href = 'https://gssp.gujarat.gov.in/sjedapp/studentdatashow.aspx';
+        return;
+      }
       const cfg = await getConfig();
       const dd = findClassDropdown(cfg.selectors || {});
       if (dd) await startOmniClassScrape(dd);

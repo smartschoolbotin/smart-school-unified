@@ -35,10 +35,13 @@ async function ensureOrOpenPortalTab(portalId, callerTabId = null) {
   const launchUrl = PORTAL_LAUNCH_URLS[portalId];
   if (!patterns || !launchUrl) throw new Error(`Unknown portalId: ${portalId}`);
   const existing = await chrome.tabs.query({ url: patterns });
-  if (existing && existing.length > 0) {
-    await chrome.windows.update(existing[0].windowId, { focused: true }).catch(() => {});
-    await chrome.tabs.update(existing[0].id, { active: true });
-    return existing[0];
+  for (const t of existing || []) {
+    const win = await chrome.windows.get(t.windowId).catch(() => null);
+    if (win && win.type === 'popup') {
+      await chrome.windows.update(win.id, { focused: true }).catch(() => {});
+      await chrome.tabs.update(t.id, { active: true });
+      return t;
+    }
   }
   try {
     const curWin = callerTabId
@@ -81,7 +84,8 @@ function sendMessageToTab(tabId, payload) {
 
 async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0, closeAfterSync = true, callerTabId = null }) {
   if (portalId === 'digital_gujarat' && mode === 'sync') {
-    await chrome.storage.local.remove(['ssu_gssp_omni', 'ssu_gssp_omni_done', 'ssu_gssp_auto_start']);
+    await chrome.storage.local.remove(['ssu_gssp_omni', 'ssu_gssp_omni_done']);
+    await chrome.storage.local.set({ ssu_gssp_auto_start: { active: true, startedAt: Date.now() } });
   }
   const targetTab = await ensureOrOpenPortalTab(portalId, callerTabId);
   const tabId = targetTab.id;
