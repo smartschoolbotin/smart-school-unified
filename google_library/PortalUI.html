@@ -529,7 +529,24 @@
       window.postMessage({ source: 'SSU_HTML_PORTAL', requestId: 'ping_' + _extPingTries, action: 'PING', payload: {} }, '*');
     }, 1000);
 
+    const PORTAL_DIRECT_URLS = {
+      udise: 'https://' + 'sdms.udiseplus.gov.in/one-view/dashboard',
+      ss_gujarat: 'https://' + 'www.ssgujarat.org/CTELogin.aspx',
+      digital_gujarat: 'https://' + 'gssp.gujarat.gov.in/LoginApp/SJEDLogin.aspx',
+      swiftchat_attendance: 'https://' + 'web.convegenius.ai/home',
+      xamta_marks: 'https://' + 'links.swiftchat.ai/3c7t0v'
+    };
+
+    async function ensureExtConnected(portalId) {
+      const ping = await callExt('PING', {}, 1500);
+      if (ping && ping.ok) return true;
+      if (PORTAL_DIRECT_URLS[portalId]) window.open(PORTAL_DIRECT_URLS[portalId], '_blank');
+      toast('⚠️ Extension Not Connected! Portal ખોલી દીધું છે — chrome://extensions માં Reload કરી આ પેજ Refresh કરો.');
+      return false;
+    }
+
     async function smartSyncPortal(portalId) {
+      if (!(await ensureExtConnected(portalId))) return;
       toast(`Opening ${portalId}... Login & OTP પૂર્ણ કરો, પહેલા Dropdowns અને પછી Live Data Sync થશે!`);
       const resp = await callExt('SMART_SYNC_PORTAL', { portalId, closeAfterSync: true }, 160000);
       if (resp.ok && resp.data?.students) {
@@ -552,6 +569,7 @@
     }
 
     async function smartPushPortal(portalId, idx = 0) {
+      if (!(await ensureExtConnected(portalId))) return;
       toast(`Opening ${portalId}... Login & OTP પછી Auto-Fill આપોઆપ શરૂ થશે!`);
       await callExt('SET_MASTER_DATA', { students: filteredData });
       const resp = await callExt('SMART_PUSH_PORTAL', { portalId, studentIdx: idx }, 160000);
