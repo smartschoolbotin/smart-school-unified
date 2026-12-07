@@ -87,6 +87,12 @@
       "name": "Digital Gujarat (GSSP)",
       "scope": "GJ",
       "requiresPostbackNavigation": true,
+      "rules": {
+        "requireAadhaarVerified": true,
+        "rationMandatoryCategories": ["SC"],
+        "rationOptionalCategories": ["ST", "SEBC", "OBC", "GEN"],
+        "blockPushIfRuleFails": true
+      },
       "entryUrls": {
         "login": "https://gssp.gujarat.gov.in/LoginApp/SJEDLogin.aspx",
         "home": "https://gssp.gujarat.gov.in/SJEDApp/SJEDfrmmain.aspx"

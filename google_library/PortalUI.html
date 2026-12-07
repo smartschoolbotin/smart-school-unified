@@ -334,6 +334,7 @@
         <div><label class="text-[10px] text-slate-400">Mobile (10 digits)</label><input id="editMobile" maxlength="10" class="form-input"></div>
         <div><label class="text-[10px] text-slate-400">Aadhaar (Master 12-Digit)</label><input id="editAadhar" maxlength="12" class="form-input"></div>
         <div><label class="text-[10px] text-slate-400">Name as per Aadhaar (All 5 Bots)</label><input id="editAadharName" class="form-input"></div>
+        <div><label class="text-[10px] text-slate-400">Ration No (SC Mandatory)</label><input id="editRation" class="form-input"></div>
         <div><label class="text-[10px] text-slate-400">IFSC (Auto-Lookup)</label><input id="editIfsc" onkeyup="verifyIFSC(this.value)" class="form-input uppercase"></div>
         <div><label class="text-[10px] text-slate-400">Bank Name (Aligned)</label><input id="editBankName" list="bankNameList" class="form-input"><datalist id="bankNameList"></datalist></div>
         <div><label class="text-[10px] text-slate-400">Bank Account</label><input id="editBankAcc" class="form-input"></div>
@@ -381,6 +382,11 @@
   <script>
     let masterData = [], filteredData = [], teachersData = [], currentUserRole = '', currentTeacherGrade = '';
     let portalDropdowns = {}, portalKpis = {}, activeWorkspace = 'overall';
+    let gsspRules = { requireAadhaarVerified: true, rationMandatoryCategories: ['SC'], blockPushIfRuleFails: true };
+    fetch('https://' + 'raw.githubusercontent.com/smartschoolbotin/smart-school-unified/main/config/portals.json?t=' + Date.now())
+      .then((r) => r.ok ? r.json() : null)
+      .then((cfg) => { if (cfg?.portals?.digital_gujarat?.rules) gsspRules = cfg.portals.digital_gujarat.rules; })
+      .catch(() => {});
 
     const WORKSPACE_ACTIONS = {
       overall: [
@@ -943,6 +949,12 @@
       if (/accept|approv|success|paid/i.test(s.pfms || '')) done.push('PFMS'); else { miss.push('PFMS/Pay'); cats.push('payment'); }
       if (String(s.newMobile || s.mobile || '').replace(/\D/g, '').length === 10) done.push('Mobile'); else { miss.push('Mobile'); cats.push('contact'); }
       if (s.newIncome || s.income) done.push('Income'); else { miss.push('Income'); cats.push('contact'); }
+      const catUpper = `${s.category || ''} ${s.caste || ''}`.toUpperCase();
+      const rationReq = (gsspRules.rationMandatoryCategories || ['SC']).some((c) => new RegExp(`\\b${c}\\b`, 'i').test(catUpper));
+      if (rationReq) {
+        if (s.newRation || s.ration) done.push('Ration(SC)');
+        else { miss.push('Ration(SC Mandatory)'); cats.push('aadhar'); }
+      }
       return { done, miss, cats };
     }
 
@@ -1233,6 +1245,7 @@
       document.getElementById('editMobile').value = s.newMobile || s.mobile || '';
       document.getElementById('editAadhar').value = s.newAadharNo || s.aadharNo || '';
       document.getElementById('editAadharName').value = s.newUidName || s.aadharName || s.name || '';
+      if (document.getElementById('editRation')) document.getElementById('editRation').value = s.newRation || s.ration || '';
       document.getElementById('editIfsc').value = s.newIfsc || s.ifsc || '';
       document.getElementById('editBankName').value = s.newBankName || s.bankName || '';
       document.getElementById('editBankAcc').value = s.newBankAcc || s.bankAcc || '';
@@ -1263,6 +1276,7 @@
         mobile: document.getElementById('editMobile').value,
         aadharNo: document.getElementById('editAadhar').value,
         aadharName: document.getElementById('editAadharName').value,
+        ration: document.getElementById('editRation')?.value || '',
         ifsc: document.getElementById('editIfsc').value.toUpperCase(),
         bankName: document.getElementById('editBankName').value,
         bankAcc: document.getElementById('editBankAcc').value,

@@ -179,6 +179,8 @@
   }
 
   async function handleAutoFill(msg = {}) {
+    const cfg = await getConfig();
+    const rules = cfg.rules || { requireAadhaarVerified: true, rationMandatoryCategories: ['SC'], blockPushIfRuleFails: true };
     const stored = await chrome.storage.local.get(['ssu_master_students', 'ssu_active_student_idx']);
     const list = stored.ssu_master_students || [];
     if (list.length === 0) {
@@ -188,6 +190,23 @@
     const E = window.SSUSelectorEngine;
     const stu = E.resolveStudentIdentity(list[idx] || list[0]);
     let filled = 0;
+
+    // Dynamic GSSP Eligibility & Mandatory Rule Gate (Loaded from config/portals.json)
+    if (rules.blockPushIfRuleFails !== false) {
+      if (rules.requireAadhaarVerified && stu.aadharStatus && !E.isVerifiedStatus(stu.aadharStatus)) {
+        const msgErr = `⛔ GSSP Rule: ${stu.name || 'Student'} નો Aadhaar Status '${stu.aadharStatus}' છે — Tab 2 થી આગળ નહીં વધી શકાય!`;
+        E.showStatusPill(msgErr, 'err');
+        return { ok: false, blockedByRule: true, error: msgErr };
+      }
+      const catUpper = `${stu.category || ''} ${stu.caste || ''}`.toUpperCase();
+      const rationReq = (rules.rationMandatoryCategories || ['SC']).some((c) => new RegExp(`\\b${c}\\b`, 'i').test(catUpper));
+      const rationVal = String(stu.newRation || stu.ration || '').trim();
+      if (rationReq && !rationVal) {
+        const msgErr = `⛔ GSSP Rule: ${stu.name || 'Student'} (SC) માટે Ration Card નંબર ફરજિયાત છે!`;
+        E.showStatusPill(msgErr, 'err');
+        return { ok: false, blockedByRule: true, error: msgErr };
+      }
+    }
 
     // Split name parts if needed
     const parts = String(stu.name || '').trim().split(/\s+/);
@@ -211,9 +230,11 @@
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtnoofworkingday', stu.workDays],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtnoofpresentday', stu.presDays],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtPreviousPercentage', stu.prevPerc],
-      // Tab 3: Aadhar Details (Locked if already Verified)
+      // Tab 3: Aadhar & Ration Details (Locked if already Verified)
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtnameasperAadhar', aadharLocked ? '' : stu.aadharName],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtUID', aadharLocked ? '' : stu.aadharNo],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtRationCardNo', stu.newRation || stu.ration],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtRationCardNo', stu.newRation || stu.ration],
       // Tab 4: Bank Details (Locked if PFMS/Bank already Verified)
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtIFSCCd', bankLocked ? '' : stu.bankIfsc],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtBankAccountNumber', bankLocked ? '' : stu.bankAcc],
