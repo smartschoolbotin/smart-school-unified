@@ -540,8 +540,11 @@
     async function ensureExtConnected(portalId) {
       const ping = await callExt('PING', {}, 1500);
       if (ping && ping.ok) return true;
-      if (PORTAL_DIRECT_URLS[portalId]) window.open(PORTAL_DIRECT_URLS[portalId], '_blank');
-      toast('⚠️ Extension Not Connected! Portal ખોલી દીધું છે — chrome://extensions માં Reload કરી આ પેજ Refresh કરો.');
+      if (PORTAL_DIRECT_URLS[portalId]) {
+        const halfW = Math.max(540, Math.floor(window.screen.availWidth / 2));
+        window.open(PORTAL_DIRECT_URLS[portalId], 'ssu_portal_win', `width=${halfW},height=${window.screen.availHeight},left=${halfW},top=0`);
+      }
+      toast('⚠️ Extension Not Connected! Portal બાજુમાં ખોલી દીધું છે — chrome://extensions માં Reload કરી આ પેજ Refresh કરો.');
       return false;
     }
 
