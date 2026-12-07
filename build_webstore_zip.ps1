@@ -1,6 +1,6 @@
-# Creates a clean Chrome Web Store .zip containing ONLY extension runtime files
+# Creates a clean Chrome Web Store .zip AND keeps SmartSchoolUnified_WebStore unpacked folder in sync
 $root = "E:\Smart-School-Unified-Bot"
-$dist = Join-Path $root "dist_webstore"
+$dist = Join-Path $root "SmartSchoolUnified_WebStore"
 $zipPath = Join-Path $root "SmartSchoolUnified_WebStore.zip"
 
 if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
@@ -16,5 +16,4 @@ foreach ($item in $includeItems) {
 }
 
 Compress-Archive -Path "$dist\*" -DestinationPath $zipPath -Force
-Remove-Item $dist -Recurse -Force
-Get-Item $zipPath | Select-Object Name, Length
+Get-Item $dist, $zipPath | Select-Object Name, LastWriteTime, Length
