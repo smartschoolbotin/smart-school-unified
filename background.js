@@ -48,16 +48,18 @@ async function ensureOrOpenPortalTab(portalId, callerTabId = null) {
     const h = curWin.height || 768;
     const left = curWin.left || 0;
     const top = curWin.top || 0;
-    const halfW = Math.max(520, Math.floor(w / 2));
-    await chrome.windows.update(curWin.id, { left, top, width: halfW, height: h, state: 'normal' }).catch(() => {});
+    const popW = Math.min(1180, Math.max(760, Math.round(w * 0.80)));
+    const popH = Math.min(860, Math.max(580, Math.round(h * 0.85)));
+    const popLeft = left + Math.max(0, Math.round((w - popW) / 2));
+    const popTop = top + Math.max(0, Math.round((h - popH) / 2));
     const pop = await chrome.windows.create({
       url: launchUrl,
       type: 'popup',
       focused: true,
-      left: left + halfW,
-      top,
-      width: Math.max(520, w - halfW),
-      height: h
+      left: popLeft,
+      top: popTop,
+      width: popW,
+      height: popH
     });
     return pop.tabs[0];
   } catch {
@@ -110,9 +112,9 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
         }
       }
 
-      // 2. Then fetch all live student data
+      // 2. Then fetch all live student data (autoNavigate: true lets adapter jump straight to Reports after login)
       await sendMessageToTab(tabId, { action: 'SSU_STATUS_PILL', text: '📥 Syncing Live Student Data...', tone: 'info' });
-      const resp = await sendMessageToTab(tabId, { action: 'SSU_SCRAPE' });
+      const resp = await sendMessageToTab(tabId, { action: 'SSU_SCRAPE', autoNavigate: true });
       if (resp && resp.ok) {
         await sendMessageToTab(tabId, { action: 'SSU_STATUS_PILL', text: `✅ Synced ${resp.count || 0} records!`, tone: 'ok' });
         const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY, 'ssu_portal_last_sync']);

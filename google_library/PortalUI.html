@@ -398,6 +398,15 @@
     </div>
   </div>
 
+  <div id="portalSyncOverlay" class="modal-overlay" style="z-index:9998;">
+    <div class="modal-content !max-w-[420px] p-6 text-center border-t-4 border-t-[#38bdf8]">
+      <div class="text-3xl mb-2">🤖</div>
+      <h3 id="syncOverlayTitle" class="text-base font-black text-white">Syncing Portal...</h3>
+      <p id="syncOverlayDesc" class="text-xs text-slate-300 mt-2">ખુલેલી વિન્ડોમાં Login &amp; OTP પૂર્ણ કરો — ડેટા ઓટોમેટિક Sync થઈને વિન્ડો બંધ થશે.</p>
+      <button onclick="document.getElementById('portalSyncOverlay').style.display='none'" class="mt-4 px-4 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200">Hide Overlay</button>
+    </div>
+  </div>
+
   <div id="toast" class="fixed bottom-4 right-4 bg-slate-800 border border-[#38bdf8] text-white px-4 py-2.5 rounded-lg text-xs font-bold hidden z-[10000]"></div>
 
   <script>
@@ -550,8 +559,14 @@
 
     async function smartSyncPortal(portalId) {
       if (!(await ensureExtConnected(portalId))) return;
+      const ov = document.getElementById('portalSyncOverlay');
+      if (ov) {
+        document.getElementById('syncOverlayTitle').textContent = `⏳ Syncing ${portalId.toUpperCase()}...`;
+        ov.style.display = 'flex';
+      }
       toast(`Opening ${portalId}... Login & OTP પૂર્ણ કરો, પહેલા Dropdowns અને પછી Live Data Sync થશે!`);
-      const resp = await callExt('SMART_SYNC_PORTAL', { portalId, closeAfterSync: true }, 160000);
+      const resp = await callExt('SMART_SYNC_PORTAL', { portalId, closeAfterSync: true }, 240000);
+      if (ov) ov.style.display = 'none';
       if (resp.ok && resp.data?.students) {
         if (resp.data?.kpis) portalKpis[portalId] = resp.data.kpis;
         callExt('GET_MASTER_DATA').then((m) => { if (m?.ok && m.data?.kpis) { portalKpis = m.data.kpis; renderIntelligenceDashboard(); } }).catch(() => {});

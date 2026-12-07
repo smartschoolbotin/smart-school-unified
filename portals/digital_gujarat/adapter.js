@@ -232,9 +232,15 @@
     if (st && st.active) runOmniStep();
   }, 1500);
 
-  async function handleScrape() {
+  async function handleScrape(msg = {}) {
     const cfg = await getConfig();
     const selectors = cfg.selectors || {};
+    const hrefLower = window.location.href.toLowerCase();
+
+    if (hrefLower.includes('loginapp') || hrefLower.includes('sjedlogin')) {
+      window.SSUSelectorEngine.showStatusPill('🔐 Login & OTP પૂર્ણ કરો — પછી ઓટોમેટિક Sync શરૂ થશે!', 'warn');
+      return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'Waiting for user login...' };
+    }
 
     const omniStore = await chrome.storage.local.get(['ssu_gssp_omni', 'ssu_gssp_omni_done']);
     if (omniStore.ssu_gssp_omni_done && (Date.now() - omniStore.ssu_gssp_omni_done.at < 20000)) {
@@ -250,11 +256,27 @@
     const students = scrapeGsspTable(selectors);
     const classDd = findClassDropdown(selectors);
 
-    if (classDd && window.location.href.toLowerCase().includes('studentdatashow')) {
+    if (classDd && hrefLower.includes('studentdatashow')) {
       const started = await startOmniClassScrape(classDd);
       if (started) {
         return { ok: false, omniRunning: true, portalId: PORTAL_ID, error: 'Started Omni-Sync across all classes...' };
       }
+    }
+
+    if (msg.autoNavigate && !hrefLower.includes('studentdatashow')) {
+      if (kpis) chrome.runtime.sendMessage({ type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: [], kpis });
+      window.SSUSelectorEngine.showStatusPill('🚀 Login Detected! Opening Reports -> Student Data Show...', 'info');
+      const targetLink = Array.from(document.querySelectorAll('a')).find((a) => {
+        const t = (a.innerText || '').trim().toLowerCase();
+        return t === 'school student data' || t === 'student list' || t.includes('student data show');
+      });
+      if (targetLink && targetLink.href && !targetLink.href.includes('javascript:')) {
+        targetLink.click();
+        setTimeout(() => { window.location.href = targetLink.href; }, 500);
+      } else {
+        window.location.href = 'https://gssp.gujarat.gov.in/sjedapp/studentdatashow.aspx';
+      }
+      return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Navigating to Student Data Show...' };
     }
 
     if (kpis && students.length === 0) {
@@ -405,7 +427,7 @@
       return false;
     }
     if (msg?.action === 'SSU_SCRAPE') {
-      handleScrape().then(sendResponse);
+      handleScrape(msg).then(sendResponse);
       return true;
     }
     if (msg?.action === 'SSU_SCRAPE_DROPDOWNS') {
