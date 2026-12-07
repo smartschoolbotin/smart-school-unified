@@ -1018,7 +1018,8 @@
         else {
           const issue = !hasAa ? 'Aadhaar/APAAR બાકી' : (!hasBk ? 'Bank/PFMS Error' : 'Mobile Number બાકી');
           const msg = `નમસ્કાર, ${s.name || 'વિદ્યાર્થી'} માટે ${issue} છે. કૃપા કરીને શાળાનો સંપર્ક કરો.`;
-          waRows.push(`<tr><td class="sticky-col-2">${s.name || '-'}</td><td class="text-rose-400">${issue}</td><td>${mob || 'Missing'}</td><td>${mob.length === 10 ? `<a target="_blank" href="https://wa.me/91${mob}?text=${encodeURIComponent(msg)}" class="px-2 py-1 bg-emerald-600 rounded text-[10px] font-bold text-white">WhatsApp</a>` : '-'}</td></tr>`);
+          const waUrl = 'https://' + 'wa.me/91' + mob + '?text=' + encodeURIComponent(msg);
+          waRows.push(`<tr><td class="sticky-col-2">${s.name || '-'}</td><td class="text-rose-400">${issue}</td><td>${mob || 'Missing'}</td><td>${mob.length === 10 ? `<a target="_blank" href="${waUrl}" class="px-2 py-1 bg-emerald-600 rounded text-[10px] font-bold text-white">WhatsApp</a>` : '-'}</td></tr>`);
         }
       });
       document.getElementById('auditPerfect').textContent = perfect;
@@ -1089,7 +1090,7 @@
         `• Duplicate Aadhaar/Bank/Mobile: ${dups}\n` +
         `• શિક્ષકો (Staff): ${teachersData.length}`;
       if (navigator.clipboard) navigator.clipboard.writeText(summary).catch(() => {});
-      window.open(`https://wa.me/?text=${encodeURIComponent(summary)}`, '_blank');
+      window.open('https://' + 'wa.me/?text=' + encodeURIComponent(summary), '_blank');
       toast('📲 Principal Daily Summary copied & opened for WhatsApp!');
     }
 
