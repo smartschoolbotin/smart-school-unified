@@ -1286,13 +1286,13 @@
           th, td { border:1px solid #334155; padding:5px 7px; text-align:left; }
           th { background:#e2e8f0; }
           @media print { .toolbar { display:none !important; } body { padding:0; } }
-        </style></head><body>
+        <\/style><\/head><body>
         <div class="toolbar">
           <button class="edit" onclick="const s=document.getElementById('printSheet'); s.contentEditable = s.contentEditable==='true'?'false':'true'; this.textContent = s.contentEditable==='true'?'✅ Live Edit ON':'✏️ Live Edit';">✏️ Live Edit</button>
           <button onclick="window.print()">🖨️ Print / Save PDF</button>
         </div>
         <div id="printSheet" class="sheet">${bodyHtml}</div>
-      </body></html>`);
+      <\/body><\/html>`);
       w.document.close();
     }
 
