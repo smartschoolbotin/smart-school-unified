@@ -387,7 +387,8 @@ function handleGet(e) {
   var remoteUiUrl = props.getProperty('SSU_REMOTE_UI_URL') || DEFAULT_REMOTE_UI_URL;
   if (remoteUiUrl) {
     try {
-      var uiResp = UrlFetchApp.fetch(remoteUiUrl, { muteHttpExceptions: true, followRedirects: true });
+      var cacheBust = remoteUiUrl + (remoteUiUrl.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now();
+      var uiResp = UrlFetchApp.fetch(cacheBust, { muteHttpExceptions: true, followRedirects: true });
       if (uiResp.getResponseCode() === 200) {
         var remoteHtml = uiResp.getContentText();
         if (remoteHtml && remoteHtml.indexOf('</html>') !== -1) {
