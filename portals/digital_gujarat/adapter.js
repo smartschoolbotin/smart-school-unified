@@ -62,13 +62,27 @@
       ssa: getSmartIdx(ths, ['UniqueCode (SSA StudentCode)', 'UniqueCode', 'SSA']),
       aadharNo: getSmartIdx(ths, ['UID(Aadhaar Number)', 'Aadhaar Number', 'UID']),
       aadharStatus: getSmartIdx(ths, ['Verification Status Of Aadhar', 'Status Of Aadhar']),
+      npci: getSmartIdx(ths, ['NPCI Status', 'NPCI']),
       pfmsStatus: getSmartIdx(ths, ['PFMS Status', 'PFMS']),
+      pfmsReason: getSmartIdx(ths, ['PFMS Reason', 'Reason']),
+      pfmsDate: getSmartIdx(ths, ['PFMS Date']),
+      accStatus: getSmartIdx(ths, ['Account Status', 'Acc Status']),
+      errorMsg: getSmartIdx(ths, ['Error Msg', 'Error Message', 'Error']),
+      entryDone: getSmartIdx(ths, ['Entry Done', 'Entry Status']),
+      entryDate: getSmartIdx(ths, ['Entry Date']),
       stdClass: getSmartIdx(ths, ['Class', 'Standard']),
+      category: getSmartIdx(ths, ['Category']),
       caste: getSmartIdx(ths, ['Caste']),
       bankAcc: getSmartIdx(ths, ['Bank AccountNo', 'AccountNo']),
+      bankName: getSmartIdx(ths, ['Bank Name']),
       bankIfsc: getSmartIdx(ths, ['Bank IFSCCode', 'IFSCCode', 'IFSC']),
+      bankBranch: getSmartIdx(ths, ['Branch Name', 'Branch']),
       dob: getSmartIdx(ths, ['DOB', 'Date of Birth']),
-      gender: getSmartIdx(ths, ['Gender'])
+      gender: getSmartIdx(ths, ['Gender']),
+      income: getSmartIdx(ths, ['Income']),
+      ration: getSmartIdx(ths, ['Ration']),
+      habitation: getSmartIdx(ths, ['Habitation', 'Village']),
+      occupation: getSmartIdx(ths, ['Occupation'])
     };
 
     const rows = Array.from(table.querySelectorAll('tr'));
@@ -85,14 +99,28 @@
         ssaCode: ssaMatch ? ssaMatch[0] : ssaRaw,
         name: getCell(map.name),
         stdClass: getCell(map.stdClass),
+        entryDone: getCell(map.entryDone),
+        entryDate: getCell(map.entryDate),
         aadharNo: getCell(map.aadharNo),
         aadharStatus: getCell(map.aadharStatus),
+        ration: getCell(map.ration),
+        npci: getCell(map.npci),
         pfmsStatus: getCell(map.pfmsStatus),
+        pfmsReason: getCell(map.pfmsReason),
+        pfmsDate: getCell(map.pfmsDate),
+        accStatus: getCell(map.accStatus),
+        errorMsg: getCell(map.errorMsg),
+        category: getCell(map.category),
         caste: getCell(map.caste),
         bankAcc: getCell(map.bankAcc),
+        bankName: getCell(map.bankName),
         bankIfsc: getCell(map.bankIfsc),
+        bankBranch: getCell(map.bankBranch),
+        habitation: getCell(map.habitation),
         dob: getCell(map.dob),
-        gender: getCell(map.gender)
+        gender: getCell(map.gender),
+        income: getCell(map.income),
+        occupation: getCell(map.occupation)
       });
     }
     return students;
@@ -104,11 +132,23 @@
     const kpis = scrapeDashboardKpis();
     const students = scrapeGsspTable(selectors);
 
-    if (students.length === 0 && !kpis) {
+    if (kpis && students.length === 0) {
+      // Save KPIs immediately, but keep waiting until user opens Reports (studentdatashow.aspx)
+      chrome.runtime.sendMessage({ type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: [], kpis });
+      window.SSUSelectorEngine.showStatusPill('📊 KPIs Saved! હવે Reports -> Student Data Show ખોલો...', 'info');
+      return {
+        ok: false,
+        waitingForReports: true,
+        portalId: PORTAL_ID,
+        error: 'Dashboard KPIs saved. Open Reports -> Student Data Show to fetch all 29-column student rows.'
+      };
+    }
+
+    if (students.length === 0) {
       return {
         ok: false,
         portalId: PORTAL_ID,
-        error: 'No student rows or dashboard KPIs found. Open "Edit Student Entry" or "DashBoard -> Pre-Metric" first.'
+        error: 'No student rows found. Open Reports -> Student Data Show first.'
       };
     }
 

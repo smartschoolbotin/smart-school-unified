@@ -117,6 +117,9 @@
           <select id="filterStatus" onchange="applyFilters()" class="form-input w-44">
             <option value="all">All Status</option>
             <option value="botReady">🚀 Bot Queue</option>
+            <option value="newBal12">🆕 New (Balvatika / Std 1-2)</option>
+            <option value="transferIn">🏫 Transfer-In (Other School)</option>
+            <option value="updateExisting">✏️ Old / Existing Update</option>
             <option value="pendingAadhar">Stage 3 (ID) Err</option>
             <option value="pendingNpci">Stage 4 (Bank) Err</option>
           </select>
@@ -341,6 +344,13 @@
         <div><label class="text-[10px] text-slate-400">IFSC (Auto-Lookup)</label><input id="editIfsc" onkeyup="verifyIFSC(this.value)" class="form-input uppercase"></div>
         <div><label class="text-[10px] text-slate-400">Bank Name (Aligned)</label><input id="editBankName" list="bankNameList" class="form-input"><datalist id="bankNameList"></datalist></div>
         <div><label class="text-[10px] text-slate-400">Bank Account</label><input id="editBankAcc" class="form-input"></div>
+        <div><label class="text-[10px] text-slate-400">SSA Entry Type</label>
+          <select id="editSsaEntryType" class="form-input">
+            <option value="UPDATE_EXISTING">✏️ Old / Existing Update</option>
+            <option value="NEW_BALVATIKA_STD12">🆕 New (Balvatika / Std 1-2)</option>
+            <option value="TRANSFER_IN">🏫 Transfer-In (Other School)</option>
+          </select>
+        </div>
         <div class="col-span-2 md:col-span-3 flex justify-end gap-2 mt-2">
           <button type="submit" class="px-5 py-2 rounded-lg bg-[#38bdf8] text-slate-950 font-bold text-xs">💾 Save & Queue for Bot</button>
         </div>
@@ -770,10 +780,17 @@
     function applyFilters() {
       const q = (document.getElementById('filterSearch').value || '').toLowerCase();
       const g = (document.getElementById('filterGrade').value || 'all').toLowerCase();
+      const st = document.getElementById('filterStatus')?.value || 'all';
       filteredData = masterData.filter((s) => {
         if (currentUserRole === 'Teacher' && String(s.std || '').toLowerCase() !== currentTeacherGrade.toLowerCase()) return false;
         if (g !== 'all' && String(s.std || '').toLowerCase() !== g) return false;
         if (q && !`${s.name} ${s.pen} ${s.ssa} ${s.newMobile || s.mobile}`.toLowerCase().includes(q)) return false;
+        if (st === 'botReady' && s.syncFlag !== 'PENDING_FOR_PORTAL') return false;
+        if (st === 'newBal12' && !(/bal|bv|^0$|^1$|^2$/i.test(String(s.std || '').replace(/std|class|\s/gi, '')) && !s.ssa)) return false;
+        if (st === 'transferIn' && s.ssaEntryType !== 'TRANSFER_IN') return false;
+        if (st === 'updateExisting' && !s.ssa) return false;
+        if (st === 'pendingAadhar' && /yes|verif/i.test(s.aadharStatus || '')) return false;
+        if (st === 'pendingNpci' && (!/error|fail|reject/i.test(s.accStatus || '') && /yes|active/i.test(s.npci || ''))) return false;
         return true;
       });
       renderMasterTable(); renderBulkTable(); renderAuditAndCrm(); renderIntelligenceDashboard();
@@ -1169,6 +1186,9 @@
       document.getElementById('editIfsc').value = s.newIfsc || s.ifsc || '';
       document.getElementById('editBankName').value = s.newBankName || s.bankName || '';
       document.getElementById('editBankAcc').value = s.newBankAcc || s.bankAcc || '';
+      if (document.getElementById('editSsaEntryType')) {
+        document.getElementById('editSsaEntryType').value = s.ssaEntryType || (/bal|bv|^0$|^1$|^2$/i.test(String(s.std || '')) && !s.ssa ? 'NEW_BALVATIKA_STD12' : 'UPDATE_EXISTING');
+      }
       document.getElementById('editModal').style.display = 'flex';
     }
 
@@ -1196,8 +1216,11 @@
         ifsc: document.getElementById('editIfsc').value.toUpperCase(),
         bankName: document.getElementById('editBankName').value,
         bankAcc: document.getElementById('editBankAcc').value,
+        ssaEntryType: document.getElementById('editSsaEntryType')?.value || 'UPDATE_EXISTING',
         pushToBot: true
       };
+      const cur = filteredData.find((x) => (payload.ssa && x.ssa === payload.ssa) || (payload.pen && x.pen === payload.pen));
+      if (cur) cur.ssaEntryType = payload.ssaEntryType;
       if (typeof google !== 'undefined' && google.script) {
         google.script.run.withSuccessHandler(() => {
           document.getElementById('editModal').style.display = 'none'; toast('Saved & Queued!'); loadData();

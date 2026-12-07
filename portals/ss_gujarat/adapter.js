@@ -48,6 +48,9 @@
     const idxName = idxOf('name');
     const idxDob = idxOf('dob') !== -1 ? idxOf('dob') : idxOf('birth');
     const idxGender = idxOf('gender');
+    const idxStd = idxOf('std') !== -1 ? idxOf('std') : idxOf('class');
+    const idxGr = idxOf('admission') !== -1 ? idxOf('admission') : idxOf('gr');
+    const idxMob = idxOf('mobile') !== -1 ? idxOf('mobile') : idxOf('phone');
     const idxBank = idxOf('bank');
     const idxIfsc = idxOf('ifsc');
 
@@ -59,17 +62,24 @@
       const name = idxName !== -1 ? (cells[idxName]?.innerText || '').trim() : '';
       const dob = idxDob !== -1 ? (cells[idxDob]?.innerText || '').trim() : '';
       const gender = idxGender !== -1 ? (cells[idxGender]?.innerText || '').trim() : '';
+      const stdClass = idxStd !== -1 ? (cells[idxStd]?.innerText || '').trim() : '';
 
       if (!name && !uidRaw) continue;
       const ssaMatch = uidRaw.match(/\d{18}/);
+      const ssaCode = ssaMatch ? ssaMatch[0] : '';
+      const isNewEntryStd = /bal|bv|^0$|^1$|^2$/i.test(stdClass.replace(/std|class|\s/gi, ''));
       students.push({
-        ssaCode: ssaMatch ? ssaMatch[0] : '',
+        ssaCode,
         aadharNo: !ssaMatch && /\d{12}/.test(uidRaw) ? uidRaw.match(/\d{12}/)[0] : '',
         name,
         dob,
         gender,
+        stdClass,
+        grNo: idxGr !== -1 ? (cells[idxGr]?.innerText || '').trim() : '',
+        mobile: idxMob !== -1 ? (cells[idxMob]?.innerText || '').trim() : '',
         bankAcc: idxBank !== -1 ? (cells[idxBank]?.innerText || '').trim() : '',
-        bankIfsc: idxIfsc !== -1 ? (cells[idxIfsc]?.innerText || '').trim() : ''
+        bankIfsc: idxIfsc !== -1 ? (cells[idxIfsc]?.innerText || '').trim() : '',
+        ssaEntryType: (!ssaCode && isNewEntryStd) ? 'NEW_BALVATIKA_STD12' : 'UPDATE_EXISTING'
       });
     }
     return students;
@@ -157,7 +167,11 @@
     ];
     filled += await E.fillDropdownsByRules(dropdownRules, 500);
 
-    return { ok: true, msg: `SS Gujarat Auto-Fill updated ${filled} fields (text + dropdowns) for ${stu.name || 'student'}.` };
+    const entryTag = stu.ssaEntryType === 'TRANSFER_IN'
+      ? '🏫 Transfer-In'
+      : (stu.ssaEntryType === 'NEW_BALVATIKA_STD12' ? '🆕 New (Bal/1-2)' : '✏️ Update');
+    E.showStatusPill(`SS Gujarat ${entryTag}: Filled ${filled} fields`, 'ok');
+    return { ok: true, msg: `SS Gujarat (${entryTag}) updated ${filled} fields for ${stu.name || 'student'}.` };
   }
 
   async function handleScrapeDropdowns() {
