@@ -124,12 +124,14 @@
       "matches": [
         "*://script.google.com/*",
         "*://script.googleusercontent.com/*",
+        "*://smartschoolbotin.github.io/*",
         "http://localhost/*",
         "http://127.0.0.1/*"
       ],
       "js": [
         "portals/our_portal/bridge.js"
       ],
+      "all_frames": true,
       "run_at": "document_end"
     },
     {
