@@ -25,7 +25,7 @@
     "*://web.convegenius.ai/*",
     "*://*.gujaratvsk.org/*",
     "*://script.google.com/*",
-    "*://script.googleusercontent.com/*",
+    "*://*.googleusercontent.com/*",
     "*://cdn.jsdelivr.net/*",
     "*://raw.githubusercontent.com/*"
   ],
@@ -123,7 +123,7 @@
     {
       "matches": [
         "*://script.google.com/*",
-        "*://script.googleusercontent.com/*",
+        "*://*.googleusercontent.com/*",
         "*://smartschoolbotin.github.io/*",
         "http://localhost/*",
         "http://127.0.0.1/*"
