@@ -547,7 +547,8 @@
     };
 
     async function ensureExtConnected(portalId) {
-      const ping = await callExt('PING', {}, 1500);
+      let ping = await callExt('PING', {}, 3500);
+      if (!ping || !ping.ok) ping = await callExt('PING', {}, 3500);
       if (ping && ping.ok) return true;
       if (PORTAL_DIRECT_URLS[portalId]) {
         const halfW = Math.max(540, Math.floor(window.screen.availWidth / 2));

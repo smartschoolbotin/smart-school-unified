@@ -170,6 +170,7 @@
         ssu_gssp_omni: { active: false },
         ssu_gssp_omni_done: { count: st.totalCount || 0, classes: st.options.length, at: Date.now() }
       });
+      await chrome.storage.local.remove('ssu_gssp_auto_start');
       window.SSUSelectorEngine.showStatusPill(`🎉 Omni-Sync Complete: ${st.totalCount || 0} Students (${st.options.length} Classes)!`, 'ok');
       return;
     }
@@ -260,10 +261,21 @@
         return;
       }
       const cfg = await getConfig();
-      const dd = findClassDropdown(cfg.selectors || {});
-      if (dd) await startOmniClassScrape(dd);
+      const selectors = cfg.selectors || {};
+      let tries = 0;
+      const waitForClassDd = async () => {
+        const dd = findClassDropdown(selectors);
+        if (dd) {
+          await startOmniClassScrape(dd);
+          return;
+        }
+        tries++;
+        if (tries < 12) setTimeout(waitForClassDd, 500);
+        else window.SSUSelectorEngine.showStatusPill('⚠️ Class Dropdown મળ્યું નથી — પેજ રિફ્રેશ કરો.', 'err');
+      };
+      waitForClassDd();
     }
-  }, 1200);
+  }, 1000);
 
   async function handleScrape(msg = {}) {
     const cfg = await getConfig();

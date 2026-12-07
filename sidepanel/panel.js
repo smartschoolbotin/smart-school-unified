@@ -249,7 +249,22 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
 
 // Portal launchers
 document.querySelectorAll('.portal-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', async () => {
+    if (btn.classList.contains('gssp')) {
+      addLog('🚀 Starting Digital Gujarat Smart Sync (Centered Popup)...', 'info');
+      const res = await sendBg({
+        type: 'SSU_HTML_PORTAL_CMD',
+        action: 'SMART_SYNC_PORTAL',
+        payload: { portalId: 'digital_gujarat', closeAfterSync: true }
+      });
+      if (res && res.ok) {
+        addLog(`✅ GSSP Synced ${res.count || 0} records!`, 'ok');
+        await refreshStudentDropdown();
+      } else {
+        addLog(res?.error || 'GSSP Sync cancelled or timed out.', 'err');
+      }
+      return;
+    }
     sendBg({ type: 'SSU_OPEN_PORTAL', url: btn.dataset.url });
     addLog(`Opened ${btn.textContent.trim()}`, 'info');
   });
