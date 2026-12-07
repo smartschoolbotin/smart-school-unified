@@ -520,6 +520,14 @@
         setTimeout(() => { if (pendingExt.has(requestId)) { pendingExt.delete(requestId); resolve({ ok: false, error: 'Extension timeout' }); } }, timeoutMs);
       });
     }
+    // Handshake retry in case bridge.js injected before/after document.write
+    let _extPingTries = 0;
+    const _extPingTimer = setInterval(() => {
+      _extPingTries++;
+      const b = document.getElementById('extStatusBadge');
+      if ((b && b.textContent.includes('Connected')) || _extPingTries > 8) { clearInterval(_extPingTimer); return; }
+      window.postMessage({ source: 'SSU_HTML_PORTAL', requestId: 'ping_' + _extPingTries, action: 'PING', payload: {} }, '*');
+    }, 1000);
 
     async function smartSyncPortal(portalId) {
       toast(`Opening ${portalId}... Login & OTP પૂર્ણ કરો, પહેલા Dropdowns અને પછી Live Data Sync થશે!`);
