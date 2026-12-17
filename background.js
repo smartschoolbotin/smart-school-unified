@@ -114,16 +114,15 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
     }
 
     if (mode === 'sync') {
-      // 1. On first live sync for this portal, fetch ALL dropdowns FIRST before student data
+      // 1. Always merge any newly discovered dropdowns from the active portal page
       const ddStore = (await chrome.storage.local.get([PORTAL_DROPDOWNS_KEY]))[PORTAL_DROPDOWNS_KEY] || {};
-      let dropdownsUpdated = false;
-      if (!ddStore[portalId]?.liveCapturedAt) {
-        const ddResp = await sendMessageToTab(tabId, { action: 'SSU_SCRAPE_DROPDOWNS' });
-        if (ddResp && ddResp.ok && ddResp.schema) {
-          ddStore[portalId] = { ...ddResp.schema, liveCapturedAt: new Date().toISOString() };
-          await chrome.storage.local.set({ [PORTAL_DROPDOWNS_KEY]: ddStore });
-          dropdownsUpdated = true;
-        }
+      let dropdownsUpdated = Boolean((await chrome.storage.local.get(['ssu_dropdowns_dirty'])).ssu_dropdowns_dirty);
+      const ddResp = await sendMessageToTab(tabId, { action: 'SSU_SCRAPE_DROPDOWNS' });
+      if (ddResp && ddResp.ok && (ddResp.addedFields > 0 || ddResp.addedOptions > 0 || !ddStore[portalId]?.liveCapturedAt)) {
+        const refreshed = (await chrome.storage.local.get([PORTAL_DROPDOWNS_KEY]))[PORTAL_DROPDOWNS_KEY] || ddStore;
+        refreshed[portalId] = { ...(refreshed[portalId] || {}), liveCapturedAt: new Date().toISOString() };
+        await chrome.storage.local.set({ [PORTAL_DROPDOWNS_KEY]: refreshed, ssu_dropdowns_dirty: false });
+        dropdownsUpdated = true;
       }
 
       // 2. Then fetch all live student data (autoNavigate: true lets adapter jump straight to Reports after login)
@@ -132,7 +131,8 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
       else if (resp?.navigating || resp?.omniRunning) lastState = 'running';
       if (resp && resp.ok) {
         await sendMessageToTab(tabId, { action: 'SSU_STATUS_PILL', text: `✅ Synced ${resp.count || 0} records!`, tone: 'ok' });
-        const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY, 'ssu_portal_last_sync', 'ssu_gssp_extras']);
+        const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY, 'ssu_portal_last_sync', 'ssu_gssp_extras', PORTAL_DROPDOWNS_KEY]);
+        const latestDd = stored[PORTAL_DROPDOWNS_KEY] || ddStore;
         const lastSync = stored.ssu_portal_last_sync || {};
         lastSync[portalId] = { syncedAt: new Date().toISOString(), count: resp.count || 0 };
         await chrome.storage.local.set({ ssu_portal_last_sync: lastSync });
@@ -146,7 +146,7 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
           ...resp,
           portalId,
           dropdownsUpdated,
-          dropdowns: dropdownsUpdated ? ddStore : null,
+          dropdowns: dropdownsUpdated ? latestDd : null,
           lastSync,
           closedTab: Boolean(closeAfterSync),
           students: stored[MASTER_STUDENTS_KEY] || [],
@@ -397,10 +397,45 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         break;
       }
       case 'SSU_STORE_PORTAL_DROPDOWNS': {
+        const pid = msg.portalId || 'unknown';
         const prev = (await chrome.storage.local.get([PORTAL_DROPDOWNS_KEY]))[PORTAL_DROPDOWNS_KEY] || {};
-        prev[msg.portalId || 'unknown'] = msg.schema || {};
-        await chrome.storage.local.set({ [PORTAL_DROPDOWNS_KEY]: prev });
-        sendResponse({ ok: true, portalId: msg.portalId, count: msg.schema?.count || 0 });
+        const cur = prev[pid] || { portalId: pid, selects: [] };
+        const incoming = msg.schema || {};
+        const byField = new Map((cur.selects || []).map((s) => [s.fieldId, { ...s, options: [...(s.options || [])] }]));
+        let addedFields = 0;
+        let addedOptions = 0;
+        for (const sel of (incoming.selects || [])) {
+          if (!sel?.fieldId) continue;
+          if (!byField.has(sel.fieldId)) {
+            byField.set(sel.fieldId, { ...sel, options: [...(sel.options || [])] });
+            addedFields++;
+            addedOptions += (sel.options || []).length;
+          } else {
+            const target = byField.get(sel.fieldId);
+            const seen = new Set((target.options || []).map((o) => `${o.value}::${o.text}`));
+            for (const o of (sel.options || [])) {
+              const k = `${o.value}::${o.text}`;
+              if (!seen.has(k)) {
+                seen.add(k);
+                target.options.push(o);
+                addedOptions++;
+              }
+            }
+          }
+        }
+        const mergedSelects = Array.from(byField.values());
+        prev[pid] = {
+          ...cur,
+          portalId: pid,
+          url: incoming.url || cur.url || '',
+          capturedAt: new Date().toISOString(),
+          count: mergedSelects.length,
+          selects: mergedSelects
+        };
+        const updates = { [PORTAL_DROPDOWNS_KEY]: prev };
+        if (addedFields > 0 || addedOptions > 0) updates.ssu_dropdowns_dirty = true;
+        await chrome.storage.local.set(updates);
+        sendResponse({ ok: true, portalId: pid, count: mergedSelects.length, addedFields, addedOptions });
         break;
       }
       case 'SSU_STORE_TEACHERS': {

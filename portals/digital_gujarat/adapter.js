@@ -855,10 +855,29 @@
     return new Promise((resolve) => {
       chrome.runtime.sendMessage(
         { type: 'SSU_STORE_PORTAL_DROPDOWNS', portalId: PORTAL_ID, schema },
-        (res) => resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: schema.count, schema })
+        (res) => resolve({
+          ok: Boolean(res?.ok),
+          portalId: PORTAL_ID,
+          count: res?.count || schema.count,
+          addedFields: res?.addedFields || 0,
+          addedOptions: res?.addedOptions || 0,
+          schema
+        })
       );
     });
   }
+
+  // Self-Learning Dropdown Harvester: auto-captures any new <select> options on form pages
+  setTimeout(() => {
+    const hrefLower = window.location.href.toLowerCase();
+    if (hrefLower.includes('prematricstudententry') || hrefLower.includes('studentdatashow') || document.querySelectorAll('select').length >= 2) {
+      handleScrapeDropdowns().then((r) => {
+        if (r && (r.addedFields > 0 || r.addedOptions > 0) && window.SSUSelectorEngine?.showStatusPill) {
+          window.SSUSelectorEngine.showStatusPill(`🎛️ Auto-Learned +${r.addedOptions} New Dropdown Options!`, 'ok');
+        }
+      }).catch(() => {});
+    }
+  }, 1800);
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg?.action === 'SSU_STATUS_PILL') {

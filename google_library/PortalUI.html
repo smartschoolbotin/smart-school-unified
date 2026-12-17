@@ -865,10 +865,10 @@
 
     function populateAlignedSelects() {
       const genders = findDropdownOptions(/gender/i, ['Male', 'Female', 'Transgender']);
-      const cats = findDropdownOptions(/category|soccat/i, ['GEN', 'SC', 'ST', 'SEBC', 'OBC', 'EWS']);
-      const castes = findDropdownOptions(/caste/i, ['GENERAL', 'SC', 'ST', 'SEBC / OBC']);
+      const cats = findDropdownOptions(/category|soccat|ddlcaste$/i, ['GEN', 'SC', 'ST', 'SEBC', 'OBC', 'EWS']);
+      const castes = findDropdownOptions(/subcaste|caste/i, ['GENERAL', 'SC', 'ST', 'SEBC / OBC']);
       const hostels = findDropdownOptions(/hostel/i, ['Not Applicable', 'Private Hostel', 'Government Hostel']);
-      const banks = findDropdownOptions(/bankname|ddlbank/i, []);
+      const banks = findDropdownOptions(/bankname|ddlbankpost|ddlbank/i, []);
 
       fillSelectOptions('editGender', genders);
       fillSelectOptions('editCategory', cats);

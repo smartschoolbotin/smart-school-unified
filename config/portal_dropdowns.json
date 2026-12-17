@@ -15,27 +15,78 @@
         ]
       },
       {
-        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCategory",
-        "label": "Category",
-        "tabName": "tbpnlStudentBasic",
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlCaste",
+        "label": "Category / Community",
+        "tabName": "tbpnlFamilyDetails",
         "options": [
-          { "value": "SC", "text": "SC" },
-          { "value": "ST", "text": "ST" },
-          { "value": "SEBC", "text": "SEBC" },
-          { "value": "OBC", "text": "OBC" },
-          { "value": "GEN", "text": "GEN" },
-          { "value": "EWS", "text": "EWS" }
+          { "value": "10", "text": "NT/DNT(વિચરતિ અને વિમુક્ત જાતિ)" },
+          { "value": "11", "text": "GENERAL(જનરલ)" },
+          { "value": "12", "text": "EBC(આર્થિક રીતે પછાત વર્ગ)" },
+          { "value": "47", "text": "SEBC(સામાજિક અને શૈક્ષણિક રીતે પછાત વર્ગ)" },
+          { "value": "48", "text": "SEBC(સામાજિક અને શૈક્ષણિક રીતે પછાત વર્ગ પૈકી અતિ/વધુ પછાત જાતિ)" },
+          { "value": "44", "text": "MINORITY(લઘુમતી-ધાર્મિક, ભાષાકીય,સા.શૈ.પ.વર્ગ પૈકી જાતિ )" },
+          { "value": "52", "text": "ST(અનુસૂચિત જન જાતિ)" },
+          { "value": "51", "text": "ST(અનુસૂચિત જન જાતિ પૈકી અતિ પછાત જાતિ)" },
+          { "value": "22", "text": "SC(અનુસૂચિત જાતિ પૈકી અતિ પછાત જાતિ)" },
+          { "value": "42", "text": "SC(અનુસૂચિત જાતિ)" }
         ]
       },
       {
-        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCaste",
-        "label": "Caste",
-        "tabName": "tbpnlStudentBasic",
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlfatherOccupation",
+        "label": "Father Occupation Type",
+        "tabName": "tbpnlFamilyDetails",
         "options": [
-          { "value": "SC", "text": "SC (Scheduled Caste)" },
-          { "value": "ST", "text": "ST (Scheduled Tribe)" },
-          { "value": "SEBC", "text": "SEBC / OBC" },
-          { "value": "GENERAL", "text": "GENERAL" }
+          { "value": "2", "text": "Defined Occupation(Defined Occupation)" },
+          { "value": "0", "text": "Other(Other)" },
+          { "value": "1", "text": "Unclean Occupation(Unclean Occupation)" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlOccupationType",
+        "label": "Father Occupation",
+        "tabName": "tbpnlFamilyDetails",
+        "options": [
+          { "value": "11", "text": "Agriculture(ખેતી)" },
+          { "value": "16", "text": "Labour(મજૂરી)" },
+          { "value": "67", "text": "Casual Labour (છૂટક મજૂર )" },
+          { "value": "17", "text": "Farm Labour(ખેત્તમજૂર)" },
+          { "value": "60", "text": "HouseWife(ગ્રૃહિણી)" },
+          { "value": "15", "text": "Business(ધંધો)" },
+          { "value": "12", "text": "Govt.Service(સરકારી નોકરી)" },
+          { "value": "73", "text": "Accountant(મુનીમ)" },
+          { "value": "80", "text": "Agent(એજન્ટ)" },
+          { "value": "69", "text": "Anganwadi services (આંગણવાડી ખાતે નોકરી)" },
+          { "value": "53", "text": "Artisan(કારીગર )" },
+          { "value": "52", "text": "Artist(કલાકાર )" },
+          { "value": "66", "text": "Asha workar (આશાવર્કર )" },
+          { "value": "19", "text": "Barber(નાયી)" },
+          { "value": "27", "text": "BlackSmith(લુહાર )" },
+          { "value": "35", "text": "Bricklayer(કડિયો)" },
+          { "value": "18", "text": "Carpenter(મીસ્ત્રી)" },
+          { "value": "75", "text": "Contracter(ઠેકેદાર)" },
+          { "value": "44", "text": "Cook(રસોઇઓ)" },
+          { "value": "77", "text": "Doctor(ચિકિત્સક)" },
+          { "value": "55", "text": "Electrician(ઇલેક્ટ્રીશીયન )" },
+          { "value": "79", "text": "Engineer(ઇજનેર)" },
+          { "value": "32", "text": "Fisherman(માછીમાર )" },
+          { "value": "22", "text": "Gardener(માળી)" },
+          { "value": "24", "text": "GoldSmith(સોની)" },
+          { "value": "45", "text": "House hold Servant(ઘરઘાટી )" },
+          { "value": "50", "text": "Lawyer(વકીલ)" },
+          { "value": "81", "text": "Mechanic(મીકેનીક)" },
+          { "value": "89", "text": "Merchant(વેપારી)" },
+          { "value": "37", "text": "Milkman(દૂધવાળોગોવાળીયો)" },
+          { "value": "41", "text": "Painter(ચિત્રકાર )" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlmotherOccupation",
+        "label": "Mother Occupation Type",
+        "tabName": "tbpnlFamilyDetails",
+        "options": [
+          { "value": "2", "text": "Defined Occupation(Defined Occupation)" },
+          { "value": "0", "text": "Other(Other)" },
+          { "value": "1", "text": "Unclean Occupation(Unclean Occupation)" }
         ]
       },
       {
