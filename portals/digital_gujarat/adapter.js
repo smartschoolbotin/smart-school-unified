@@ -670,20 +670,21 @@
     const surname = parts.length > 1 ? parts[parts.length - 1] : '';
 
     const aadharLocked = E.isVerifiedStatus(stu.aadharStatus);
-    const bankLocked = E.isVerifiedStatus(stu.pfmsStatus) || E.isVerifiedStatus(stu.accStatus);
+    const liveAcntVerify = (document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_lblIsAcntVerifyValue')?.innerText || '').trim();
+    const bankLocked = E.isVerifiedStatus(stu.pfmsStatus) || E.isVerifiedStatus(stu.accStatus) || /valid\s*and\s*verify/i.test(liveAcntVerify);
     const workDays = parseFloat(rawStu.workDays || stu.workDays || '');
     const presDays = parseFloat(rawStu.presDays || stu.presDays || '');
     const calcAtt = (workDays > 0 && presDays >= 0 && presDays <= workDays) ? ((presDays / workDays) * 100).toFixed(2) : (rawStu.attPerc || '');
 
     const bankHolderEl =
-      document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlbankdetails_txtNameAsPerBank') ||
-      document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlbankdetails_txtBankAccHolderName') ||
-      document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtnameasbank');
+      document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtnameasbank') ||
+      document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlbankdetails_txtNameAsPerBank');
+    const portalBankActualName = (document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_lblStuNmeAsPerBnk')?.innerText || '').trim();
     const portalHolderVal = bankHolderEl ? String(bankHolderEl.value || '').trim() : '';
     const explicitHolder = String(rawStu.newHolderName || stu.bankHolder || '').trim();
-    const resolvedBankHolder = explicitHolder || portalHolderVal || String(stu.aadharName || stu.name || '').trim();
+    const resolvedBankHolder = explicitHolder || portalBankActualName || portalHolderVal || String(stu.aadharName || stu.name || '').trim();
     if (!bankLocked && currentScreen.includes('bank detail')) {
-      if (!explicitHolder && !portalHolderVal && resolvedBankHolder) {
+      if (!explicitHolder && !portalBankActualName && !portalHolderVal && resolvedBankHolder) {
         E.showStatusPill('⚠️ Bank Holder Name ખૂટતું હોવાથી Aadhaar/Student Name ભર્યું છે!', 'warn');
       } else if (!resolvedBankHolder) {
         return { ok: false, ruleBlocked: true, error: `⛔ ${stu.name || 'Student'} માટે Bank Account Holder Name ખૂટે છે!` };
@@ -754,14 +755,34 @@
       }
     }
 
-    // Tab 5: Click Show Bank Details if IFSC filled & bank branch not yet loaded
-    if (currentScreen.includes('bank detail') && !bankLocked && stu.bankIfsc) {
-      const showBankBtn = document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlbankdetails_btnGetDetail_IFSC');
-      const bankBranchLbl = document.querySelector('[id*="tbpnlbankdetails"][id*="Branch" i], [id*="tbpnlbankdetails"][id*="BankName" i]');
-      if (showBankBtn && !showBankBtn.disabled && (!bankBranchLbl || !(bankBranchLbl.value || bankBranchLbl.innerText || '').trim())) {
-        E.showStatusPill('🏦 Fetching Bank Details by IFSC...', 'info');
-        showBankBtn.click();
-        return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: 'Fetching Bank Details...' };
+    // Tab 5 (tbpnlBankDetails): Consents, IFSC Show Bank Details, As-Per-Profile Name
+    if (currentScreen.includes('bank detail')) {
+      [
+        'ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_chkvolantary',
+        'ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_chkbankaadharlink'
+      ].forEach((cid) => {
+        const c = document.getElementById(cid);
+        if (c && !c.checked) c.click();
+      });
+
+      if (!bankLocked && stu.bankIfsc) {
+        const showBankBtn =
+          document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_btnshowbankdetails') ||
+          document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlbankdetails_btnGetDetail_IFSC');
+        const bankSel = document.getElementById('ddlbankPost');
+        const branchSel = document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_ddlBankBranchName');
+        const bankLoaded = (bankSel && bankSel.value && bankSel.value !== '0') || (branchSel && branchSel.value && branchSel.value !== '0');
+        if (showBankBtn && !showBankBtn.disabled && !bankLoaded) {
+          E.showStatusPill('🏦 IFSC પરથી Bank Details લાવી રહ્યા છીએ...', 'info');
+          showBankBtn.click();
+          return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: 'Fetching Bank Details...' };
+        }
+      }
+
+      // If Holder Name still empty on portal and no explicit holder name, try "As Per Profile" checkbox
+      const chkAsProfile = document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_chknameasbank');
+      if (!bankLocked && !explicitHolder && !portalHolderVal && chkAsProfile && !chkAsProfile.checked) {
+        chkAsProfile.click();
       }
     }
 
@@ -789,24 +810,34 @@
       }
     }
 
-    // Universal Cascading Dropdowns across GSSP Tabs (ID + Smart Label Fallback)
+    // Universal Cascading Dropdowns across GSSP Tabs (Exact Live IDs + Postback Cascading)
+    const fatherOccTypeVal = rawStu.fatherOccType || (stu.occupation ? 'Defined Occupation' : '');
+    const motherOccTypeVal = rawStu.motherOccType || (rawStu.motherOcc || stu.motherOccupation ? 'Defined Occupation' : '');
     const dropdownRules = [
       { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlGender', 'select[id*="ddlGender"]'], labelPattern: /gender/i, value: stu.gender },
-      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCategory', 'select[id*="ddlCategory"]'], labelPattern: /category/i, value: stu.category },
-      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCaste', 'select[id*="ddlCaste"]'], labelPattern: /caste/i, value: stu.caste },
       { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlStd', 'select[id*="ddlStd"]', 'select[id*="ddlClass"]'], labelPattern: /standard|class/i, value: stu.stdClass },
+      // Tab 2 (tbpnlFamilyDetails): Category -> Sub-Caste + Father/Mother Occupation Type -> Occupation
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlCaste', '#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCategory'], labelPattern: /category/i, value: stu.category },
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlSubCaste', '#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCaste'], labelPattern: /sub\s*caste|caste/i, value: stu.caste },
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlfatherOccupation'], labelPattern: /father.*occupation\s*type/i, value: fatherOccTypeVal },
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlOccupationType'], labelPattern: /father.*occupation$/i, value: rawStu.fatherOcc || stu.occupation },
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlmotherOccupation'], labelPattern: /mother.*occupation\s*type/i, value: motherOccTypeVal },
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlmotherOccupationType'], labelPattern: /mother.*occupation$/i, value: rawStu.motherOcc || stu.motherOccupation || (motherOccTypeVal ? 'HouseWife' : '') },
       { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlHosteller', 'select[id*="Hostel"]'], labelPattern: /hostel/i, value: stu.hostelType },
       { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlDistrict', 'select[id*="ddlDistrict"]'], labelPattern: /district/i, value: stu.district },
       { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlTaluka', 'select[id*="ddlTaluka"]'], labelPattern: /taluka|block/i, value: stu.taluka },
       { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlVillage', 'select[id*="ddlVillage"]'], labelPattern: /village|habitation/i, value: stu.village || stu.habitation },
-      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_ddlBankName', 'select[id*="ddlBank"]'], labelPattern: /bank\s*name|ddlbank/i, value: bankLocked ? '' : stu.bankName }
+      // Tab 5 (tbpnlBankDetails): Static #ddlbankPost + ddlBankBranchName
+      { selectors: ['#ddlbankPost', 'select[id*="ddlbankPost"]', 'select[id*="ddlBank"]'], labelPattern: /bank\s*name/i, value: bankLocked ? '' : stu.bankName },
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_ddlBankBranchName'], labelPattern: /branch\s*name/i, value: bankLocked ? '' : (stu.bankBranch || rawStu.newBranchName) }
     ];
-    filled += await E.fillDropdownsByRules(dropdownRules, 650);
+    filled += await E.fillDropdownsByRules(dropdownRules, 900);
 
     if (msg.autoSave && currentScreen) {
       let saveId = null;
       if (currentScreen.includes('student detail')) saveId = 'ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_btnSaveStudentdetails';
       else if (currentScreen.includes('aadhar') || currentScreen.includes('verification')) saveId = 'ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_btnsaveaadhardetails';
+      else if (currentScreen.includes('bank detail')) saveId = 'ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_btnsavebankdetails';
       if (clickGsspSaveOrNext(saveId)) {
         E.showStatusPill(`💾 [${currentScreen.toUpperCase()}] Saved ${filled} fields — Moving Next...`, 'info');
         return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: `Advancing from ${currentScreen}...` };
