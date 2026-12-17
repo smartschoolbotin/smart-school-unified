@@ -114,7 +114,11 @@
             <option value="transferIn">🏫 Transfer-In (Other School)</option>
             <option value="updateExisting">✏️ Old / Existing Update</option>
             <option value="pendingAadhar">Stage 3 (ID) Err</option>
+            <option value="aadharNameNoStatus">⚠️ Aadhaar Name OK • Status NO</option>
             <option value="pendingNpci">Stage 4 (Bank) Err</option>
+            <option value="pfmsRejected">❌ Bank / PFMS Rejected</option>
+            <option value="gsspEntryPending">⏳ GSSP Entry Pending (1-2)</option>
+            <option value="paymentDone">✅ Payment Done</option>
           </select>
         </div>
         <div class="table-wrapper flex-1">
@@ -125,6 +129,7 @@
                   <th class="sticky-col-1">Edit</th>
                   <th class="sticky-col-2">Student Name</th>
                   <th>Status</th>
+                  <th>GSSP 5-Stage</th>
                   <th>Std</th>
                   <th>PEN (UDISE+)</th>
                   <th>SSA No.</th>
@@ -207,6 +212,24 @@
               <p class="text-[10px] text-sky-300 uppercase font-bold">100% Ready for Payment</p>
               <h2 id="payReady" class="text-xl font-black text-sky-400">0</h2>
             </div>
+          </div>
+        </div>
+
+        <!-- GSSP LIVE DASHBOARD & PAYMENT/REJECTED LISTS -->
+        <div id="gsspLiveDashboardPanel" class="glass-panel p-4">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+            <h3 class="text-sm font-bold text-purple-300">🎓 Digital Gujarat (GSSP) Live Dashboard &amp; Lists</h3>
+            <div class="flex flex-wrap gap-1.5" id="gsspListTabs">
+              <button onclick="switchGsspExtraTab('GSSP_Dashboard')" data-gsheet="GSSP_Dashboard" class="px-2.5 py-1 rounded-lg bg-purple-600 text-white text-[11px] font-bold">📊 Dashboard Cards</button>
+              <button onclick="switchGsspExtraTab('GSSP_Bill_UTR')" data-gsheet="GSSP_Bill_UTR" class="px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-300 text-[11px] font-bold">💰 Payment Done</button>
+              <button onclick="switchGsspExtraTab('GSSP_PFMS_Details')" data-gsheet="GSSP_PFMS_Details" class="px-2.5 py-1 rounded-lg bg-slate-800 text-rose-300 text-[11px] font-bold">❌ PFMS Rejected/Accept</button>
+              <button onclick="switchGsspExtraTab('GSSP_Invalid_Bank')" data-gsheet="GSSP_Invalid_Bank" class="px-2.5 py-1 rounded-lg bg-slate-800 text-amber-300 text-[11px] font-bold">🏦 Invalid Bank</button>
+              <button onclick="switchGsspExtraTab('GSSP_Proposals')" data-gsheet="GSSP_Proposals" class="px-2.5 py-1 rounded-lg bg-slate-800 text-sky-300 text-[11px] font-bold">📄 Proposals</button>
+              <button onclick="switchGsspExtraTab('GSSP_Scheme_Register')" data-gsheet="GSSP_Scheme_Register" class="px-2.5 py-1 rounded-lg bg-slate-800 text-cyan-300 text-[11px] font-bold">🎯 Scheme Register</button>
+            </div>
+          </div>
+          <div id="gsspExtraBody" class="overflow-x-auto max-h-72 text-xs text-slate-300">
+            <p class="text-slate-400 text-[11px]">Sync GSSP (Reports 29-Col) ચલાવતા જ Dashboard Cards, Payment Done અને Rejected લિસ્ટ અહીં દેખાશે.</p>
           </div>
         </div>
 
@@ -585,6 +608,7 @@
             if (ex?.success && Array.isArray(ex.summary) && ex.summary.length) {
               toast(`📊 GSSP Smart-Diff: ${ex.summary.map((s) => `${s.sheet} (+${s.inserted}/~${s.updated})`).join(', ')}`);
             }
+            loadGsspExtras();
           }).catch(() => {});
         }
         if (typeof google !== 'undefined' && google.script) {
@@ -784,6 +808,7 @@
             if (ex?.success && Array.isArray(ex.summary) && ex.summary.length) {
               toast(`📊 GSSP Smart-Diff: ${ex.summary.map((s) => `${s.sheet} (+${s.inserted}/~${s.updated})`).join(', ')}`);
             }
+            loadGsspExtras();
           }).catch(() => {});
         }
         if (typeof google !== 'undefined' && google.script) {
@@ -955,7 +980,15 @@
         if (st === 'transferIn' && s.ssaEntryType !== 'TRANSFER_IN') return false;
         if (st === 'updateExisting' && !s.ssa) return false;
         if (st === 'pendingAadhar' && /yes|verif/i.test(s.aadharStatus || '')) return false;
+        if (st === 'aadharNameNoStatus') {
+          const hasIdOrName = Boolean((s.newUidName || s.aadharNo || '').trim());
+          const verified = /yes|verif|valid/i.test(s.aadharStatus || '');
+          if (!hasIdOrName || verified) return false;
+        }
         if (st === 'pendingNpci' && (!/error|fail|reject/i.test(s.accStatus || '') && /yes|active/i.test(s.npci || ''))) return false;
+        if (st === 'pfmsRejected' && !/reject|fail|error|invalid/i.test(`${s.pfms || ''} ${s.accStatus || ''} ${s.errorMsg || ''}`)) return false;
+        if (st === 'gsspEntryPending' && /yes|done|complete/i.test(s.entryDone || '')) return false;
+        if (st === 'paymentDone' && !/accept|approv|success|paid|disburs/i.test(s.pfms || '')) return false;
         return true;
       });
       renderMasterTable(); renderBulkTable(); renderAuditAndCrm(); renderIntelligenceDashboard();
@@ -1114,6 +1147,79 @@
       openSmartPrintWindow('Missing & Payment Report', `<h2>${schoolCfg.schoolName} — Missing &amp; Payment Status Report</h2><table border="1" cellspacing="0" cellpadding="6" style="width:100%;font-size:12px;"><thead><tr><th>#</th><th>Name</th><th>Std</th><th>Done</th><th>Missing</th><th>PFMS / Payment</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, true);
     }
 
+    let gsspExtrasData = {};
+    let activeGsspExtraTab = 'GSSP_Dashboard';
+
+    function loadGsspExtras() {
+      callServer('getGsspExtras').then((raw) => {
+        const res = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (res?.success && res.data) {
+          gsspExtrasData = res.data;
+          renderGsspExtrasPanel();
+        }
+      }).catch(() => {});
+    }
+
+    function switchGsspExtraTab(sheetName) {
+      activeGsspExtraTab = sheetName;
+      document.querySelectorAll('#gsspListTabs button').forEach((b) => {
+        b.className = b.dataset.gsheet === sheetName
+          ? 'px-2.5 py-1 rounded-lg bg-purple-600 text-white text-[11px] font-bold'
+          : 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-bold';
+      });
+      renderGsspExtrasPanel();
+    }
+
+    function renderGsspExtrasPanel() {
+      const box = document.getElementById('gsspExtraBody');
+      if (!box) return;
+      document.querySelectorAll('#gsspListTabs button').forEach((b) => {
+        const cnt = gsspExtrasData[b.dataset.gsheet]?.rows?.length || 0;
+        const base = b.textContent.replace(/\s*\(\d+\)$/, '');
+        b.textContent = cnt > 0 ? `${base} (${cnt})` : base;
+      });
+      const ds = gsspExtrasData[activeGsspExtraTab];
+      if (!ds || !Array.isArray(ds.rows) || ds.rows.length === 0) {
+        box.innerHTML = '<p class="text-slate-400 text-[11px] py-2">આ કેટેગરીમાં હાલ કોઈ રેકોર્ડ નથી — Sync GSSP ચલાવો.</p>';
+        return;
+      }
+      if (activeGsspExtraTab === 'GSSP_Dashboard') {
+        box.innerHTML = `<div class="grid grid-cols-2 md:grid-cols-4 gap-2">${ds.rows.slice(0, 40).map((r) => `
+          <div class="bg-slate-900/70 border border-slate-800 rounded-lg p-2">
+            <div class="text-[9px] text-purple-300 uppercase">${r[0] || 'GSSP'}</div>
+            <div class="text-[11px] text-slate-300 truncate" title="${String(r[1] || '').replace(/"/g, '&quot;')}">${r[1] || '-'}</div>
+            <div class="text-sm font-black text-white">${r[2] || '0'}</div>
+          </div>`).join('')}</div>`;
+        return;
+      }
+      const hdrs = (ds.headers || []).slice(0, 8);
+      const rws = ds.rows.slice(0, 150);
+      box.innerHTML = `<table class="w-full text-left border-collapse"><thead><tr>${hdrs.map((h) => `<th class="p-1.5 border-b border-slate-700 text-slate-300">${h}</th>`).join('')}</tr></thead><tbody>${rws.map((r) => `<tr class="border-b border-slate-800/60">${hdrs.map((_, ci) => `<td class="p-1.5">${r[ci] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    }
+
+    loadGsspExtras();
+
+    function renderGssp5Stages(s) {
+      const s1 = Boolean(s.ssa || s.name);
+      const s2 = /yes|done|complete/i.test(s.entryDone || '') || Boolean(s.entryDate);
+      const aaOk = /yes|verif|valid/i.test(s.aadharStatus || '');
+      const hasAaName = Boolean((s.newUidName || s.aadharNo || '').trim());
+      const bkOk = /accept|approv|success|paid|verif|valid/i.test(`${s.pfms || ''} ${s.accStatus || ''}`);
+      const bkErr = /reject|fail|error|invalid/i.test(`${s.pfms || ''} ${s.accStatus || ''} ${s.errorMsg || ''}`);
+      const s5 = /accept|approv|success|paid|disburs/i.test(s.pfms || '');
+      const dot = (ok, warn, label, tip) => {
+        const cls = ok ? 'bg-emerald-600/80 text-white' : (warn ? 'bg-amber-500/90 text-black' : 'bg-rose-600/70 text-white');
+        return `<span title="${tip}" class="px-1.5 py-0.5 rounded text-[9px] font-bold ${cls}">${label}</span>`;
+      };
+      const aaBadge = aaOk
+        ? dot(true, false, '3·AA', 'Aadhaar Verified')
+        : (hasAaName ? dot(false, true, '3·AA⚠️', 'As per Aadhaar Name/No exists, Status NO!') : dot(false, false, '3·AA', 'Aadhaar Missing'));
+      const bkBadge = bkOk
+        ? dot(true, false, '4·Bank', 'Bank/PFMS OK')
+        : (bkErr ? dot(false, false, '4·Bank❌', `${s.pfmsReason || s.errorMsg || 'Rejected'}`) : dot(false, true, '4·Bank', 'Bank Pending'));
+      return `<div class="flex flex-wrap gap-0.5">${dot(s1, false, '1·Bas', 'Basic')}${dot(s2, true, '2·Det', 'Student Detail')}${aaBadge}${bkBadge}${dot(s5, false, '5·Pay', s.pfms || 'Final/Payment')}</div>`;
+    }
+
     function renderMasterTable() {
       const tb = document.getElementById('tableBody');
       tb.innerHTML = filteredData.slice(0, 200).map((s, i) => `
@@ -1121,6 +1227,7 @@
           <td class="sticky-col-1"><button onclick="openEdit(${i})" class="px-2 py-1 bg-slate-800 rounded text-sky-400">✎</button></td>
           <td class="sticky-col-2 font-semibold"><button onclick="openStudentProfile360(${i})" class="text-sky-300 hover:underline text-left">${s.name || '-'}</button></td>
           <td><span class="status-badge ${s.syncFlag === 'SYNCED' ? 'bg-green' : 'bg-red'}">${s.syncFlag || 'Draft'}</span></td>
+          <td>${renderGssp5Stages(s)}</td>
           <td>${s.std || '-'}</td>
           <td class="font-mono text-sky-300">${s.pen || '-'}</td>
           <td class="font-mono text-slate-300">${s.ssa || '-'}</td>
