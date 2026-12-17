@@ -1182,7 +1182,13 @@
       const entry = String(s.entryDone || '').toLowerCase();
       const err = String(s.errorMsg || '').toLowerCase();
 
-      if (k.includes('paymentdone') || k.includes('payment done') || k.includes('paid')) return /accept|approv|success|paid|disburs/i.test(pfms);
+      if (k.includes('paymentdone') || k.includes('payment done') || k.includes('paid')) {
+        if (/accept|approv|success|paid|disburs|credit|done|yes/i.test(pfms)) return true;
+        const utrRows = gsspExtrasData['GSSP_Bill_UTR']?.rows || [];
+        const ssaClean = String(s.ssa || '').replace(/\D/g, '');
+        if (ssaClean && utrRows.some((r) => r.join(' ').includes(ssaClean))) return true;
+        return false;
+      }
       if (k.includes('paymentpending') || k.includes('payment pending')) return !/accept|approv|success|paid|disburs/i.test(pfms);
       if (k.includes('rejected') || k.includes('reject')) return /reject|fail|error/i.test(pfms + ' ' + acc + ' ' + err);
       if (k.includes('invalid bank') || k.includes('invalid account')) return /invalid|reject|fail|error/i.test(acc + ' ' + err) || !s.bankAcc;
@@ -1204,8 +1210,8 @@
     function drillGsspDashboardByIdx(rowIdx, stdVal = 'all') {
       const ds = gsspExtrasData['GSSP_Dashboard'];
       const r = ds?.rows?.[rowIdx] || [];
-      const metricKey = String(r[1] || r[0] || '').replace(/[\r\n]+/g, ' ').trim();
-      const titleText = `${r[0] || 'GSSP'}: ${metricKey} (${r[2] || '0'})`;
+      const metricKey = `${r[0] || ''} ${r[1] || ''}`.replace(/[\r\n]+/g, ' ').trim();
+      const titleText = `${r[0] || 'GSSP'}: ${String(r[1] || '').replace(/[\r\n]+/g, ' ').trim()}`;
       drillGsspDashboard(metricKey, titleText, stdVal);
     }
 
