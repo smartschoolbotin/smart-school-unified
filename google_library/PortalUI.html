@@ -231,6 +231,7 @@
           <div id="gsspExtraBody" class="overflow-x-auto max-h-72 text-xs text-slate-300">
             <p class="text-slate-400 text-[11px]">Sync GSSP (Reports 29-Col) ચલાવતા જ Dashboard Cards, Payment Done અને Rejected લિસ્ટ અહીં દેખાશે.</p>
           </div>
+          <div id="gsspDrilldownWrap"></div>
         </div>
 
         <!-- 5-PORTAL READINESS MATRIX -->
@@ -1200,6 +1201,14 @@
       return true;
     }
 
+    function drillGsspDashboardByIdx(rowIdx, stdVal = 'all') {
+      const ds = gsspExtrasData['GSSP_Dashboard'];
+      const r = ds?.rows?.[rowIdx] || [];
+      const metricKey = String(r[1] || r[0] || '').replace(/[\r\n]+/g, ' ').trim();
+      const titleText = `${r[0] || 'GSSP'}: ${metricKey} (${r[2] || '0'})`;
+      drillGsspDashboard(metricKey, titleText, stdVal);
+    }
+
     function drillGsspDashboard(metricKey, titleText, stdVal = 'all') {
       activeGsspDrill = { metric: metricKey, std: stdVal, title: titleText || metricKey };
       renderGsspDrilldown();
@@ -1222,8 +1231,8 @@
         : matched.filter((s) => (String(s.std || 'Unassigned').trim() || 'Unassigned') === activeGsspDrill.std);
 
       const chipsHtml = [
-        `<button onclick="drillGsspDashboard('${activeGsspDrill.metric.replace(/'/g, '')}', '${activeGsspDrill.title.replace(/'/g, '')}', 'all')" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${activeGsspDrill.std === 'all' ? 'bg-purple-600 text-white' : 'bg-slate-800 text-slate-300'}">All (${matched.length})</button>`,
-        ...stdKeys.map((st) => `<button onclick="drillGsspDashboard('${activeGsspDrill.metric.replace(/'/g, '')}', '${activeGsspDrill.title.replace(/'/g, '')}', '${st.replace(/'/g, '')}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${activeGsspDrill.std === st ? 'bg-sky-600 text-white' : 'bg-slate-800 text-sky-300 hover:bg-slate-700'}">Std ${st} (${stdCounts[st]})</button>`)
+        `<button data-std="all" onclick="activeGsspDrill.std='all';renderGsspDrilldown();" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${activeGsspDrill.std === 'all' ? 'bg-purple-600 text-white' : 'bg-slate-800 text-slate-300'}">All (${matched.length})</button>`,
+        ...stdKeys.map((st, si) => `<button data-std="${String(st).replace(/"/g, '&quot;')}" onclick="activeGsspDrill.std=this.dataset.std;renderGsspDrilldown();" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${activeGsspDrill.std === st ? 'bg-sky-600 text-white' : 'bg-slate-800 text-sky-300 hover:bg-slate-700'}">Std ${st} (${stdCounts[st]})</button>`)
       ].join('');
 
       const rowsHtml = shown.slice(0, 250).map((s, idx) => {
@@ -1269,19 +1278,15 @@
         return;
       }
       if (activeGsspExtraTab === 'GSSP_Dashboard') {
-        box.innerHTML = `<div class="grid grid-cols-2 md:grid-cols-4 gap-2">${ds.rows.slice(0, 40).map((r) => {
-          const metricKey = String(r[1] || r[0] || '').replace(/'/g, '');
-          const titleTxt = `${r[0] || 'GSSP'}: ${r[1] || ''} (${r[2] || '0'})`.replace(/'/g, '');
-          return `
-          <button onclick="drillGsspDashboard('${metricKey}', '${titleTxt}')" class="text-left bg-slate-900/70 hover:bg-purple-950/60 border border-slate-800 hover:border-purple-500/60 rounded-lg p-2.5 transition">
+        box.innerHTML = `<div class="grid grid-cols-2 md:grid-cols-4 gap-2">${ds.rows.slice(0, 40).map((r, rIdx) => `
+          <button onclick="drillGsspDashboardByIdx(${rIdx})" class="text-left bg-slate-900/70 hover:bg-purple-950/60 border border-slate-800 hover:border-purple-500/60 rounded-lg p-2.5 transition">
             <div class="text-[9px] text-purple-300 uppercase">${r[0] || 'GSSP'}</div>
             <div class="text-[11px] text-slate-300 truncate" title="${String(r[1] || '').replace(/"/g, '&quot;')}">${r[1] || '-'}</div>
             <div class="flex items-center justify-between mt-0.5">
               <span class="text-sm font-black text-white">${r[2] || '0'}</span>
               <span class="text-[9px] text-sky-400">View Std List ▼</span>
             </div>
-          </button>`;
-        }).join('')}</div><div id="gsspDrilldownWrap"></div>`;
+          </button>`).join('')}</div>`;
         renderGsspDrilldown();
         return;
       }
