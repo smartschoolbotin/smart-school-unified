@@ -1170,6 +1170,91 @@
       renderGsspExtrasPanel();
     }
 
+    let activeGsspDrill = { metric: '', std: 'all', title: '' };
+
+    function matchGsspMetric(s, metricKey) {
+      const k = String(metricKey || '').toLowerCase();
+      const pfms = String(s.pfms || '').toLowerCase();
+      const acc = String(s.accStatus || '').toLowerCase();
+      const aa = String(s.aadharStatus || '').toLowerCase();
+      const npci = String(s.npci || '').toLowerCase();
+      const entry = String(s.entryDone || '').toLowerCase();
+      const err = String(s.errorMsg || '').toLowerCase();
+
+      if (k.includes('paymentdone') || k.includes('payment done') || k.includes('paid')) return /accept|approv|success|paid|disburs/i.test(pfms);
+      if (k.includes('paymentpending') || k.includes('payment pending')) return !/accept|approv|success|paid|disburs/i.test(pfms);
+      if (k.includes('rejected') || k.includes('reject')) return /reject|fail|error/i.test(pfms + ' ' + acc + ' ' + err);
+      if (k.includes('invalid bank') || k.includes('invalid account')) return /invalid|reject|fail|error/i.test(acc + ' ' + err) || !s.bankAcc;
+      if (k.includes('aadhar') && k.includes('not')) return !/yes|verif|valid/i.test(aa);
+      if (k.includes('aadhar')) return /yes|verif|valid/i.test(aa);
+      if (k.includes('npci') && k.includes('not')) return !/yes|active|verif/i.test(npci);
+      if (k.includes('npci')) return /yes|active|verif/i.test(npci);
+      if (k.includes('entry') && k.includes('not')) return !/yes|done|complete/i.test(entry);
+      if (k.includes('entry')) return /yes|done|complete/i.test(entry);
+      if (k.includes('notinproposal') || k.includes('not in proposal')) return !/accept|approv|submi|in proposal|yes/i.test(pfms + ' ' + entry);
+      if (k.includes('inproposal') || k.includes('in proposal') || k.includes('proposal')) return /accept|approv|submi|in proposal|yes/i.test(pfms + ' ' + entry);
+      if (k.includes('ration') && k.includes('not')) return !String(s.newRation || s.ration || '').trim();
+      if (k.includes('ration')) return Boolean(String(s.newRation || s.ration || '').trim());
+      if (k.includes('mobile') && k.includes('not')) return String(s.newMobile || s.mobile || '').replace(/\D/g, '').length !== 10;
+      if (k.includes('mobile')) return String(s.newMobile || s.mobile || '').replace(/\D/g, '').length === 10;
+      return true;
+    }
+
+    function drillGsspDashboard(metricKey, titleText, stdVal = 'all') {
+      activeGsspDrill = { metric: metricKey, std: stdVal, title: titleText || metricKey };
+      renderGsspDrilldown();
+      const wrap = document.getElementById('gsspDrilldownWrap');
+      if (wrap) wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderGsspDrilldown() {
+      const wrap = document.getElementById('gsspDrilldownWrap');
+      if (!wrap || !activeGsspDrill.metric) return;
+      const matched = (masterData || []).filter((s) => matchGsspMetric(s, activeGsspDrill.metric));
+      const stdCounts = {};
+      matched.forEach((s) => {
+        const st = String(s.std || 'Unassigned').trim() || 'Unassigned';
+        stdCounts[st] = (stdCounts[st] || 0) + 1;
+      });
+      const stdKeys = Object.keys(stdCounts).sort((a, b) => (parseInt(a, 10) || 99) - (parseInt(b, 10) || 99));
+      const shown = activeGsspDrill.std === 'all'
+        ? matched
+        : matched.filter((s) => (String(s.std || 'Unassigned').trim() || 'Unassigned') === activeGsspDrill.std);
+
+      const chipsHtml = [
+        `<button onclick="drillGsspDashboard('${activeGsspDrill.metric.replace(/'/g, '')}', '${activeGsspDrill.title.replace(/'/g, '')}', 'all')" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${activeGsspDrill.std === 'all' ? 'bg-purple-600 text-white' : 'bg-slate-800 text-slate-300'}">All (${matched.length})</button>`,
+        ...stdKeys.map((st) => `<button onclick="drillGsspDashboard('${activeGsspDrill.metric.replace(/'/g, '')}', '${activeGsspDrill.title.replace(/'/g, '')}', '${st.replace(/'/g, '')}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${activeGsspDrill.std === st ? 'bg-sky-600 text-white' : 'bg-slate-800 text-sky-300 hover:bg-slate-700'}">Std ${st} (${stdCounts[st]})</button>`)
+      ].join('');
+
+      const rowsHtml = shown.slice(0, 250).map((s, idx) => {
+        const mIdx = masterData.indexOf(s);
+        return `<tr class="border-b border-slate-800/60 hover:bg-slate-800/40">
+          <td class="p-1.5">${idx + 1}</td>
+          <td class="p-1.5 font-semibold text-sky-300"><button onclick="openStudentProfile360(${mIdx >= 0 ? mIdx : 0})" class="hover:underline text-left">${s.name || '-'}</button></td>
+          <td class="p-1.5">${s.std || '-'}</td>
+          <td class="p-1.5 font-mono">${s.ssa || '-'}</td>
+          <td class="p-1.5">${s.aadharStatus || '-'}</td>
+          <td class="p-1.5">${s.pfms || s.accStatus || '-'}</td>
+          <td class="p-1.5"><button onclick="openEdit(${mIdx >= 0 ? mIdx : 0})" class="px-2 py-0.5 bg-sky-600 rounded text-[10px] font-bold text-white">Fix</button></td>
+        </tr>`;
+      }).join('');
+
+      wrap.innerHTML = `
+        <div class="mt-3 p-3 rounded-xl bg-slate-900/90 border border-purple-500/40">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+            <h4 class="text-xs font-black text-purple-300">🔎 ${activeGsspDrill.title} — Class-wise Drilldown (${shown.length} Students)</h4>
+            <button onclick="activeGsspDrill.metric='';document.getElementById('gsspDrilldownWrap').innerHTML=''" class="text-[11px] text-slate-400 hover:text-white">✕ Close</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 mb-3">${chipsHtml}</div>
+          <div class="overflow-x-auto max-h-64">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead><tr class="text-slate-400 border-b border-slate-700"><th class="p-1.5">#</th><th class="p-1.5">Student Name</th><th class="p-1.5">Std</th><th class="p-1.5">SSA No</th><th class="p-1.5">Aadhaar</th><th class="p-1.5">Bank / PFMS</th><th class="p-1.5">Edit</th></tr></thead>
+              <tbody>${rowsHtml || '<tr><td colspan="7" class="p-3 text-center text-slate-400">No matching students in current Master Data.</td></tr>'}</tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
     function renderGsspExtrasPanel() {
       const box = document.getElementById('gsspExtraBody');
       if (!box) return;
@@ -1184,12 +1269,20 @@
         return;
       }
       if (activeGsspExtraTab === 'GSSP_Dashboard') {
-        box.innerHTML = `<div class="grid grid-cols-2 md:grid-cols-4 gap-2">${ds.rows.slice(0, 40).map((r) => `
-          <div class="bg-slate-900/70 border border-slate-800 rounded-lg p-2">
+        box.innerHTML = `<div class="grid grid-cols-2 md:grid-cols-4 gap-2">${ds.rows.slice(0, 40).map((r) => {
+          const metricKey = String(r[1] || r[0] || '').replace(/'/g, '');
+          const titleTxt = `${r[0] || 'GSSP'}: ${r[1] || ''} (${r[2] || '0'})`.replace(/'/g, '');
+          return `
+          <button onclick="drillGsspDashboard('${metricKey}', '${titleTxt}')" class="text-left bg-slate-900/70 hover:bg-purple-950/60 border border-slate-800 hover:border-purple-500/60 rounded-lg p-2.5 transition">
             <div class="text-[9px] text-purple-300 uppercase">${r[0] || 'GSSP'}</div>
             <div class="text-[11px] text-slate-300 truncate" title="${String(r[1] || '').replace(/"/g, '&quot;')}">${r[1] || '-'}</div>
-            <div class="text-sm font-black text-white">${r[2] || '0'}</div>
-          </div>`).join('')}</div>`;
+            <div class="flex items-center justify-between mt-0.5">
+              <span class="text-sm font-black text-white">${r[2] || '0'}</span>
+              <span class="text-[9px] text-sky-400">View Std List ▼</span>
+            </div>
+          </button>`;
+        }).join('')}</div><div id="gsspDrilldownWrap"></div>`;
+        renderGsspDrilldown();
         return;
       }
       const hdrs = (ds.headers || []).slice(0, 8);
