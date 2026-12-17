@@ -226,7 +226,9 @@ function dispatch(fnName, args) {
     syncPortalDropdowns: syncPortalDropdowns,
     getPortalDropdowns: getPortalDropdowns,
     markStudentsSynced: markStudentsSynced,
-    bulkUpdateStudents: bulkUpdateStudents
+    bulkUpdateStudents: bulkUpdateStudents,
+    saveGsspExtras: saveGsspExtras,
+    getGsspExtras: getGsspExtras
   };
   var fn = allowed[String(fnName || "").trim()];
   if (typeof fn !== "function") {
@@ -1025,6 +1027,136 @@ function getPortalDropdowns() {
   }
 }
 
+function upsertGsspExtraSheet_(ss, sheetName, headers, rows, timestamp) {
+  if (!rows || rows.length === 0) return { sheet: sheetName, inserted: 0, updated: 0 };
+  var colCount = Math.max(headers.length, rows[0].length) + 1;
+  var fullHeaders = headers.slice();
+  while (fullHeaders.length < colCount - 1) fullHeaders.push("COL_" + (fullHeaders.length + 1));
+  fullHeaders.push("LAST_SYNC");
+
+  var sh = ss.getSheetByName(sheetName);
+  if (!sh) {
+    sh = ss.insertSheet(sheetName);
+    sh.getRange(1, 1, 1, fullHeaders.length).setValues([fullHeaders])
+      .setFontWeight("bold").setBackground("#1e293b").setFontColor("#ffffff");
+    sh.setFrozenRows(1);
+  }
+
+  var existing = sh.getDataRange().getValues();
+  if (existing[0].length < fullHeaders.length) {
+    for (var r = 0; r < existing.length; r++) {
+      while (existing[r].length < fullHeaders.length) existing[r].push("");
+    }
+    existing[0] = fullHeaders;
+  }
+
+  var keyMap = {};
+  var makeKey = function (arr) {
+    var k0 = String(arr[0] || "").trim();
+    var k1 = String(arr[1] || "").trim();
+    return (k0 + "|" + k1).toLowerCase();
+  };
+  for (var i = 1; i < existing.length; i++) {
+    var ek = makeKey(existing[i]);
+    if (ek !== "|") keyMap[ek] = i;
+  }
+
+  var updated = 0, inserted = 0, dirty = false;
+  var toAppend = [];
+
+  rows.forEach(function (row) {
+    var padded = row.slice();
+    while (padded.length < fullHeaders.length - 1) padded.push("");
+    padded.push(timestamp);
+    var k = makeKey(padded);
+    if (keyMap.hasOwnProperty(k)) {
+      var idx = keyMap[k];
+      var changed = false;
+      for (var c = 0; c < fullHeaders.length - 1; c++) {
+        if (String(padded[c]) !== "" && String(existing[idx][c]) !== String(padded[c])) {
+          changed = true;
+          break;
+        }
+      }
+      if (changed) {
+        for (var c2 = 0; c2 < fullHeaders.length - 1; c2++) {
+          if (String(padded[c2]) !== "") existing[idx][c2] = padded[c2];
+        }
+        existing[idx][fullHeaders.length - 1] = timestamp;
+        updated++;
+        dirty = true;
+      }
+    } else {
+      toAppend.push(padded);
+      inserted++;
+    }
+  });
+
+  if (dirty && existing.length > 1) {
+    sh.getRange(1, 1, existing.length, fullHeaders.length).setValues(existing);
+  }
+  if (toAppend.length > 0) {
+    sh.getRange(existing.length + 1, 1, toAppend.length, fullHeaders.length).setValues(toAppend);
+  }
+  return { sheet: sheetName, inserted: inserted, updated: updated };
+}
+
+function saveGsspExtras(extrasObj) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd-MM-yyyy HH:mm:ss");
+    var sheetMap = {
+      dashboardCards: "GSSP_Dashboard",
+      pfmsDetails: "GSSP_PFMS_Details",
+      billUtr: "GSSP_Bill_UTR",
+      invalidBank: "GSSP_Invalid_Bank",
+      proposals: "GSSP_Proposals",
+      schemeRegister: "GSSP_Scheme_Register",
+      cycleProposals: "GSSP_Cycle_Proposals"
+    };
+    var summary = [];
+    Object.keys(sheetMap).forEach(function (k) {
+      var item = extrasObj && extrasObj[k];
+      if (!item) return;
+      var rows = item.rows || [];
+      var headers = item.headers || [];
+      if (k === "dashboardCards" && Array.isArray(item.cards) && item.cards.length > 0) {
+        headers = ["Section", "Metric", "Value"];
+        rows = [];
+        item.cards.forEach(function (card) {
+          (card.metrics || []).forEach(function (m) {
+            rows.push([card.heading || "Summary", m.label || m.id || "", m.value || ""]);
+          });
+        });
+      }
+      if (rows.length > 0) {
+        summary.push(upsertGsspExtraSheet_(ss, sheetMap[k], headers, rows, timestamp));
+      }
+    });
+    return JSON.stringify({ success: true, summary: summary });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
+  }
+}
+
+function getGsspExtras() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var names = ["GSSP_Dashboard", "GSSP_PFMS_Details", "GSSP_Bill_UTR", "GSSP_Invalid_Bank", "GSSP_Proposals", "GSSP_Scheme_Register", "GSSP_Cycle_Proposals"];
+    var out = {};
+    names.forEach(function (n) {
+      var sh = ss.getSheetByName(n);
+      if (sh && sh.getLastRow() > 1) {
+        var vals = sh.getDataRange().getValues();
+        out[n] = { headers: vals[0], rows: vals.slice(1) };
+      }
+    });
+    return JSON.stringify({ success: true, data: out });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
+  }
+}
+
 /**
  * PUBLISH YEARLY RESULTS (BV -> Std 8): Batch-writes current year summary into YEARLY_HISTORY tab
  * Fast even for 500+ students x 9 years (~4500 compact rows = <0.3s lookup)
@@ -1398,6 +1530,136 @@ function getPortalDropdowns() {
       });
     }
     return JSON.stringify({ success: true, source: "sheet+preseed", data: byPortal });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
+  }
+}
+
+function upsertGsspExtraSheet_(ss, sheetName, headers, rows, timestamp) {
+  if (!rows || rows.length === 0) return { sheet: sheetName, inserted: 0, updated: 0 };
+  var colCount = Math.max(headers.length, rows[0].length) + 1;
+  var fullHeaders = headers.slice();
+  while (fullHeaders.length < colCount - 1) fullHeaders.push("COL_" + (fullHeaders.length + 1));
+  fullHeaders.push("LAST_SYNC");
+
+  var sh = ss.getSheetByName(sheetName);
+  if (!sh) {
+    sh = ss.insertSheet(sheetName);
+    sh.getRange(1, 1, 1, fullHeaders.length).setValues([fullHeaders])
+      .setFontWeight("bold").setBackground("#1e293b").setFontColor("#ffffff");
+    sh.setFrozenRows(1);
+  }
+
+  var existing = sh.getDataRange().getValues();
+  if (existing[0].length < fullHeaders.length) {
+    for (var r = 0; r < existing.length; r++) {
+      while (existing[r].length < fullHeaders.length) existing[r].push("");
+    }
+    existing[0] = fullHeaders;
+  }
+
+  var keyMap = {};
+  var makeKey = function (arr) {
+    var k0 = String(arr[0] || "").trim();
+    var k1 = String(arr[1] || "").trim();
+    return (k0 + "|" + k1).toLowerCase();
+  };
+  for (var i = 1; i < existing.length; i++) {
+    var ek = makeKey(existing[i]);
+    if (ek !== "|") keyMap[ek] = i;
+  }
+
+  var updated = 0, inserted = 0, dirty = false;
+  var toAppend = [];
+
+  rows.forEach(function (row) {
+    var padded = row.slice();
+    while (padded.length < fullHeaders.length - 1) padded.push("");
+    padded.push(timestamp);
+    var k = makeKey(padded);
+    if (keyMap.hasOwnProperty(k)) {
+      var idx = keyMap[k];
+      var changed = false;
+      for (var c = 0; c < fullHeaders.length - 1; c++) {
+        if (String(padded[c]) !== "" && String(existing[idx][c]) !== String(padded[c])) {
+          changed = true;
+          break;
+        }
+      }
+      if (changed) {
+        for (var c2 = 0; c2 < fullHeaders.length - 1; c2++) {
+          if (String(padded[c2]) !== "") existing[idx][c2] = padded[c2];
+        }
+        existing[idx][fullHeaders.length - 1] = timestamp;
+        updated++;
+        dirty = true;
+      }
+    } else {
+      toAppend.push(padded);
+      inserted++;
+    }
+  });
+
+  if (dirty && existing.length > 1) {
+    sh.getRange(1, 1, existing.length, fullHeaders.length).setValues(existing);
+  }
+  if (toAppend.length > 0) {
+    sh.getRange(existing.length + 1, 1, toAppend.length, fullHeaders.length).setValues(toAppend);
+  }
+  return { sheet: sheetName, inserted: inserted, updated: updated };
+}
+
+function saveGsspExtras(extrasObj) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd-MM-yyyy HH:mm:ss");
+    var sheetMap = {
+      dashboardCards: "GSSP_Dashboard",
+      pfmsDetails: "GSSP_PFMS_Details",
+      billUtr: "GSSP_Bill_UTR",
+      invalidBank: "GSSP_Invalid_Bank",
+      proposals: "GSSP_Proposals",
+      schemeRegister: "GSSP_Scheme_Register",
+      cycleProposals: "GSSP_Cycle_Proposals"
+    };
+    var summary = [];
+    Object.keys(sheetMap).forEach(function (k) {
+      var item = extrasObj && extrasObj[k];
+      if (!item) return;
+      var rows = item.rows || [];
+      var headers = item.headers || [];
+      if (k === "dashboardCards" && Array.isArray(item.cards) && item.cards.length > 0) {
+        headers = ["Section", "Metric", "Value"];
+        rows = [];
+        item.cards.forEach(function (card) {
+          (card.metrics || []).forEach(function (m) {
+            rows.push([card.heading || "Summary", m.label || m.id || "", m.value || ""]);
+          });
+        });
+      }
+      if (rows.length > 0) {
+        summary.push(upsertGsspExtraSheet_(ss, sheetMap[k], headers, rows, timestamp));
+      }
+    });
+    return JSON.stringify({ success: true, summary: summary });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
+  }
+}
+
+function getGsspExtras() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var names = ["GSSP_Dashboard", "GSSP_PFMS_Details", "GSSP_Bill_UTR", "GSSP_Invalid_Bank", "GSSP_Proposals", "GSSP_Scheme_Register", "GSSP_Cycle_Proposals"];
+    var out = {};
+    names.forEach(function (n) {
+      var sh = ss.getSheetByName(n);
+      if (sh && sh.getLastRow() > 1) {
+        var vals = sh.getDataRange().getValues();
+        out[n] = { headers: vals[0], rows: vals.slice(1) };
+      }
+    });
+    return JSON.stringify({ success: true, data: out });
   } catch (e) {
     return JSON.stringify({ success: false, msg: e.toString() });
   }

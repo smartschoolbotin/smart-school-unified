@@ -580,6 +580,13 @@
           populateAlignedSelects();
           callServer('syncPortalDropdowns', portalDropdowns, portalId).catch(() => {});
         }
+        if (resp.data?.extras) {
+          callServer('saveGsspExtras', resp.data.extras).then((ex) => {
+            if (ex?.success && Array.isArray(ex.summary) && ex.summary.length) {
+              toast(`📊 GSSP Smart-Diff: ${ex.summary.map((s) => `${s.sheet} (+${s.inserted}/~${s.updated})`).join(', ')}`);
+            }
+          }).catch(() => {});
+        }
         if (typeof google !== 'undefined' && google.script) {
           toast(`💾 ${resp.data.count || resp.data.students.length} રેકોર્ડ Google Sheet માં સેવ થઈ રહ્યા છે...`);
           google.script.run
@@ -772,6 +779,13 @@
       if (resp.ok && resp.data?.students) {
         if (resp.data?.kpis) portalKpis[portalId] = resp.data.kpis;
         callExt('GET_MASTER_DATA').then((m) => { if (m?.ok && m.data?.kpis) { portalKpis = m.data.kpis; renderIntelligenceDashboard(); } }).catch(() => {});
+        if (resp.data?.extras) {
+          callServer('saveGsspExtras', resp.data.extras).then((ex) => {
+            if (ex?.success && Array.isArray(ex.summary) && ex.summary.length) {
+              toast(`📊 GSSP Smart-Diff: ${ex.summary.map((s) => `${s.sheet} (+${s.inserted}/~${s.updated})`).join(', ')}`);
+            }
+          }).catch(() => {});
+        }
         if (typeof google !== 'undefined' && google.script) {
           google.script.run
             .withSuccessHandler(() => { toast('Synced ' + resp.data.count + ' records to Sheet!'); loadData(); })

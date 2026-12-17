@@ -36,15 +36,69 @@
       const el = document.querySelector(`[id$="${suffix}"]`);
       return el ? (el.innerText || el.value || '').trim() : '';
     };
+    const cards = [];
+    document.querySelectorAll('.card, .panel, .info-box, [class*="card"]').forEach((box) => {
+      const links = Array.from(box.querySelectorAll('a[id*="ContentPlaceHolder1_"], span[id*="ContentPlaceHolder1_"], input[id*="ContentPlaceHolder1_"]'));
+      if (links.length === 0) return;
+      const heading = (box.querySelector('h1,h2,h3,h4,h5,.card-header,.panel-heading')?.innerText || 'Summary').trim();
+      const metrics = links.map((el) => ({
+        id: el.id || '',
+        label: (el.closest('tr,div,li')?.innerText || el.innerText || el.value || '').replace(/[\r\n\t]+/g, ' ').trim(),
+        value: (el.innerText || el.value || '').trim()
+      })).filter((m) => m.value);
+      if (metrics.length) cards.push({ heading, metrics });
+    });
     return {
       totalStudents: readNum('btnStuCount'),
+      inProposal: readNum('btnInProposal'),
+      notInProposal: readNum('btnNotInProposal'),
       entrySaved: readNum('btnEntrySaved'),
+      entryNotSaved: readNum('btnEntryNotSaved'),
       aadharVerified: readNum('btnAadharVerified'),
       npciVerified: readNum('btnNPCIVerified'),
       paymentDone: readNum('btnPaymentDone'),
-      paymentPending: readNum('btnPaymentPending')
+      paymentPending: readNum('btnPaymentPending'),
+      cards
     };
   }
+
+  function scrapeGenericReportTable() {
+    const tables = Array.from(document.querySelectorAll('table')).filter((t) => t.querySelectorAll('tr').length >= 2);
+    let best = null;
+    let maxScore = 0;
+    for (const t of tables) {
+      const rows = t.querySelectorAll('tr').length;
+      const cols = t.querySelector('tr')?.querySelectorAll('th,td').length || 0;
+      const score = rows * cols;
+      if (cols >= 2 && score > maxScore) { maxScore = score; best = t; }
+    }
+    if (!best) return { headers: [], rows: [] };
+    const trs = Array.from(best.querySelectorAll('tr'));
+    let headers = Array.from(trs[0].querySelectorAll('th')).map((th) => th.innerText.trim().replace(/[\r\n\t]+/g, ' '));
+    let startIdx = 1;
+    if (headers.length === 0) {
+      headers = Array.from(trs[0].querySelectorAll('td')).map((td) => td.innerText.trim().replace(/[\r\n\t]+/g, ' '));
+    }
+    const rows = [];
+    for (let i = startIdx; i < trs.length; i++) {
+      const cells = Array.from(trs[i].querySelectorAll('td'));
+      if (cells.length < 2) continue;
+      const txt = trs[i].innerText || '';
+      if (txt.includes('Page') && cells.length <= 3) continue;
+      rows.push(cells.map((c) => c.innerText.trim().replace(/[\r\n\t]+/g, ' ')));
+    }
+    return { headers, rows };
+  }
+
+  const GSSP_EXTRA_TARGETS = [
+    { key: 'dashboardCards', label: 'Dashboard Pre-Metric', directUrl: 'https://gssp.gujarat.gov.in/sjedapp/dashboardprinci.aspx' },
+    { key: 'pfmsDetails', label: 'PFMS Reject/Accept', postBack: 'ctl00$Id78381309' },
+    { key: 'billUtr', label: 'PFMS Bill UTR', postBack: 'ctl00$Id78391309' },
+    { key: 'invalidBank', label: 'Invalid Bank Accounts', postBack: 'ctl00$Id60567656765' },
+    { key: 'proposals', label: 'Proposal Detail', postBack: 'ctl00$Id61267716771' },
+    { key: 'schemeRegister', label: 'Scheme Register', postBack: 'ctl00$Id78351309' },
+    { key: 'cycleProposals', label: 'Cycle Proposal Detail', postBack: 'ctl00$Id76970897089' }
+  ];
 
   function scrapeGsspTable(selectors) {
     const table = window.SSUSelectorEngine.queryFirst(
@@ -169,13 +223,113 @@
     const cfg = await getConfig();
     const selectors = cfg.selectors || {};
 
+    if (st.phase === 'extras') {
+      const extras = st.extras || GSSP_EXTRA_TARGETS;
+      const eIdx = st.extraIdx || 0;
+      if (eIdx >= extras.length) {
+        await chrome.storage.local.set({
+          ssu_gssp_omni: { active: false },
+          ssu_gssp_omni_done: { count: st.totalCount || 0, classes: st.options.length, extrasSynced: extras.length, at: Date.now() }
+        });
+        await chrome.storage.local.remove('ssu_gssp_auto_start');
+        window.SSUSelectorEngine.showStatusPill(`🎉 Full GSSP Sync Complete: ${st.totalCount || 0} Students + ${extras.length} Reports!`, 'ok');
+        return;
+      }
+
+      const target = extras[eIdx];
+      const eStep = st.extraStep || 1;
+
+      if (eStep === 1) {
+        window.SSUSelectorEngine.showStatusPill(`📊 [${eIdx + 1}/${extras.length}] Opening ${target.label}...`, 'info');
+        st.extraStep = 2;
+        st.updatedAt = Date.now();
+        await chrome.storage.local.set({ ssu_gssp_omni: st });
+        if (target.directUrl) {
+          window.location.href = target.directUrl;
+          return;
+        }
+        const navLink = Array.from(document.querySelectorAll('#NavbarMainUl a, nav a')).find((a) =>
+          (a.href || '').includes(target.postBack) || (a.getAttribute('onclick') || '').includes(target.postBack)
+        );
+        if (navLink) {
+          navLink.click();
+          setTimeout(runOmniStep, 4500);
+          return;
+        }
+        if (typeof window.__doPostBack === 'function' && target.postBack) {
+          window.__doPostBack(target.postBack, '');
+          setTimeout(runOmniStep, 4500);
+          return;
+        }
+        st.extraIdx = eIdx + 1; st.extraStep = 1;
+        await chrome.storage.local.set({ ssu_gssp_omni: st });
+        setTimeout(runOmniStep, 500);
+        return;
+      }
+
+      if (eStep === 2) {
+        const dash = target.key === 'dashboardCards' ? scrapeDashboardKpis() : null;
+        if (dash) {
+          await new Promise((res) => chrome.runtime.sendMessage(
+            { type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'dashboardCards', label: target.label, headers: ['Metric', 'Value'], rows: Object.entries(dash).filter(([k]) => k !== 'cards').map(([k, v]) => [k, String(v || '')]), cards: dash.cards || [] },
+            () => res()
+          ));
+          st.extraIdx = eIdx + 1; st.extraStep = 1;
+          st.updatedAt = Date.now();
+          await chrome.storage.local.set({ ssu_gssp_omni: st });
+          setTimeout(runOmniStep, 700);
+          return;
+        }
+
+        // Select "All" in any Class/Filter dropdown if present & click Show
+        const dd = findClassDropdown(selectors);
+        if (dd) {
+          const allOpt = Array.from(dd.options || []).find((o) => /^(all|0)$/i.test((o.text || '').trim()) || o.value === '0');
+          if (allOpt && dd.value !== allOpt.value) {
+            dd.value = allOpt.value;
+            dd.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        }
+        const existingTbl = scrapeGenericReportTable();
+        if (existingTbl.rows.length === 0 && triggerShowBtn(selectors)) {
+          st.extraStep = 3;
+          st.updatedAt = Date.now();
+          await chrome.storage.local.set({ ssu_gssp_omni: st });
+          setTimeout(runOmniStep, 3500);
+          return;
+        }
+        st.extraStep = 3;
+        await chrome.storage.local.set({ ssu_gssp_omni: st });
+        setTimeout(runOmniStep, 400);
+        return;
+      }
+
+      if (eStep === 3) {
+        const tbl = scrapeGenericReportTable();
+        if (tbl.rows.length > 0) {
+          await new Promise((res) => chrome.runtime.sendMessage(
+            { type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: target.key, label: target.label, headers: tbl.headers, rows: tbl.rows },
+            () => res()
+          ));
+          window.SSUSelectorEngine.showStatusPill(`✅ ${target.label}: ${tbl.rows.length} rows`, 'ok');
+        }
+        st.extraIdx = eIdx + 1;
+        st.extraStep = 1;
+        st.updatedAt = Date.now();
+        await chrome.storage.local.set({ ssu_gssp_omni: st });
+        setTimeout(runOmniStep, 700);
+        return;
+      }
+    }
+
     if (st.idx >= st.options.length) {
-      await chrome.storage.local.set({
-        ssu_gssp_omni: { active: false },
-        ssu_gssp_omni_done: { count: st.totalCount || 0, classes: st.options.length, at: Date.now() }
-      });
-      await chrome.storage.local.remove('ssu_gssp_auto_start');
-      window.SSUSelectorEngine.showStatusPill(`🎉 Omni-Sync Complete: ${st.totalCount || 0} Students (${st.options.length} Classes)!`, 'ok');
+      st.phase = 'extras';
+      st.extraIdx = 0;
+      st.extraStep = 1;
+      st.updatedAt = Date.now();
+      await chrome.storage.local.set({ ssu_gssp_omni: st });
+      window.SSUSelectorEngine.showStatusPill(`📚 Classes Complete (${st.totalCount || 0}) — હવે Dashboard/PFMS/Proposals ફેચ થઈ રહ્યા છે...`, 'info');
+      setTimeout(runOmniStep, 600);
       return;
     }
 
@@ -309,12 +463,12 @@
     if (omniStore.ssu_gssp_omni_done && (Date.now() - omniStore.ssu_gssp_omni_done.at < 20000)) {
       const done = omniStore.ssu_gssp_omni_done;
       await chrome.storage.local.remove('ssu_gssp_omni_done');
-      return { ok: true, portalId: PORTAL_ID, count: done.count, mode: `Omni (${done.classes} Classes)` };
+      return { ok: true, portalId: PORTAL_ID, count: done.count, mode: `Omni (${done.classes} Classes + ${done.extrasSynced || 0} Reports)` };
     }
     if (omniStore.ssu_gssp_omni?.active) {
       const isFresh = (Date.now() - (omniStore.ssu_gssp_omni.updatedAt || 0)) < 35000;
-      if (isFresh && hrefLower.includes('studentdatashow')) {
-        return { ok: false, omniRunning: true, portalId: PORTAL_ID, error: 'Omni-Sync is scraping all classes automatically...' };
+      if (isFresh && (hrefLower.includes('studentdatashow') || omniStore.ssu_gssp_omni.phase === 'extras')) {
+        return { ok: false, omniRunning: true, portalId: PORTAL_ID, error: 'Omni-Sync is scraping all classes & reports automatically...' };
       }
       await chrome.storage.local.remove('ssu_gssp_omni');
     }
@@ -521,6 +675,21 @@
     const presDays = parseFloat(rawStu.presDays || stu.presDays || '');
     const calcAtt = (workDays > 0 && presDays >= 0 && presDays <= workDays) ? ((presDays / workDays) * 100).toFixed(2) : (rawStu.attPerc || '');
 
+    const bankHolderEl =
+      document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlbankdetails_txtNameAsPerBank') ||
+      document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlbankdetails_txtBankAccHolderName') ||
+      document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtnameasbank');
+    const portalHolderVal = bankHolderEl ? String(bankHolderEl.value || '').trim() : '';
+    const explicitHolder = String(rawStu.newHolderName || stu.bankHolder || '').trim();
+    const resolvedBankHolder = explicitHolder || portalHolderVal || String(stu.aadharName || stu.name || '').trim();
+    if (!bankLocked && currentScreen.includes('bank detail')) {
+      if (!explicitHolder && !portalHolderVal && resolvedBankHolder) {
+        E.showStatusPill('⚠️ Bank Holder Name ખૂટતું હોવાથી Aadhaar/Student Name ભર્યું છે!', 'warn');
+      } else if (!resolvedBankHolder) {
+        return { ok: false, ruleBlocked: true, error: `⛔ ${stu.name || 'Student'} માટે Bank Account Holder Name ખૂટે છે!` };
+      }
+    }
+
     const fieldPairs = [
       // Tab 1: Student Basic
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_txtUniqueCode', stu.ssaCode],
@@ -546,11 +715,11 @@
       // Tab 5: Bank Details
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlbankdetails_txtifsccode', bankLocked ? '' : stu.bankIfsc],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlbankdetails_txtaccountno', bankLocked ? '' : stu.bankAcc],
-      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlbankdetails_txtNameAsPerBank', bankLocked ? '' : (stu.bankHolder || stu.name)],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlbankdetails_txtNameAsPerBank', bankLocked ? '' : resolvedBankHolder],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtIFSCCd', bankLocked ? '' : stu.bankIfsc],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtBankAccountNumber', bankLocked ? '' : stu.bankAcc],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtConfrimBankAccountNumber', bankLocked ? '' : stu.bankAcc],
-      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtnameasbank', bankLocked ? '' : (stu.bankHolder || stu.name)]
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtnameasbank', bankLocked ? '' : resolvedBankHolder]
     ];
 
     for (const [id, val] of fieldPairs) {

@@ -86,6 +86,7 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
   if (portalId === 'digital_gujarat') {
     await chrome.storage.local.remove(['ssu_gssp_omni', 'ssu_gssp_omni_done', 'ssu_gssp_push_state']);
     if (mode === 'sync') {
+      await chrome.storage.local.remove('ssu_gssp_extras');
       await chrome.storage.local.set({ ssu_gssp_auto_start: { active: true, startedAt: Date.now() } });
     } else {
       await chrome.storage.local.remove('ssu_gssp_auto_start');
@@ -131,7 +132,7 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
       else if (resp?.navigating || resp?.omniRunning) lastState = 'running';
       if (resp && resp.ok) {
         await sendMessageToTab(tabId, { action: 'SSU_STATUS_PILL', text: `✅ Synced ${resp.count || 0} records!`, tone: 'ok' });
-        const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY, 'ssu_portal_last_sync']);
+        const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY, 'ssu_portal_last_sync', 'ssu_gssp_extras']);
         const lastSync = stored.ssu_portal_last_sync || {};
         lastSync[portalId] = { syncedAt: new Date().toISOString(), count: resp.count || 0 };
         await chrome.storage.local.set({ ssu_portal_last_sync: lastSync });
@@ -148,7 +149,8 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
           dropdowns: dropdownsUpdated ? ddStore : null,
           lastSync,
           closedTab: Boolean(closeAfterSync),
-          students: stored[MASTER_STUDENTS_KEY] || []
+          students: stored[MASTER_STUDENTS_KEY] || [],
+          extras: portalId === 'digital_gujarat' ? (stored.ssu_gssp_extras || null) : null
         };
       }
     } else {
@@ -467,6 +469,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           }
         }
         sendResponse({ ok: true, totalStudents: students.length, issues, kpis: stored[PORTAL_KPIS_KEY] || {} });
+        break;
+      }
+      case 'SSU_STORE_PORTAL_EXTRAS': {
+        const cur = (await chrome.storage.local.get(['ssu_gssp_extras'])).ssu_gssp_extras || {};
+        cur[msg.key] = {
+          label: msg.label || msg.key,
+          headers: msg.headers || [],
+          rows: msg.rows || [],
+          cards: msg.cards || null,
+          updatedAt: new Date().toISOString()
+        };
+        await chrome.storage.local.set({ ssu_gssp_extras: cur });
+        sendResponse({ ok: true, key: msg.key, count: (msg.rows || []).length });
         break;
       }
       case 'SSU_OPEN_PORTAL': {
