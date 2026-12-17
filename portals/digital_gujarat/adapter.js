@@ -285,19 +285,25 @@
     }
   }, 1000);
 
+  function checkAuthWaitPage(hrefLower, actionLabel = 'Sync') {
+    if (hrefLower.includes('loginapp') || hrefLower.includes('sjedlogin') || hrefLower.includes('otplogin')) {
+      window.SSUSelectorEngine.showStatusPill(`🔐 Login & OTP પૂર્ણ કરો — પછી ઓટોમેટિક ${actionLabel} શરૂ થશે!`, 'warn');
+      return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'Waiting for user login...' };
+    }
+    if (hrefLower.includes('changefinancialyear')) {
+      window.SSUSelectorEngine.showStatusPill(`📅 Financial Year પસંદ કરીને OK દબાવો — પછી ઓટોમેટિક ${actionLabel} શરૂ થશે!`, 'warn');
+      return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'Waiting for Financial Year selection...' };
+    }
+    return null;
+  }
+
   async function handleScrape(msg = {}) {
     const cfg = await getConfig();
     const selectors = cfg.selectors || {};
     const hrefLower = window.location.href.toLowerCase();
 
-    if (hrefLower.includes('loginapp') || hrefLower.includes('sjedlogin') || hrefLower.includes('otplogin')) {
-      window.SSUSelectorEngine.showStatusPill('🔐 Login & OTP પૂર્ણ કરો — પછી ઓટોમેટિક Sync શરૂ થશે!', 'warn');
-      return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'Waiting for user login...' };
-    }
-    if (hrefLower.includes('changefinancialyear')) {
-      window.SSUSelectorEngine.showStatusPill('📅 Financial Year પસંદ કરીને OK દબાવો — પછી ઓટોમેટિક Sync શરૂ થશે!', 'warn');
-      return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'Waiting for Financial Year selection...' };
-    }
+    const authWait = checkAuthWaitPage(hrefLower, 'Sync');
+    if (authWait) return authWait;
 
     const omniStore = await chrome.storage.local.get(['ssu_gssp_omni', 'ssu_gssp_omni_done']);
     if (omniStore.ssu_gssp_omni_done && (Date.now() - omniStore.ssu_gssp_omni_done.at < 20000)) {
@@ -370,25 +376,45 @@
     });
   }
 
+  function clickGsspSaveOrNext(exactId = null) {
+    if (exactId) {
+      const exactBtn = document.getElementById(exactId) || document.querySelector(`input[name*="${exactId.replace(/_/g, '$')}"]`);
+      if (exactBtn && !exactBtn.disabled) { exactBtn.click(); return true; }
+    }
+    const btns = Array.from(document.querySelectorAll('input[type="submit"], input[type="button"], button, a.btn')).filter(
+      (b) => b.getBoundingClientRect().height > 0 && !b.disabled
+    );
+    const saveNext = btns.find((b) => /save\s*(&|and)?\s*next|update\s*(&|and)?\s*next|btnupdate|btnsave/i.test(b.value || b.innerText || b.id || ''));
+    if (saveNext) { saveNext.click(); return true; }
+    const fallback = btns.find((b) => /^(save|update|next)$/i.test((b.value || b.innerText || '').trim()));
+    if (fallback) { fallback.click(); return true; }
+    return false;
+  }
+
   async function handleAutoFill(msg = {}) {
+    const hrefLower = window.location.href.toLowerCase();
+    const authWait = checkAuthWaitPage(hrefLower, 'Auto-Fill');
+    if (authWait) return authWait;
+
     const cfg = await getConfig();
+    const selectors = cfg.selectors || {};
     const rules = cfg.rules || { requireAadhaarVerified: true, rationMandatoryCategories: ['SC'], blockPushIfRuleFails: true };
-    const stored = await chrome.storage.local.get(['ssu_master_students', 'ssu_active_student_idx']);
+    const stored = await chrome.storage.local.get(['ssu_master_students', 'ssu_active_student_idx', 'ssu_gssp_push_state']);
     const list = stored.ssu_master_students || [];
     if (list.length === 0) {
-      return { ok: false, error: 'Master student list is empty.' };
+      return { ok: false, fatalError: true, error: 'Master student list is empty.' };
     }
     const idx = Number.isInteger(msg.studentIdx) ? msg.studentIdx : (stored.ssu_active_student_idx || 0);
     const E = window.SSUSelectorEngine;
-    const stu = E.resolveStudentIdentity(list[idx] || list[0]);
-    let filled = 0;
+    const rawStu = list[idx] || list[0];
+    const stu = E.resolveStudentIdentity(rawStu);
 
     // Dynamic GSSP Eligibility & Mandatory Rule Gate (Loaded from config/portals.json)
     if (rules.blockPushIfRuleFails !== false) {
       if (rules.requireAadhaarVerified && stu.aadharStatus && !E.isVerifiedStatus(stu.aadharStatus)) {
         const msgErr = `⛔ GSSP Rule: ${stu.name || 'Student'} નો Aadhaar Status '${stu.aadharStatus}' છે — Tab 2 થી આગળ નહીં વધી શકાય!`;
         E.showStatusPill(msgErr, 'err');
-        return { ok: false, blockedByRule: true, error: msgErr };
+        return { ok: false, ruleBlocked: true, blockedByRule: true, error: msgErr };
       }
       const catUpper = `${stu.category || ''} ${stu.caste || ''}`.toUpperCase();
       const rationReq = (rules.rationMandatoryCategories || ['SC']).some((c) => new RegExp(`\\b${c}\\b`, 'i').test(catUpper));
@@ -396,11 +422,94 @@
       if (rationReq && !rationVal) {
         const msgErr = `⛔ GSSP Rule: ${stu.name || 'Student'} (SC) માટે Ration Card નંબર ફરજિયાત છે!`;
         E.showStatusPill(msgErr, 'err');
-        return { ok: false, blockedByRule: true, error: msgErr };
+        return { ok: false, ruleBlocked: true, blockedByRule: true, error: msgErr };
       }
     }
 
-    // Split name parts if needed
+    const activeTabEl = document.querySelector('.ajax__tab_active');
+    const currentScreen = activeTabEl ? activeTabEl.innerText.trim().toLowerCase() : '';
+
+    // 1. If not on Student List or Student Entry Form, auto-navigate to studentdatashow.aspx
+    if (!activeTabEl && !hrefLower.includes('studentdatashow')) {
+      E.showStatusPill(`🚀 ${stu.name || 'Student'} માટે Student Data Show ખોલી રહ્યા છીએ...`, 'info');
+      window.location.href = 'https://gssp.gujarat.gov.in/sjedapp/studentdatashow.aspx';
+      return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Navigating to Student Data Show...' };
+    }
+
+    // 2. On studentdatashow.aspx: select class, click Show, search SSA Code, click Edit
+    if (!activeTabEl && hrefLower.includes('studentdatashow')) {
+      const ssaCode = String(stu.ssaCode || rawStu.ssa || '').replace(/\D/g, '');
+      const pushState = stored.ssu_gssp_push_state || {};
+      const foundRow = ssaCode ? Array.from(document.querySelectorAll('tr')).find((r) => r.innerText.includes(ssaCode)) : null;
+
+      if (foundRow) {
+        const editBtn = Array.from(foundRow.querySelectorAll('a, input, button')).find((b) => /edit/i.test(b.innerText || b.value || b.id || '') && !/del/i.test(b.id || ''));
+        if (editBtn) {
+          E.showStatusPill(`✏️ ${stu.name || ssaCode} મળ્યો — Editor ખોલી રહ્યા છીએ...`, 'info');
+          await chrome.storage.local.remove('ssu_gssp_push_state');
+          editBtn.click();
+          return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Opening student editor...' };
+        }
+      }
+
+      const classDd = findClassDropdown(selectors);
+      const targetClassRaw = String(stu.stdClass || rawStu.stdClass || '').toLowerCase().trim();
+      if (classDd && targetClassRaw && pushState.classSelected !== ssaCode) {
+        const targetOpt = Array.from(classDd.options || []).find((opt) => {
+          const t = (opt.text || '').toLowerCase().trim();
+          if (targetClassRaw === 'bv' || targetClassRaw.includes('bal')) return t.includes('bal');
+          const oNum = t.match(/\d+/), tNum = targetClassRaw.match(/\d+/);
+          return oNum && tNum && parseInt(oNum[0], 10) === parseInt(tNum[0], 10);
+        });
+        if (targetOpt && classDd.value !== targetOpt.value) {
+          E.showStatusPill(`📚 Class ${stu.stdClass} પસંદ કરી રહ્યા છીએ...`, 'info');
+          await chrome.storage.local.set({ ssu_gssp_push_state: { classSelected: ssaCode, shown: false } });
+          classDd.value = targetOpt.value;
+          classDd.dispatchEvent(new Event('change', { bubbles: true }));
+          return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: 'Selecting student class...' };
+        }
+      }
+
+      if (pushState.shown !== ssaCode) {
+        E.showStatusPill(`🔎 ${stu.name || 'Student'} શોધવા Show દબાવી રહ્યા છીએ...`, 'info');
+        await chrome.storage.local.set({ ssu_gssp_push_state: { classSelected: ssaCode, shown: ssaCode } });
+        if (triggerShowBtn(selectors)) {
+          return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: 'Loading class student list...' };
+        }
+      }
+
+      const searchBox = document.querySelector('input[type="search"], input[placeholder*="Search" i]');
+      if (searchBox && ssaCode && searchBox.value !== ssaCode) {
+        E.setInputValue(searchBox, ssaCode);
+        return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: 'Filtering by SSA Code...' };
+      }
+
+      return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: `Searching for SSA ${ssaCode || stu.name}...` };
+    }
+
+    // 3. Inside PreMatricStudentEntry.aspx (6-Tab AjaxTabContainer)
+    const botStatus = sessionStorage.getItem('gssp_bot_status');
+    if (botStatus === 'ERROR') {
+      const errMsg = sessionStorage.getItem('gssp_bot_error_msg') || 'Portal Alert Error';
+      sessionStorage.removeItem('gssp_bot_status');
+      sessionStorage.removeItem('gssp_bot_error_msg');
+      return { ok: false, fatalError: true, error: errMsg };
+    }
+
+    if (currentScreen.includes('save application') && currentScreen.includes('(done)')) {
+      return { ok: true, autoDone: true, msg: `✅ ${stu.name || 'Student'} Application Already Saved!` };
+    }
+    if (currentScreen && currentScreen.includes('(done)')) {
+      const firstPending = Array.from(document.querySelectorAll('.ajax__tab_tab')).find((t) => (t.innerText || '').toLowerCase().includes('(pending)'));
+      if (firstPending) {
+        E.showStatusPill(`⏭️ Tab Done — [${firstPending.innerText.split('(')[0].trim()}] પર જઈ રહ્યા છીએ...`, 'info');
+        firstPending.click();
+        return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: 'Switching to next pending tab...' };
+      }
+      return { ok: true, autoDone: true, msg: `✅ ${stu.name || 'Student'} All Tabs Done!` };
+    }
+
+    let filled = 0;
     const parts = String(stu.name || '').trim().split(/\s+/);
     const firstName = parts[0] || '';
     const lastName = parts.length > 2 ? parts[1] : '';
@@ -408,6 +517,9 @@
 
     const aadharLocked = E.isVerifiedStatus(stu.aadharStatus);
     const bankLocked = E.isVerifiedStatus(stu.pfmsStatus) || E.isVerifiedStatus(stu.accStatus);
+    const workDays = parseFloat(rawStu.workDays || stu.workDays || '');
+    const presDays = parseFloat(rawStu.presDays || stu.presDays || '');
+    const calcAtt = (workDays > 0 && presDays >= 0 && presDays <= workDays) ? ((presDays / workDays) * 100).toFixed(2) : (rawStu.attPerc || '');
 
     const fieldPairs = [
       // Tab 1: Student Basic
@@ -418,16 +530,23 @@
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_txtStdntMotherNm', stu.motherName],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_txtDOB', stu.dob],
       // Tab 2: Student Details
-      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtmobileno', stu.mobile],
-      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtnoofworkingday', stu.workDays],
-      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtnoofpresentday', stu.presDays],
-      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtPreviousPercentage', stu.prevPerc],
-      // Tab 3: Aadhar & Ration Details (Locked if already Verified)
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtFamilyIncome', rawStu.newIncome || stu.income],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtmobileno', rawStu.newMobile || stu.mobile],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtEmailId', rawStu.newEmail || stu.email],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtnoofworkingday', rawStu.workDays || stu.workDays],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtnoofpresentday', rawStu.presDays || stu.presDays],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtattendance', calcAtt],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtPreviousPercentage', rawStu.prevPerc || stu.prevPerc],
+      // Tab 3: Aadhar & Ration Details
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtNameAsPerAadhar', aadharLocked ? '' : stu.aadharName],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtnameasperAadhar', aadharLocked ? '' : stu.aadharName],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtUID', aadharLocked ? '' : stu.aadharNo],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtmemberNo', stu.newRation || stu.ration],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_txtRationCardNo', stu.newRation || stu.ration],
-      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_txtRationCardNo', stu.newRation || stu.ration],
-      // Tab 4: Bank Details (Locked if PFMS/Bank already Verified)
+      // Tab 5: Bank Details
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlbankdetails_txtifsccode', bankLocked ? '' : stu.bankIfsc],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlbankdetails_txtaccountno', bankLocked ? '' : stu.bankAcc],
+      ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlbankdetails_txtNameAsPerBank', bankLocked ? '' : (stu.bankHolder || stu.name)],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtIFSCCd', bankLocked ? '' : stu.bankIfsc],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtBankAccountNumber', bankLocked ? '' : stu.bankAcc],
       ['ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_txtConfrimBankAccountNumber', bankLocked ? '' : stu.bankAcc],
@@ -436,6 +555,69 @@
 
     for (const [id, val] of fieldPairs) {
       if (val && E.setInputValue(document.getElementById(id), val)) filled++;
+    }
+
+    // Tab 3: Compulsory Ration & Aadhaar Consents
+    if (currentScreen.includes('aadhar') || currentScreen.includes('verification')) {
+      const rationChk = document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_checkboxration');
+      if (rationChk && !rationChk.checked) {
+        rationChk.click();
+        return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: 'Ticked Ration checkbox, waiting postback...' };
+      }
+      [
+        'ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_checkaadharconsent',
+        'ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_checkaadharconsentGuj',
+        'ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_chkpricipalconcern'
+      ].forEach((cid) => {
+        const c = document.getElementById(cid);
+        if (c && !c.checked) c.click();
+      });
+
+      const pageText = document.body.innerText;
+      const isAadharVerified = /Yes\s*\(\d{2}\/\d{2}\/\d{4}/i.test(pageText) || pageText.includes('Status Yes');
+      if (!isAadharVerified) {
+        const vBtn = document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_btnGetDetail_UID');
+        if (vBtn && !vBtn.disabled) {
+          E.showStatusPill('🔄 Verifying Aadhaar UID...', 'info');
+          vBtn.click();
+          return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: 'Verifying Aadhaar...' };
+        }
+      }
+    }
+
+    // Tab 5: Click Show Bank Details if IFSC filled & bank branch not yet loaded
+    if (currentScreen.includes('bank detail') && !bankLocked && stu.bankIfsc) {
+      const showBankBtn = document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlbankdetails_btnGetDetail_IFSC');
+      const bankBranchLbl = document.querySelector('[id*="tbpnlbankdetails"][id*="Branch" i], [id*="tbpnlbankdetails"][id*="BankName" i]');
+      if (showBankBtn && !showBankBtn.disabled && (!bankBranchLbl || !(bankBranchLbl.value || bankBranchLbl.innerText || '').trim())) {
+        E.showStatusPill('🏦 Fetching Bank Details by IFSC...', 'info');
+        showBankBtn.click();
+        return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: 'Fetching Bank Details...' };
+      }
+    }
+
+    // Tab 6: Final Save Application
+    if (currentScreen.includes('save application') || currentScreen.includes('final')) {
+      const newEntryBtn = document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlfinalsave_btnnewentryfinalsave');
+      if (newEntryBtn && newEntryBtn.offsetParent !== null) {
+        return { ok: true, autoDone: true, msg: `✅ ${stu.name || 'Student'} Application Saved!` };
+      }
+      const finalChk = document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlfinalsave_chkfinalsave');
+      if (finalChk && !finalChk.checked) {
+        finalChk.checked = true;
+        finalChk.dispatchEvent(new Event('click', { bubbles: true }));
+        finalChk.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (msg.autoSave) {
+        const subBtn = document.getElementById('ctl00_ContentPlaceHolder1_TabContainer1_tbpnlfinalsave_btnSubmit');
+        if (subBtn) {
+          subBtn.disabled = false;
+          subBtn.removeAttribute('disabled');
+          E.showStatusPill('💾 Confirming Final Save...', 'info');
+          subBtn.click();
+          return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: 'Submitting Final Save...' };
+        }
+      }
     }
 
     // Universal Cascading Dropdowns across GSSP Tabs (ID + Smart Label Fallback)
@@ -451,6 +633,16 @@
       { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_ddlBankName', 'select[id*="ddlBank"]'], labelPattern: /bank\s*name|ddlbank/i, value: bankLocked ? '' : stu.bankName }
     ];
     filled += await E.fillDropdownsByRules(dropdownRules, 650);
+
+    if (msg.autoSave && currentScreen) {
+      let saveId = null;
+      if (currentScreen.includes('student detail')) saveId = 'ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_btnSaveStudentdetails';
+      else if (currentScreen.includes('aadhar') || currentScreen.includes('verification')) saveId = 'ctl00_ContentPlaceHolder1_TabContainer1_tbpnlAadhardetails_btnsaveaadhardetails';
+      if (clickGsspSaveOrNext(saveId)) {
+        E.showStatusPill(`💾 [${currentScreen.toUpperCase()}] Saved ${filled} fields — Moving Next...`, 'info');
+        return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: `Advancing from ${currentScreen}...` };
+      }
+    }
 
     return { ok: true, msg: `GSSP Auto-Fill updated ${filled} fields (text + dropdowns) for ${stu.name || 'student'}.` };
   }

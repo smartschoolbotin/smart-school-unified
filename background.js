@@ -83,9 +83,13 @@ function sendMessageToTab(tabId, payload) {
 }
 
 async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0, closeAfterSync = true, callerTabId = null }) {
-  if (portalId === 'digital_gujarat' && mode === 'sync') {
-    await chrome.storage.local.remove(['ssu_gssp_omni', 'ssu_gssp_omni_done']);
-    await chrome.storage.local.set({ ssu_gssp_auto_start: { active: true, startedAt: Date.now() } });
+  if (portalId === 'digital_gujarat') {
+    await chrome.storage.local.remove(['ssu_gssp_omni', 'ssu_gssp_omni_done', 'ssu_gssp_push_state']);
+    if (mode === 'sync') {
+      await chrome.storage.local.set({ ssu_gssp_auto_start: { active: true, startedAt: Date.now() } });
+    } else {
+      await chrome.storage.local.remove('ssu_gssp_auto_start');
+    }
   }
   const targetTab = await ensureOrOpenPortalTab(portalId, callerTabId);
   const tabId = targetTab.id;
@@ -148,7 +152,13 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
         };
       }
     } else {
-      const resp = await sendMessageToTab(tabId, { action: 'SSU_AUTOFILL', studentIdx });
+      const resp = await sendMessageToTab(tabId, { action: 'SSU_AUTOFILL', studentIdx, autoNavigate: true, autoSave: true });
+      if (resp?.waitingLogin) lastState = 'waiting';
+      else if (resp?.navigating || resp?.autoFilling) lastState = 'running';
+      if (resp && (resp.ruleBlocked || resp.fatalError)) {
+        await sendMessageToTab(tabId, { action: 'SSU_STATUS_PILL', text: `⛔ ${resp.error || 'Auto-Fill stopped'}`, tone: 'err' });
+        return { ok: false, portalId, error: resp.error || 'Auto-Fill blocked' };
+      }
       if (resp && resp.ok) {
         await sendMessageToTab(tabId, { action: 'SSU_STATUS_PILL', text: `✅ ${resp.msg || 'Auto-Filled!'}`, tone: 'ok' });
         return { ...resp, portalId };
@@ -191,8 +201,26 @@ async function runGuidedBatchPush({ portalId, indices = [], callerTabId = null }
 
   for (let i = 1; i < indices.length; i++) {
     if (!tabId) break;
-    const stuName = allStudents[indices[i - 1]]?.name || `Student #${i}`;
-    await sendMessageToTab(tabId, { action: 'SSU_QUEUE_BAR', pos: i, total: indices.length, studentName: `Saved? Click Next for #${i + 1}` });
+    const stuName = allStudents[indices[i]]?.name || `Student #${i + 1}`;
+    await sendMessageToTab(tabId, { action: 'SSU_QUEUE_BAR', pos: i + 1, total: indices.length, studentName: stuName });
+
+    if (portalId === 'digital_gujarat') {
+      await chrome.storage.local.remove('ssu_gssp_push_state');
+      const itemStart = Date.now();
+      let done = false;
+      while (Date.now() - itemStart < 90000) {
+        const tabCheck = await chrome.tabs.get(tabId).catch(() => null);
+        if (!tabCheck) break;
+        const r = await sendMessageToTab(tabId, { action: 'SSU_AUTOFILL', studentIdx: indices[i], autoNavigate: true, autoSave: true });
+        if (r && r.ok) { pushedIndices.push(indices[i]); done = true; break; }
+        if (r && (r.ruleBlocked || r.fatalError)) { failedIndices.push(indices[i]); done = true; break; }
+        await new Promise((res) => setTimeout(res, 2500));
+      }
+      if (!done) failedIndices.push(indices[i]);
+      await new Promise((res) => setTimeout(res, 1200));
+      continue;
+    }
+
     const step = await waitForQueueStep(120000);
     if (step === 'stop') break;
 

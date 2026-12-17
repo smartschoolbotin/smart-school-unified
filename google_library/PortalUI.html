@@ -604,13 +604,20 @@
 
     async function smartPushPortal(portalId, idx = 0) {
       if (!(await ensureExtConnected(portalId))) return;
+      const ov = document.getElementById('portalSyncOverlay');
+      if (ov) {
+        document.getElementById('syncOverlayTitle').textContent = `⚡ Auto-Filling ${portalId.toUpperCase()}...`;
+        ov.style.display = 'flex';
+      }
       toast(`Opening ${portalId}... Login & OTP પછી Auto-Fill આપોઆપ શરૂ થશે!`);
       await callExt('SET_MASTER_DATA', { students: filteredData });
-      const resp = await callExt('SMART_PUSH_PORTAL', { portalId, studentIdx: idx }, 160000);
+      const resp = await callExt('SMART_PUSH_PORTAL', { portalId, studentIdx: idx }, 300000);
+      if (ov) ov.style.display = 'none';
       toast(resp.ok ? (resp.data?.msg || `✅ ${portalId} Auto-Fill Complete!`) : (resp.error || 'Auto-Fill timed out'));
     }
 
     async function smartPushQueue(portalId = 'digital_gujarat') {
+      if (!(await ensureExtConnected(portalId))) return;
       const pendingIndices = [];
       filteredData.forEach((s, i) => {
         if (String(s.syncFlag || '').toUpperCase() === 'PENDING_FOR_PORTAL') pendingIndices.push(i);
@@ -619,9 +626,15 @@
         toast('No students queued (PENDING_FOR_PORTAL). Edit/Save a student first!');
         return;
       }
+      const ov = document.getElementById('portalSyncOverlay');
+      if (ov) {
+        document.getElementById('syncOverlayTitle').textContent = `🚀 Batch Queue (${pendingIndices.length} Students) on ${portalId.toUpperCase()}...`;
+        ov.style.display = 'flex';
+      }
       toast(`🚀 Starting Batch Queue for ${pendingIndices.length} students on ${portalId}...`);
       await callExt('SET_MASTER_DATA', { students: filteredData });
       const resp = await callExt('SMART_PUSH_QUEUE', { portalId, indices: pendingIndices }, 300000);
+      if (ov) ov.style.display = 'none';
       if (resp.ok) {
         const pushedIds = (resp.data?.pushedIndices || []).map((idx) => ({
           ssa: filteredData[idx]?.ssa || '',
