@@ -581,7 +581,18 @@
           callServer('syncPortalDropdowns', portalDropdowns, portalId).catch(() => {});
         }
         if (typeof google !== 'undefined' && google.script) {
-          google.script.run.withSuccessHandler(() => { toast(`✅ ${portalId} Live Data Synced (${resp.data.count || 0}) & Tab Closed!`); loadData(); })
+          toast(`💾 ${resp.data.count || resp.data.students.length} રેકોર્ડ Google Sheet માં સેવ થઈ રહ્યા છે...`);
+          google.script.run
+            .withSuccessHandler((res) => {
+              const ins = res?.inserted || 0, upd = res?.updated || 0;
+              toast(`✅ ${portalId} Live Data Synced (${ins} New, ${upd} Updated) & Saved to Sheet!`);
+              loadData();
+            })
+            .withFailureHandler((err) => {
+              toast('❌ Google Sheet Save Error: ' + (err?.message || err));
+              masterData = resp.data.students;
+              applyFilters();
+            })
             .saveFromPortal(resp.data.students, portalId);
         } else {
           masterData = resp.data.students; applyFilters(); toast(`✅ Captured ${resp.data.count || 0} live records!`);
@@ -749,7 +760,9 @@
         if (resp.data?.kpis) portalKpis[portalId] = resp.data.kpis;
         callExt('GET_MASTER_DATA').then((m) => { if (m?.ok && m.data?.kpis) { portalKpis = m.data.kpis; renderIntelligenceDashboard(); } }).catch(() => {});
         if (typeof google !== 'undefined' && google.script) {
-          google.script.run.withSuccessHandler(() => { toast('Synced ' + resp.data.count + ' records to Sheet!'); loadData(); })
+          google.script.run
+            .withSuccessHandler(() => { toast('Synced ' + resp.data.count + ' records to Sheet!'); loadData(); })
+            .withFailureHandler((err) => { toast('❌ Sheet Save Error: ' + (err?.message || err)); })
             .saveFromPortal(resp.data.students, portalId);
         } else {
           masterData = resp.data.students; applyFilters(); toast('Captured ' + resp.data.count + ' records!');

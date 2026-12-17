@@ -509,9 +509,10 @@ function upsertStudentsByClass(students, payloadClassName) {
         s.bankBranch || "", s.habitation || "", s.dob || "", s.gender || "", s.income || "",
         s.occupation || "", "SYNCED_" + timestamp, ""
       ];
-      while (newRow.length < 44) newRow.push("");
+      while (newRow.length < FULL_HEADERS.length) newRow.push("");
       newRow[44] = cleanPen ? "'" + cleanPen : "";
       newRow[45] = s.apaarStatus || "";
+      newRow[46] = s.nameGu || s.guName || "";
 
       var rIdx = (cleanSsa && uidMap.hasOwnProperty(cleanSsa))
         ? uidMap[cleanSsa]
