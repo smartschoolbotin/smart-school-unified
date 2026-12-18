@@ -635,9 +635,24 @@
       const searchBox = document.querySelector('input[type="search"], input[placeholder*="Search" i]');
       if (searchBox && ssaCode && searchBox.value !== ssaCode) {
         E.setInputValue(searchBox, ssaCode);
+        await chrome.storage.local.set({ ssu_gssp_push_state: { classSelected: ssaCode, shown: ssaCode, searchTries: 1 } });
         return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: 'Filtering by SSA Code...' };
       }
 
+      if ((pushState.searchTries || 0) >= 1) {
+        E.showStatusPill(`🆕 SSA ${ssaCode || stu.name} GSSP માં નથી — Student Entry New ખોલી રહ્યા છીએ...`, 'info');
+        await chrome.storage.local.remove('ssu_gssp_push_state');
+        const newLink = Array.from(document.querySelectorAll('#NavbarMainUl a, nav a')).find((a) =>
+          (a.href || '').includes('ctl00$Id78321309') || /student\s*entry\s*new/i.test(a.innerText || '')
+        );
+        if (newLink) { newLink.click(); return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Opening Student Entry New...' }; }
+        if (typeof window.__doPostBack === 'function') {
+          window.__doPostBack('ctl00$Id78321309', '');
+          return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Opening Student Entry New...' };
+        }
+      }
+
+      await chrome.storage.local.set({ ssu_gssp_push_state: { classSelected: ssaCode, shown: ssaCode, searchTries: (pushState.searchTries || 0) + 1 } });
       return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: `Searching for SSA ${ssaCode || stu.name}...` };
     }
 
