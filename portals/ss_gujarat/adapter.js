@@ -205,65 +205,183 @@
     });
   }
 
+  async function runSsaCascadeOrStaticFill(stu, rawStu, resumeState = null) {
+    const E = window.SSUSelectorEngine;
+    const aadharLocked = E.isVerifiedStatus(stu.aadharStatus);
+    const bankLocked = E.isVerifiedStatus(stu.pfmsStatus) || E.isVerifiedStatus(stu.accStatus);
+    let filled = 0;
+
+    // A. Student New Entry (Birth Certificate CRS-RGI vs Manual Entry)
+    const brnDd = document.getElementById('ctl00_ContentPlaceHolder1_ddlChildBirthCerti');
+    const entryWizardOpen = Boolean(document.getElementById('ctl00_ContentPlaceHolder1_TxtStudName') || document.getElementById('ctl00_ContentPlaceHolder1_BtnSubmit'));
+    if (brnDd && !entryWizardOpen) {
+      const hasBrn = Boolean(rawStu.brnNo || rawStu.birthCertNo);
+      const wantBrnVal = hasBrn ? '1' : (rawStu.noBrn ? '2' : '');
+      if (wantBrnVal && brnDd.value !== wantBrnVal && E.setSelectValue(brnDd, wantBrnVal)) {
+        await chrome.storage.local.set({ ssu_ssa_autofill_state: { active: true, studentIdx: resumeState?.studentIdx ?? 0, stepIdx: 0, updatedAt: Date.now() } });
+        return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: 'Selected Birth Certificate option, waiting postback...' };
+      }
+      if (hasBrn) {
+        if (E.setInputValue(document.getElementById('ctl00_ContentPlaceHolder1_txtRGI_BRN'), rawStu.brnNo || rawStu.birthCertNo)) filled++;
+      } else if (brnDd.value === '2' || rawStu.noBrn) {
+        const reasonDd = document.getElementById('ctl00_ContentPlaceHolder1_ddlChildBirthCertiNotAvai');
+        if (reasonDd && rawStu.birthCertReason && reasonDd.value === '0') {
+          if (E.setSelectValue(reasonDd, rawStu.birthCertReason)) {
+            await chrome.storage.local.set({ ssu_ssa_autofill_state: { active: true, studentIdx: resumeState?.studentIdx ?? 0, stepIdx: 0, updatedAt: Date.now() } });
+            return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: 'Selected No-BRN reason, waiting postback...' };
+          }
+        }
+        const manualCascade = [
+          ['ctl00_ContentPlaceHolder1_ddlState', rawStu.birthState || 'Gujarat'],
+          ['ctl00_ContentPlaceHolder1_DrpDistrictName', stu.district],
+          ['ctl00_ContentPlaceHolder1_DrpTalukaName', stu.taluka],
+          ['ctl00_ContentPlaceHolder1_DrpPanchayatName', rawStu.panchayat || stu.village],
+          ['ctl00_ContentPlaceHolder1_drpVillageName', stu.village]
+        ];
+        for (const [sid, sval] of manualCascade) {
+          const sel = document.getElementById(sid);
+          if (!sel || sel.disabled || !sval) continue;
+          const curTxt = (sel.options[sel.selectedIndex]?.text || '').toLowerCase();
+          if (curTxt.includes(String(sval).toLowerCase())) continue;
+          if (E.setSelectValue(sel, sval)) {
+            if (sel.getAttribute('onchange')) {
+              await chrome.storage.local.set({ ssu_ssa_autofill_state: { active: true, studentIdx: resumeState?.studentIdx ?? 0, stepIdx: 0, updatedAt: Date.now() } });
+              return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: `Cascading ${sid}...` };
+            }
+            filled++;
+          }
+        }
+      }
+      return { ok: true, msg: `SS Gujarat New Entry pre-filled (${filled} fields). Click Get Details / Next to open 5-tab wizard.` };
+    }
+
+    // B. 5-Tab Wizard (All 5 tabs stay mounted in DOM simultaneously; skip disabled fields in Edit mode)
+    const parts = String(stu.name || '').trim().split(/\s+/);
+    const firstName = rawStu.firstName || parts[0] || '';
+    const fatherName = stu.fatherName || (parts.length > 2 ? parts[1] : '');
+    const surname = rawStu.surname || (parts.length > 1 ? parts[parts.length - 1] : '');
+    const bplVal = /yes|1|true|હા/i.test(String(rawStu.bpl || '')) ? '1' : (/no|0|false|ના/i.test(String(rawStu.bpl || '')) ? '2' : '');
+    const examVal = (rawStu.prevPerc || stu.prevPerc) ? '1' : '';
+    const cwsnVal = /yes|1|true|હા/i.test(String(rawStu.cwsn || '')) ? '1' : '';
+
+    // B1. Postback-safe Ordered Cascade Steps (1 __doPostBack per page load, auto-resumes after reload)
+    const cascadeSteps = [
+      { id: 'ctl00_ContentPlaceHolder1_ddldistrict', val: stu.district },
+      { id: 'ctl00_ContentPlaceHolder1_ddlblock', val: stu.taluka },
+      { id: 'ctl00_ContentPlaceHolder1_ddlvillage', val: stu.village },
+      { id: 'ctl00_ContentPlaceHolder1_ddlSocialCategory', val: stu.category },
+      { id: 'ctl00_ContentPlaceHolder1_ddlsubcaste', val: stu.caste },
+      { id: 'ctl00_ContentPlaceHolder1_ddlLastExamAppeared', val: examVal },
+      { id: 'ctl00_ContentPlaceHolder1_txt_NameofBank', val: bankLocked ? '' : stu.bankName },
+      { id: 'ctl00_ContentPlaceHolder1_txt_Branch', val: bankLocked ? '' : (stu.bankBranch || rawStu.newBranchName) },
+      { id: 'ctl00_ContentPlaceHolder1_TxtBelongToBPL', val: bplVal },
+      { id: 'ctl00_ContentPlaceHolder1_ddlIncentive_Benefits_Facilities_Provided_Child', val: rawStu.incentives || '' },
+      { id: 'ctl00_ContentPlaceHolder1_TxtFreeHostel', val: stu.hostelType || '' },
+      { id: 'ctl00_ContentPlaceHolder1_ddlIsDiagnosed', val: cwsnVal },
+      { id: 'ctl00_ContentPlaceHolder1_ddlDisability', val: cwsnVal === '1' ? (rawStu.cwsn || '') : '' },
+      { id: 'ctl00_ContentPlaceHolder1_ddlCheckup_Specific_Learning_Disability', val: rawStu.sldCheck || '' }
+    ];
+
+    const startAt = resumeState?.stepIdx || 0;
+    for (let si = startAt; si < cascadeSteps.length; si++) {
+      const step = cascadeSteps[si];
+      const sel = document.getElementById(step.id);
+      if (!sel || sel.disabled || !step.val) continue;
+      const curTxt = (sel.options[sel.selectedIndex]?.text || '').trim().toLowerCase();
+      const curVal = String(sel.value || '').trim().toLowerCase();
+      const targetLow = String(step.val).trim().toLowerCase();
+      if (curVal === targetLow || curTxt === targetLow || curTxt.includes(targetLow)) continue;
+
+      const hasPostback = (sel.getAttribute('onchange') || '').includes('__doPostBack');
+      if (hasPostback) {
+        await chrome.storage.local.set({
+          ssu_ssa_autofill_state: { active: true, studentIdx: resumeState?.studentIdx ?? 0, stepIdx: si + 1, updatedAt: Date.now() }
+        });
+        if (E.setSelectValue(sel, step.val)) {
+          E.showStatusPill(`🔄 SS Gujarat Cascade [${si + 1}/${cascadeSteps.length}]...`, 'info');
+          return { ok: false, autoFilling: true, portalId: PORTAL_ID, error: `Cascading ${step.id}...` };
+        }
+      } else if (E.setSelectValue(sel, step.val)) {
+        filled++;
+      }
+    }
+
+    await chrome.storage.local.remove('ssu_ssa_autofill_state');
+
+    // B2. All Non-Postback Text Inputs & Terminal Selects across Tabs 1–5
+    const fieldPairs = [
+      // Tab 1: Personal (Basic unlocked in New Entry, disabled in Edit)
+      ['ctl00_ContentPlaceHolder1_TxtStudName', firstName],
+      ['ctl00_ContentPlaceHolder1_TxtFatherName', fatherName],
+      ['ctl00_ContentPlaceHolder1_TxtMotherName', stu.motherName],
+      ['ctl00_ContentPlaceHolder1_TxtSurName', surname],
+      ['ctl00_ContentPlaceHolder1_TxtDateOfBirth', stu.dob],
+      ['ctl00_ContentPlaceHolder1_txt_aadharId', aadharLocked ? '' : stu.aadharNo],
+      ['ctl00_ContentPlaceHolder1_txtStudentNameasperAadharcard', aadharLocked ? '' : stu.aadharName],
+      ['ctl00_ContentPlaceHolder1_txtParentsMobile', stu.mobile],
+      ['ctl00_ContentPlaceHolder1_txtEmailID', stu.email],
+      // Tab 2: Education
+      ['ctl00_ContentPlaceHolder1_TxtAdmissionNo', stu.grNo],
+      ['ctl00_ContentPlaceHolder1_TxtAadhaarUniqueId', stu.ssaCode],
+      ['ctl00_ContentPlaceHolder1_TxtDateOfAddmission', rawStu.doa || ''],
+      ['ctl00_ContentPlaceHolder1_TxtPrevYearAtt', rawStu.presDays || stu.presDays || ''],
+      ['ctl00_ContentPlaceHolder1_txtmarksobtained', rawStu.prevPerc || stu.prevPerc || ''],
+      // Tab 3: Bank (Locked if PFMS/Bank already verified)
+      ['ctl00_ContentPlaceHolder1_txt_BankAccountNumber', bankLocked ? '' : stu.bankAcc],
+      ['ctl00_ContentPlaceHolder1_txt_AccountHolderName', bankLocked ? '' : (stu.bankHolder || stu.aadharName || stu.name)]
+    ];
+
+    for (const [id, val] of fieldPairs) {
+      const el = document.getElementById(id);
+      if (el && !el.disabled && !el.readOnly && val && E.setInputValue(el, val)) filled++;
+    }
+
+    const terminalSelects = [
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlGender'], labelPattern: /gender/i, value: stu.gender },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlHabitation'], labelPattern: /habitation/i, value: stu.habitation },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlMotherTongue'], labelPattern: /tongue|language/i, value: stu.motherTongue },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlReligion'], labelPattern: /religion/i, value: stu.religion },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlStudyingClass'], labelPattern: /studying\s*class/i, value: stu.stdClass },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlSection'], labelPattern: /section|division/i, value: stu.section || stu.division },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlMediumOfInstruction'], labelPattern: /medium/i, value: stu.medium },
+      { selectors: ['#ctl00_ContentPlaceHolder1_txt_IFCSCODE'], labelPattern: /ifsc/i, value: bankLocked ? '' : stu.bankIfsc },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlKGBVhostel'], labelPattern: /kgbv/i, value: rawStu.kgbv || '' },
+      { selectors: ['#ctl00_ContentPlaceHolder1_ddlTypeOf_Specific_Learning_Disability'], labelPattern: /sld/i, value: rawStu.sldType || '' }
+    ];
+    filled += await E.fillDropdownsByRules(terminalSelects, 200);
+
+    const entryTag = stu.ssaEntryType === 'TRANSFER_IN'
+      ? '🏫 Transfer-In'
+      : (stu.ssaEntryType === 'NEW_BALVATIKA_STD12' ? '🆕 New (Bal/1-2)' : '✏️ Update');
+    E.showStatusPill(`✅ SS Gujarat ${entryTag}: Filled ${filled} fields (All 5 Tabs)!`, 'ok');
+    return { ok: true, msg: `SS Gujarat (${entryTag}) updated ${filled} fields for ${stu.name || 'student'}.` };
+  }
+
   async function handleAutoFill(msg = {}) {
     const stored = await chrome.storage.local.get(['ssu_master_students', 'ssu_active_student_idx']);
     const list = stored.ssu_master_students || [];
     if (list.length === 0) {
       return { ok: false, error: 'Master student list is empty.' };
     }
-
     const idx = Number.isInteger(msg.studentIdx) ? msg.studentIdx : (stored.ssu_active_student_idx || 0);
-    const E = window.SSUSelectorEngine;
-    const stu = E.resolveStudentIdentity(list[idx] || list[0]);
-    let filled = 0;
-
-    const aadharLocked = E.isVerifiedStatus(stu.aadharStatus);
-    const bankLocked = E.isVerifiedStatus(stu.pfmsStatus) || E.isVerifiedStatus(stu.accStatus);
-
-    // All 5 tabs of ManageStudents.aspx stay mounted in DOM simultaneously
-    const fieldPairs = [
-      // Tab 1: Personal (Aadhaar locked if already verified)
-      ['ctl00_ContentPlaceHolder1_txt_aadharId', aadharLocked ? '' : stu.aadharNo],
-      ['ctl00_ContentPlaceHolder1_txtStudentNameasperAadharcard', aadharLocked ? '' : stu.aadharName],
-      ['ctl00_ContentPlaceHolder1_txtParentsMobile', stu.mobile],
-      // Tab 2: Education
-      ['ctl00_ContentPlaceHolder1_TxtAdmissionNo', stu.grNo],
-      ['ctl00_ContentPlaceHolder1_TxtAadhaarUniqueId', stu.ssaCode],
-      // Tab 3: Bank (Locked if PFMS/Bank already verified)
-      ['ctl00_ContentPlaceHolder1_txt_BankAccountNumber', bankLocked ? '' : stu.bankAcc],
-      ['ctl00_ContentPlaceHolder1_txt_AccountHolderName', bankLocked ? '' : (stu.bankHolder || stu.name)],
-      ['ctl00_ContentPlaceHolder1_txt_IFCSCODE', bankLocked ? '' : stu.bankIfsc]
-    ];
-
-    for (const [id, val] of fieldPairs) {
-      if (val && E.setInputValue(document.getElementById(id), val)) filled++;
-    }
-
-    const dropdownRules = [
-      { selectors: ['#ctl00_ContentPlaceHolder1_ddlGender', 'select[id*="Gender"]'], labelPattern: /gender/i, value: stu.gender },
-      { selectors: ['#ctl00_ContentPlaceHolder1_ddlSocialCategory', '#ctl00_ContentPlaceHolder1_ddlCategory'], labelPattern: /social\s*category|category/i, value: stu.category },
-      { selectors: ['#ctl00_ContentPlaceHolder1_ddlsubcaste', '#ctl00_ContentPlaceHolder1_ddlCaste'], labelPattern: /sub\s*caste|caste/i, value: stu.caste },
-      { selectors: ['#ctl00_ContentPlaceHolder1_ddlReligion', 'select[id*="Religion"]'], labelPattern: /religion/i, value: stu.religion },
-      { selectors: ['#ctl00_ContentPlaceHolder1_ddlMotherTongue', 'select[id*="Tongue"]'], labelPattern: /tongue|language/i, value: stu.motherTongue },
-      { selectors: ['#ctl00_ContentPlaceHolder1_ddlStudyingClass', '#ctl00_ContentPlaceHolder1_ddlStd'], labelPattern: /studying\s*class|standard|class/i, value: stu.stdClass },
-      { selectors: ['#ctl00_ContentPlaceHolder1_ddlSection', '#ctl00_ContentPlaceHolder1_ddlDivision'], labelPattern: /section|division/i, value: stu.section || stu.division },
-      { selectors: ['#ctl00_ContentPlaceHolder1_ddlMediumOfInstruction', '#ctl00_ContentPlaceHolder1_ddlMedium'], labelPattern: /medium/i, value: stu.medium },
-      { selectors: ['#ctl00_ContentPlaceHolder1_ddldistrict', '#ctl00_ContentPlaceHolder1_ddlDistrict'], labelPattern: /district/i, value: stu.district },
-      { selectors: ['#ctl00_ContentPlaceHolder1_ddlblock', '#ctl00_ContentPlaceHolder1_ddlTaluka'], labelPattern: /block|taluka/i, value: stu.taluka },
-      { selectors: ['#ctl00_ContentPlaceHolder1_ddlvillage', '#ctl00_ContentPlaceHolder1_ddlVillage'], labelPattern: /village/i, value: stu.village },
-      { selectors: ['#ctl00_ContentPlaceHolder1_ddlHabitation'], labelPattern: /habitation/i, value: stu.habitation },
-      { selectors: ['#ctl00_ContentPlaceHolder1_txt_NameofBank', '#ctl00_ContentPlaceHolder1_ddlBankName'], labelPattern: /bank\s*name|nameofbank/i, value: bankLocked ? '' : stu.bankName },
-      { selectors: ['#ctl00_ContentPlaceHolder1_txt_Branch'], labelPattern: /branch/i, value: bankLocked ? '' : stu.bankBranch },
-      { selectors: ['#ctl00_ContentPlaceHolder1_txt_IFCSCODE'], labelPattern: /ifsc/i, value: bankLocked ? '' : stu.bankIfsc }
-    ];
-    filled += await E.fillDropdownsByRules(dropdownRules, 500);
-
-    const entryTag = stu.ssaEntryType === 'TRANSFER_IN'
-      ? '🏫 Transfer-In'
-      : (stu.ssaEntryType === 'NEW_BALVATIKA_STD12' ? '🆕 New (Bal/1-2)' : '✏️ Update');
-    E.showStatusPill(`SS Gujarat ${entryTag}: Filled ${filled} fields`, 'ok');
-    return { ok: true, msg: `SS Gujarat (${entryTag}) updated ${filled} fields for ${stu.name || 'student'}.` };
+    const rawStu = list[idx] || list[0];
+    const stu = window.SSUSelectorEngine.resolveStudentIdentity(rawStu);
+    return runSsaCascadeOrStaticFill(stu, rawStu, { studentIdx: idx, stepIdx: 0 });
   }
+
+  // Auto-resume SS Gujarat 5-Tab Cascade across ASP.NET __doPostBack reloads
+  setTimeout(async () => {
+    const store = await chrome.storage.local.get(['ssu_ssa_autofill_state', 'ssu_master_students']);
+    const st = store.ssu_ssa_autofill_state;
+    if (st && st.active && (Date.now() - (st.updatedAt || 0) < 35000)) {
+      const list = store.ssu_master_students || [];
+      const rawStu = list[st.studentIdx] || list[0];
+      if (rawStu) {
+        const stu = window.SSUSelectorEngine.resolveStudentIdentity(rawStu);
+        await runSsaCascadeOrStaticFill(stu, rawStu, st);
+      }
+    }
+  }, 1200);
 
   async function handleScrapeDropdowns() {
     const schema = window.SSUSelectorEngine.scrapeAllSelects(PORTAL_ID);
