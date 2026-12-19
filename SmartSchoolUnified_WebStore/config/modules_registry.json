@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-06",
+  "modules": [
+    { "id": "school_hub", "title": "🚀 School Hub (Unified Login)", "keywords": "login hub sheet 5in1 sparsh result", "url": "./school_hub/index.html" },
+    { "id": "school_suite", "title": "🏛️ Principal Suite (LC • News • Logbook • Paper)", "keywords": "lc bonafide certificate blueprint exam paper daily news prayer assembly logbook activity report principal intelligence", "url": "./school_suite/index.html" },
+    { "id": "nipun_gujarat", "title": "🎯 NIPUN Gujarat FLN (Yellow/Pink/Green)", "keywords": "nipun fln vlg yellow pink green gujarati ganit", "url": "./nipun_gujarat/index.html" },
+    { "id": "teacher_studio", "title": "👩‍🏫 Teacher Studio (Lesson Plan • Timetable)", "keywords": "lesson plan gcert lo timetable proxy quiz", "url": "./teacher_studio/index.html" },
+    { "id": "student_portal", "title": "🎓 Smart Student Portal (XP & Certificates)", "keywords": "student portal grade certificate xp", "url": "./student_portal/index.html" },
+    { "id": "math_lab", "title": "📐 Visual Math Lab (11 GeoGebra Labs)", "keywords": "math angle fraction area perimeter pythagoras circle algebra clock place value symmetry graph", "url": "./teacher_studio/math_lab.html" },
+    { "id": "science_sim", "title": "🔬 Science & EVS Simulations (8 Labs)", "keywords": "science circuit matter heat photosynthesis density water cycle day night magnet light", "url": "./teacher_studio/science_sim.html" },
+    { "id": "social_lab", "title": "🌍 Social Science Lab (Map & History)", "keywords": "social science gujarat map history timeline civics compass", "url": "./teacher_studio/social_lab.html" },
+    { "id": "language_lab", "title": "🗣️ Language & Spoken English Studio", "keywords": "english spoken mic tense gujarati grammar sanskrit shloka", "url": "./teacher_studio/language_lab.html" },
+    { "id": "future_lab", "title": "🚀 Future Skills & Agentic AI (Zero→Pro)", "keywords": "cyber security share market sip crypto blockchain space isro agentic ai", "url": "./teacher_studio/future_lab.html" },
+    { "id": "knowledge_hub", "title": "📚 Books Library, Current Affairs & CET/JNV", "keywords": "books library current affairs cet nmms jnv mock voice ai", "url": "./teacher_studio/knowledge_hub.html" },
+    { "id": "nipun_tutor", "title": "🧠 NIPUN Step-by-Step AI Tutor", "keywords": "percentage division fln matra reading tutor", "url": "./teacher_studio/nipun_tutor.html" },
+    { "id": "games_lab", "title": "🎮 Classroom Wordwall Games", "keywords": "games spin wheel match flashcards quiz", "url": "./teacher_studio/games_lab.html" },
+    { "id": "demo_portal", "title": "⚡ 5-in-1 Extension Demo & Queue Test", "keywords": "udise cts gssp swiftchat xamta extension bot", "url": "./demo_portal/index.html" }
+  ]
+}

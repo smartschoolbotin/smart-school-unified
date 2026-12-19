@@ -1,0 +1,14 @@
+{
+  "updatedAt": "2026-12-06",
+  "active": true,
+  "level": "info",
+  "messageEn": "Smart School Unified v2.0 Live: Yearly Rollover & 1-Click Full Queue Auto-Run enabled!",
+  "messageGu": "Smart School Unified v2.0 લાઇવ: નવું વર્ષ Rollover અને 1-Click Full Queue Auto-Run શરૂ થઈ ગયું છે!",
+  "portalHealth": {
+    "udise": "online",
+    "ss_gujarat": "online",
+    "digital_gujarat": "online",
+    "swiftchat": "online",
+    "xamta": "online"
+  }
+}

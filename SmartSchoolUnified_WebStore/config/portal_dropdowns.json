@@ -1,0 +1,324 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-06T16:26:00Z",
+  "digital_gujarat": {
+    "portalId": "digital_gujarat",
+    "selects": [
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlGender",
+        "label": "Gender",
+        "tabName": "tbpnlStudentBasic",
+        "options": [
+          { "value": "M", "text": "Male" },
+          { "value": "F", "text": "Female" },
+          { "value": "T", "text": "Transgender" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlCaste",
+        "label": "Category / Community",
+        "tabName": "tbpnlFamilyDetails",
+        "options": [
+          { "value": "10", "text": "NT/DNT(વિચરતિ અને વિમુક્ત જાતિ)" },
+          { "value": "11", "text": "GENERAL(જનરલ)" },
+          { "value": "12", "text": "EBC(આર્થિક રીતે પછાત વર્ગ)" },
+          { "value": "47", "text": "SEBC(સામાજિક અને શૈક્ષણિક રીતે પછાત વર્ગ)" },
+          { "value": "48", "text": "SEBC(સામાજિક અને શૈક્ષણિક રીતે પછાત વર્ગ પૈકી અતિ/વધુ પછાત જાતિ)" },
+          { "value": "44", "text": "MINORITY(લઘુમતી-ધાર્મિક, ભાષાકીય,સા.શૈ.પ.વર્ગ પૈકી જાતિ )" },
+          { "value": "52", "text": "ST(અનુસૂચિત જન જાતિ)" },
+          { "value": "51", "text": "ST(અનુસૂચિત જન જાતિ પૈકી અતિ પછાત જાતિ)" },
+          { "value": "22", "text": "SC(અનુસૂચિત જાતિ પૈકી અતિ પછાત જાતિ)" },
+          { "value": "42", "text": "SC(અનુસૂચિત જાતિ)" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlfatherOccupation",
+        "label": "Father Occupation Type",
+        "tabName": "tbpnlFamilyDetails",
+        "options": [
+          { "value": "2", "text": "Defined Occupation(Defined Occupation)" },
+          { "value": "0", "text": "Other(Other)" },
+          { "value": "1", "text": "Unclean Occupation(Unclean Occupation)" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlOccupationType",
+        "label": "Father Occupation",
+        "tabName": "tbpnlFamilyDetails",
+        "options": [
+          { "value": "11", "text": "Agriculture(ખેતી)" },
+          { "value": "16", "text": "Labour(મજૂરી)" },
+          { "value": "67", "text": "Casual Labour (છૂટક મજૂર )" },
+          { "value": "17", "text": "Farm Labour(ખેત્તમજૂર)" },
+          { "value": "60", "text": "HouseWife(ગ્રૃહિણી)" },
+          { "value": "15", "text": "Business(ધંધો)" },
+          { "value": "12", "text": "Govt.Service(સરકારી નોકરી)" },
+          { "value": "73", "text": "Accountant(મુનીમ)" },
+          { "value": "80", "text": "Agent(એજન્ટ)" },
+          { "value": "69", "text": "Anganwadi services (આંગણવાડી ખાતે નોકરી)" },
+          { "value": "53", "text": "Artisan(કારીગર )" },
+          { "value": "52", "text": "Artist(કલાકાર )" },
+          { "value": "66", "text": "Asha workar (આશાવર્કર )" },
+          { "value": "19", "text": "Barber(નાયી)" },
+          { "value": "27", "text": "BlackSmith(લુહાર )" },
+          { "value": "35", "text": "Bricklayer(કડિયો)" },
+          { "value": "18", "text": "Carpenter(મીસ્ત્રી)" },
+          { "value": "75", "text": "Contracter(ઠેકેદાર)" },
+          { "value": "44", "text": "Cook(રસોઇઓ)" },
+          { "value": "77", "text": "Doctor(ચિકિત્સક)" },
+          { "value": "55", "text": "Electrician(ઇલેક્ટ્રીશીયન )" },
+          { "value": "79", "text": "Engineer(ઇજનેર)" },
+          { "value": "32", "text": "Fisherman(માછીમાર )" },
+          { "value": "22", "text": "Gardener(માળી)" },
+          { "value": "24", "text": "GoldSmith(સોની)" },
+          { "value": "45", "text": "House hold Servant(ઘરઘાટી )" },
+          { "value": "50", "text": "Lawyer(વકીલ)" },
+          { "value": "81", "text": "Mechanic(મીકેનીક)" },
+          { "value": "89", "text": "Merchant(વેપારી)" },
+          { "value": "37", "text": "Milkman(દૂધવાળોગોવાળીયો)" },
+          { "value": "41", "text": "Painter(ચિત્રકાર )" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlmotherOccupation",
+        "label": "Mother Occupation Type",
+        "tabName": "tbpnlFamilyDetails",
+        "options": [
+          { "value": "2", "text": "Defined Occupation(Defined Occupation)" },
+          { "value": "0", "text": "Other(Other)" },
+          { "value": "1", "text": "Unclean Occupation(Unclean Occupation)" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlStd",
+        "label": "Standard / Class",
+        "tabName": "tbpnlStudentBasic",
+        "options": [
+          { "value": "1", "text": "Std 1" },
+          { "value": "2", "text": "Std 2" },
+          { "value": "3", "text": "Std 3" },
+          { "value": "4", "text": "Std 4" },
+          { "value": "5", "text": "Std 5" },
+          { "value": "6", "text": "Std 6" },
+          { "value": "7", "text": "Std 7" },
+          { "value": "8", "text": "Std 8" },
+          { "value": "9", "text": "Std 9" },
+          { "value": "10", "text": "Std 10" },
+          { "value": "11", "text": "Std 11" },
+          { "value": "12", "text": "Std 12" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlHosteller",
+        "label": "Hostel Type",
+        "tabName": "tbpnlFamilyDetails",
+        "options": [
+          { "value": "0", "text": "Not Applicable" },
+          { "value": "1", "text": "Government Hostel" },
+          { "value": "2", "text": "Private Hostel" },
+          { "value": "3", "text": "Grant-in-Aid Hostel" },
+          { "value": "4", "text": "Ashram Shala" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_TabContainer1_tbpnlBankDetails_ddlBankName",
+        "label": "Bank Name",
+        "tabName": "tbpnlBankDetails",
+        "options": [
+          { "value": "SBIN", "text": "STATE BANK OF INDIA" },
+          { "value": "BARB", "text": "BANK OF BARODA" },
+          { "value": "BKID", "text": "BANK OF INDIA" },
+          { "value": "PUNB", "text": "PUNJAB NATIONAL BANK" },
+          { "value": "CNRB", "text": "CANARA BANK" },
+          { "value": "UBIN", "text": "UNION BANK OF INDIA" },
+          { "value": "CBIN", "text": "CENTRAL BANK OF INDIA" },
+          { "value": "UCBA", "text": "UCO BANK" },
+          { "value": "MAHB", "text": "BANK OF MAHARASHTRA" },
+          { "value": "IDIB", "text": "INDIAN BANK" },
+          { "value": "IOBA", "text": "INDIAN OVERSEAS BANK" },
+          { "value": "HDFC", "text": "HDFC BANK" },
+          { "value": "ICIC", "text": "ICICI BANK" },
+          { "value": "UTIB", "text": "AXIS BANK" },
+          { "value": "IPOS", "text": "INDIA POST PAYMENTS BANK" },
+          { "value": "BARB0BGGBXX", "text": "BARODA GUJARAT GRAMIN BANK" },
+          { "value": "SBIN0RRDCGB", "text": "SAURASHTRA GRAMIN BANK" }
+        ]
+      }
+    ]
+  },
+  "ss_gujarat": {
+    "portalId": "ss_gujarat",
+    "selects": [
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlGender",
+        "label": "Gender",
+        "tabName": "Tab1",
+        "options": [
+          { "value": "Male", "text": "Male" },
+          { "value": "Female", "text": "Female" },
+          { "value": "Transgender", "text": "Transgender" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlCategory",
+        "label": "Social Category",
+        "tabName": "Tab1",
+        "options": [
+          { "value": "GEN", "text": "GEN" },
+          { "value": "SC", "text": "SC" },
+          { "value": "ST", "text": "ST" },
+          { "value": "OBC", "text": "OBC" },
+          { "value": "SEBC", "text": "SEBC" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlReligion",
+        "label": "Religion",
+        "tabName": "Tab1",
+        "options": [
+          { "value": "Hindu", "text": "Hindu" },
+          { "value": "Muslim", "text": "Muslim" },
+          { "value": "Christian", "text": "Christian" },
+          { "value": "Sikh", "text": "Sikh" },
+          { "value": "Buddhist", "text": "Buddhist" },
+          { "value": "Jain", "text": "Jain" },
+          { "value": "Other", "text": "Other" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlMotherTongue",
+        "label": "Mother Tongue",
+        "tabName": "Tab1",
+        "options": [
+          { "value": "Gujarati", "text": "Gujarati" },
+          { "value": "Hindi", "text": "Hindi" },
+          { "value": "English", "text": "English" },
+          { "value": "Marathi", "text": "Marathi" },
+          { "value": "Urdu", "text": "Urdu" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlBPL",
+        "label": "BPL Status",
+        "tabName": "Tab1",
+        "options": [
+          { "value": "No", "text": "No" },
+          { "value": "Yes", "text": "Yes" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlCWSN",
+        "label": "CWSN / Disability",
+        "tabName": "Tab1",
+        "options": [
+          { "value": "Not Applicable", "text": "Not Applicable" },
+          { "value": "No", "text": "No" },
+          { "value": "Yes", "text": "Yes" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlStd",
+        "label": "Standard / Class",
+        "tabName": "Tab2",
+        "options": [
+          { "value": "0", "text": "Balvatika" },
+          { "value": "1", "text": "Std 1" },
+          { "value": "2", "text": "Std 2" },
+          { "value": "3", "text": "Std 3" },
+          { "value": "4", "text": "Std 4" },
+          { "value": "5", "text": "Std 5" },
+          { "value": "6", "text": "Std 6" },
+          { "value": "7", "text": "Std 7" },
+          { "value": "8", "text": "Std 8" },
+          { "value": "9", "text": "Std 9" },
+          { "value": "10", "text": "Std 10" },
+          { "value": "11", "text": "Std 11" },
+          { "value": "12", "text": "Std 12" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlDivision",
+        "label": "Division / Section",
+        "tabName": "Tab2",
+        "options": [
+          { "value": "A", "text": "A" },
+          { "value": "B", "text": "B" },
+          { "value": "C", "text": "C" },
+          { "value": "D", "text": "D" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlMedium",
+        "label": "Medium",
+        "tabName": "Tab2",
+        "options": [
+          { "value": "Gujarati", "text": "Gujarati" },
+          { "value": "English", "text": "English" },
+          { "value": "Hindi", "text": "Hindi" }
+        ]
+      },
+      {
+        "fieldId": "ctl00_ContentPlaceHolder1_ddlBankName",
+        "label": "Bank Name",
+        "tabName": "Tab3",
+        "options": [
+          { "value": "STATE BANK OF INDIA", "text": "STATE BANK OF INDIA" },
+          { "value": "BANK OF BARODA", "text": "BANK OF BARODA" },
+          { "value": "BANK OF INDIA", "text": "BANK OF INDIA" },
+          { "value": "PUNJAB NATIONAL BANK", "text": "PUNJAB NATIONAL BANK" },
+          { "value": "HDFC BANK", "text": "HDFC BANK" },
+          { "value": "ICICI BANK", "text": "ICICI BANK" },
+          { "value": "INDIA POST PAYMENTS BANK", "text": "INDIA POST PAYMENTS BANK" },
+          { "value": "BARODA GUJARAT GRAMIN BANK", "text": "BARODA GUJARAT GRAMIN BANK" },
+          { "value": "SAURASHTRA GRAMIN BANK", "text": "SAURASHTRA GRAMIN BANK" }
+        ]
+      }
+    ]
+  },
+  "udise": {
+    "portalId": "udise",
+    "selects": [
+      {
+        "fieldId": "gender",
+        "label": "Gender",
+        "tabName": "Main",
+        "options": [
+          { "value": "1", "text": "Boy / Male" },
+          { "value": "2", "text": "Girl / Female" },
+          { "value": "3", "text": "Transgender" }
+        ]
+      },
+      {
+        "fieldId": "socialCategory",
+        "label": "Social Category",
+        "tabName": "Main",
+        "options": [
+          { "value": "1", "text": "General" },
+          { "value": "2", "text": "SC" },
+          { "value": "3", "text": "ST" },
+          { "value": "4", "text": "OBC" }
+        ]
+      },
+      {
+        "fieldId": "classId",
+        "label": "Class",
+        "tabName": "Main",
+        "options": [
+          { "value": "0", "text": "Balvatika / Pre-Primary" },
+          { "value": "1", "text": "Class 1" },
+          { "value": "2", "text": "Class 2" },
+          { "value": "3", "text": "Class 3" },
+          { "value": "4", "text": "Class 4" },
+          { "value": "5", "text": "Class 5" },
+          { "value": "6", "text": "Class 6" },
+          { "value": "7", "text": "Class 7" },
+          { "value": "8", "text": "Class 8" },
+          { "value": "9", "text": "Class 9" },
+          { "value": "10", "text": "Class 10" },
+          { "value": "11", "text": "Class 11" },
+          { "value": "12", "text": "Class 12" }
+        ]
+      }
+    ]
+  }
+}

@@ -39,4 +39,19 @@
   window.confirm = function () {
     return true;
   };
+
+  window.addEventListener('message', (event) => {
+    if (event.source !== window || !event.data || event.data.source !== 'SSU_GSSP_ISO') return;
+    if (event.data.action === 'DO_POSTBACK' && event.data.target) {
+      const target = String(event.data.target);
+      const arg = String(event.data.arg || '');
+      if (typeof window.__doPostBack === 'function') {
+        window.__doPostBack(target, arg);
+        return;
+      }
+      const links = Array.from(document.querySelectorAll('#NavbarMainUl a, nav a, a[href*="__doPostBack"]'));
+      const match = links.find((a) => (a.getAttribute('href') || '').includes(target) || (a.getAttribute('onclick') || '').includes(target));
+      if (match) match.click();
+    }
+  });
 })();

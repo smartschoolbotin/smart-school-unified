@@ -14,9 +14,18 @@
 
   async function getConfig() {
     return new Promise((resolve) => {
-      chrome.runtime.sendMessage({ type: 'SSU_GET_CONFIG' }, (res) => {
-        resolve(res?.config?.portals?.[PORTAL_ID] || {});
-      });
+      let done = false;
+      const t = setTimeout(() => { if (!done) { done = true; resolve({}); } }, 1500);
+      try {
+        chrome.runtime.sendMessage({ type: 'SSU_GET_CONFIG' }, (res) => {
+          if (done) return;
+          done = true;
+          clearTimeout(t);
+          resolve(res?.config?.portals?.[PORTAL_ID] || {});
+        });
+      } catch (e) {
+        if (!done) { done = true; clearTimeout(t); resolve({}); }
+      }
     });
   }
 
@@ -90,16 +99,31 @@
     return { headers, rows };
   }
 
+  function triggerMainWorldPostBack(target, arg = '') {
+    if (!target) return false;
+    window.postMessage({ source: 'SSU_GSSP_ISO', action: 'DO_POSTBACK', target, arg }, '*');
+    return true;
+  }
+
   function navigateViaGsspMenu(postBackTarget, textRegex, fallbackUrl) {
     const links = Array.from(document.querySelectorAll('#NavbarMainUl a, nav a'));
     const match = links.find((a) =>
       (postBackTarget && ((a.href || '').includes(postBackTarget) || (a.getAttribute('onclick') || '').includes(postBackTarget))) ||
       (textRegex && textRegex.test((a.innerText || '').trim()))
     );
-    if (match) { match.click(); return true; }
-    if (postBackTarget && typeof window.__doPostBack === 'function') {
-      window.__doPostBack(postBackTarget, '');
-      return true;
+    if (match) {
+      const href = match.getAttribute('href') || '';
+      if (href && !href.toLowerCase().startsWith('javascript:')) {
+        match.click();
+        return true;
+      }
+      const pbMatch = href.match(/__doPostBack\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]*)['"]\s*\)/i);
+      if (pbMatch) {
+        return triggerMainWorldPostBack(pbMatch[1], pbMatch[2]);
+      }
+    }
+    if (postBackTarget) {
+      return triggerMainWorldPostBack(postBackTarget, '');
     }
     if (fallbackUrl) { window.location.href = fallbackUrl; return true; }
     return false;
@@ -267,12 +291,15 @@
           (a.href || '').includes(target.postBack) || (a.getAttribute('onclick') || '').includes(target.postBack)
         );
         if (navLink) {
-          navLink.click();
-          setTimeout(runOmniStep, 4500);
-          return;
+          const href = navLink.getAttribute('href') || '';
+          if (href && !href.toLowerCase().startsWith('javascript:')) {
+            navLink.click();
+            setTimeout(runOmniStep, 4500);
+            return;
+          }
         }
-        if (typeof window.__doPostBack === 'function' && target.postBack) {
-          window.__doPostBack(target.postBack, '');
+        if (target.postBack) {
+          triggerMainWorldPostBack(target.postBack, '');
           setTimeout(runOmniStep, 4500);
           return;
         }
@@ -416,7 +443,7 @@
   setTimeout(async () => {
     const store = await chrome.storage.local.get(['ssu_gssp_omni', 'ssu_gssp_auto_start']);
     const st = store.ssu_gssp_omni;
-    if (st && st.active && (Date.now() - (st.updatedAt || 0) < 35000)) {
+    if (st && st.active && (Date.now() - (st.updatedAt || 0) < 120000)) {
       runOmniStep();
       return;
     }
@@ -466,7 +493,21 @@
     return null;
   }
 
+  let _gsspScrapeLock = false;
+
   async function handleScrape(msg = {}) {
+    if (_gsspScrapeLock) {
+      return { ok: false, omniRunning: true, portalId: PORTAL_ID, error: 'Scrape already in progress...' };
+    }
+    _gsspScrapeLock = true;
+    try {
+      return await _handleScrapeInner(msg);
+    } finally {
+      _gsspScrapeLock = false;
+    }
+  }
+
+  async function _handleScrapeInner(msg = {}) {
     const cfg = await getConfig();
     const selectors = cfg.selectors || {};
     const hrefLower = window.location.href.toLowerCase();
@@ -481,7 +522,7 @@
       return { ok: true, portalId: PORTAL_ID, count: done.count, mode: `Omni (${done.classes} Classes + ${done.extrasSynced || 0} Reports)` };
     }
     if (omniStore.ssu_gssp_omni?.active) {
-      const isFresh = (Date.now() - (omniStore.ssu_gssp_omni.updatedAt || 0)) < 35000;
+      const isFresh = (Date.now() - (omniStore.ssu_gssp_omni.updatedAt || 0)) < 120000;
       if (isFresh && (hrefLower.includes('studentdatashow') || omniStore.ssu_gssp_omni.phase === 'extras')) {
         return { ok: false, omniRunning: true, portalId: PORTAL_ID, error: 'Omni-Sync is scraping all classes & reports automatically...' };
       }
