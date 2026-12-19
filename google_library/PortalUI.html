@@ -125,12 +125,11 @@
         <div class="table-wrapper flex-1">
           <div class="table-container">
             <table>
-              <thead>
+              <thead id="masterTableHead">
                 <tr>
                   <th class="sticky-col-1">Edit</th>
                   <th class="sticky-col-2">Student Name</th>
                   <th>Status</th>
-                  <th>GSSP 5-Stage</th>
                   <th>Std</th>
                   <th>PEN (UDISE+)</th>
                   <th>SSA No.</th>
@@ -539,6 +538,7 @@
           `<button ${a.portal ? `data-portal="${a.portal}"` : ''} onclick="${a.fn}" class="${a.portal ? 'ext-portal-btn ' : ''}${a.cls} text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">${a.label}</button>`
         ).join('');
       }
+      if (typeof renderMasterTable === 'function') renderMasterTable();
       if (typeof switchPortalDashTab === 'function') {
         const mapWs = { overall: 'all', digital_gujarat: 'digital_gujarat', ss_gujarat: 'ss_gujarat', udise: 'udise', swiftchat_attendance: 'vsk', xamta_marks: 'vsk' };
         switchPortalDashTab(mapWs[activeWorkspace] || 'all');
@@ -1779,13 +1779,99 @@
     }
 
     function renderMasterTable() {
+      const thead = document.getElementById('masterTableHead');
       const tb = document.getElementById('tableBody');
-      tb.innerHTML = filteredData.slice(0, 200).map((s, i) => `
+      const ws = activeWorkspace || 'overall';
+      const rows = filteredData.slice(0, 200);
+
+      if (ws === 'ss_gujarat') {
+        if (thead) thead.innerHTML = '<tr><th class="sticky-col-1">Edit</th><th class="sticky-col-2">Student Name</th><th>Std</th><th>SSA UID (18-Digit)</th><th>DOB</th><th>Gender</th><th>Category / Caste</th><th>Parents Mobile</th><th>Prev Days</th><th>Actions</th></tr>';
+        tb.innerHTML = rows.map((s, i) => `
+          <tr>
+            <td class="sticky-col-1"><button onclick="openEdit(${i})" class="px-2 py-1 bg-slate-800 rounded text-sky-400">✎</button></td>
+            <td class="sticky-col-2 font-semibold"><button onclick="openStudentProfile360(${i})" class="text-sky-300 hover:underline text-left">${s.name || '-'}</button></td>
+            <td>${s.std || '-'}</td>
+            <td class="font-mono text-emerald-300">${s.ssa || '<span class="text-amber-400">New/Missing</span>'}</td>
+            <td>${s.dob || '-'}</td>
+            <td>${s.gender || '-'}</td>
+            <td>${s.category || '-'}${s.caste ? ' / ' + s.caste : ''}</td>
+            <td class="font-mono">${s.newMobile || s.mobile || '-'}</td>
+            <td>${s.presDays || '-'}</td>
+            <td class="flex gap-1">
+              <button data-portal="ss_gujarat" onclick="autoFillStudent('ss_gujarat', ${i})" class="ext-portal-btn px-2 py-1 bg-teal-600 rounded text-[10px] font-bold">Fill SSA</button>
+              <button onclick="printBonafide(${i})" class="px-2 py-1 bg-emerald-600 rounded text-[10px] font-bold">Bonafide</button>
+            </td>
+          </tr>`).join('');
+        return;
+      }
+
+      if (ws === 'digital_gujarat') {
+        if (thead) thead.innerHTML = '<tr><th class="sticky-col-1">Edit</th><th class="sticky-col-2">Student Name</th><th>GSSP 5-Stage</th><th>Std</th><th>SSA No.</th><th>Aadhaar Status</th><th>Ration</th><th>NPCI</th><th>Bank / IFSC</th><th>PFMS</th><th>Actions</th></tr>';
+        tb.innerHTML = rows.map((s, i) => `
+          <tr>
+            <td class="sticky-col-1"><button onclick="openEdit(${i})" class="px-2 py-1 bg-slate-800 rounded text-sky-400">✎</button></td>
+            <td class="sticky-col-2 font-semibold"><button onclick="openStudentProfile360(${i})" class="text-sky-300 hover:underline text-left">${s.name || '-'}</button></td>
+            <td>${renderGssp5Stages(s)}</td>
+            <td>${s.std || '-'}</td>
+            <td class="font-mono text-slate-300">${s.ssa || '-'}</td>
+            <td>${s.aadharStatus || '-'}</td>
+            <td>${s.newRation || s.ration || '-'}</td>
+            <td>${s.npci || '-'}</td>
+            <td class="text-[10px]">${s.newBankAcc || s.bankAcc || '-'} <span class="text-slate-400">${s.newIfsc || s.ifsc || ''}</span></td>
+            <td>${s.pfms || '-'}</td>
+            <td class="flex gap-1">
+              <button data-portal="digital_gujarat" onclick="autoFillStudent('digital_gujarat', ${i})" class="ext-portal-btn px-2 py-1 bg-purple-600 rounded text-[10px] font-bold">Fill GSSP</button>
+            </td>
+          </tr>`).join('');
+        return;
+      }
+
+      if (ws === 'udise') {
+        if (thead) thead.innerHTML = '<tr><th class="sticky-col-1">Edit</th><th class="sticky-col-2">Student Name</th><th>Std</th><th>PEN (UDISE+)</th><th>DOB</th><th>Gender</th><th>Category</th><th>Aadhaar Status</th><th>APAAR Status</th><th>Actions</th></tr>';
+        tb.innerHTML = rows.map((s, i) => `
+          <tr>
+            <td class="sticky-col-1"><button onclick="openEdit(${i})" class="px-2 py-1 bg-slate-800 rounded text-sky-400">✎</button></td>
+            <td class="sticky-col-2 font-semibold"><button onclick="openStudentProfile360(${i})" class="text-sky-300 hover:underline text-left">${s.name || '-'}</button></td>
+            <td>${s.std || '-'}</td>
+            <td class="font-mono text-sky-300">${s.pen || '-'}</td>
+            <td>${s.dob || '-'}</td>
+            <td>${s.gender || '-'}</td>
+            <td>${s.category || '-'}</td>
+            <td>${s.aadharStatus || '-'}</td>
+            <td>${s.apaarStatus || '-'}</td>
+            <td class="flex gap-1">
+              <button data-portal="udise" onclick="autoFillStudent('udise', ${i})" class="ext-portal-btn px-2 py-1 bg-blue-600 rounded text-[10px] font-bold">Fill UDISE+</button>
+              <button onclick="printBonafide(${i})" class="px-2 py-1 bg-emerald-600 rounded text-[10px] font-bold">Bonafide</button>
+            </td>
+          </tr>`).join('');
+        return;
+      }
+
+      if (ws === 'swiftchat_attendance' || ws === 'xamta_marks') {
+        if (thead) thead.innerHTML = '<tr><th class="sticky-col-1">Edit</th><th class="sticky-col-2">Student Name</th><th>Std</th><th>Mobile</th><th>Working Days</th><th>Present Days</th><th>Attendance %</th><th>Prev Exam %</th><th>Actions</th></tr>';
+        tb.innerHTML = rows.map((s, i) => `
+          <tr>
+            <td class="sticky-col-1"><button onclick="openEdit(${i})" class="px-2 py-1 bg-slate-800 rounded text-sky-400">✎</button></td>
+            <td class="sticky-col-2 font-semibold"><button onclick="openStudentProfile360(${i})" class="text-sky-300 hover:underline text-left">${s.name || '-'}</button></td>
+            <td>${s.std || '-'}</td>
+            <td class="font-mono">${s.newMobile || s.mobile || '-'}</td>
+            <td>${s.workDays || '-'}</td>
+            <td>${s.presDays || '-'}</td>
+            <td>${s.attPerc || '-'}</td>
+            <td>${s.newPrevPerc || s.prevPerc || '-'}</td>
+            <td class="flex gap-1">
+              <button data-portal="xamta_marks" onclick="autoFillStudent('xamta_marks', ${i})" class="ext-portal-btn px-2 py-1 bg-pink-600 rounded text-[10px] font-bold">Fill Xamta</button>
+            </td>
+          </tr>`).join('');
+        return;
+      }
+
+      if (thead) thead.innerHTML = '<tr><th class="sticky-col-1">Edit</th><th class="sticky-col-2">Student Name</th><th>Status</th><th>Std</th><th>PEN (UDISE+)</th><th>SSA No.</th><th>Aadhar</th><th>NPCI</th><th>PFMS</th><th>APAAR</th><th>Actions</th></tr>';
+      tb.innerHTML = rows.map((s, i) => `
         <tr>
           <td class="sticky-col-1"><button onclick="openEdit(${i})" class="px-2 py-1 bg-slate-800 rounded text-sky-400">✎</button></td>
           <td class="sticky-col-2 font-semibold"><button onclick="openStudentProfile360(${i})" class="text-sky-300 hover:underline text-left">${s.name || '-'}</button></td>
           <td><span class="status-badge ${s.syncFlag === 'SYNCED' ? 'bg-green' : 'bg-red'}">${s.syncFlag || 'Draft'}</span></td>
-          <td>${renderGssp5Stages(s)}</td>
           <td>${s.std || '-'}</td>
           <td class="font-mono text-sky-300">${s.pen || '-'}</td>
           <td class="font-mono text-slate-300">${s.ssa || '-'}</td>
