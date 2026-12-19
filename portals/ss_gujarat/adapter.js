@@ -198,7 +198,7 @@
     }
 
     const syncStore = (await chrome.storage.local.get(['ssu_ssa_sync_state'])).ssu_ssa_sync_state;
-    const isSyncFresh = syncStore && syncStore.active && (Date.now() - (syncStore.updatedAt || 0) < 45000);
+    const isSyncFresh = syncStore && syncStore.active && (Date.now() - (syncStore.updatedAt || 0) < 180000);
 
     if (isSyncFresh && syncStore.phase === 'manage_classes' && hrefLower.includes('studententrypagestdwise')) {
       const tileIds = Array.from(document.querySelectorAll('.std-tile[id]')).map((el) => el.id);
@@ -256,10 +256,13 @@
         });
       }
       if (cleanList.length > 0) {
-        await new Promise((res) => chrome.runtime.sendMessage(
-          { type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: cleanList, kpis: {} },
-          () => res()
-        ));
+        await new Promise((res) => {
+          const t = setTimeout(res, 2500);
+          chrome.runtime.sendMessage(
+            { type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: cleanList, kpis: {} },
+            () => { clearTimeout(t); res(); }
+          );
+        });
       }
       const nextIdx = (syncStore.tileIdx || 0) + 1;
       const totalTiles = (syncStore.tileIds || []).length || 9;

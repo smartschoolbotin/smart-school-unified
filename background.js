@@ -108,7 +108,7 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
   }
   const targetTab = await ensureOrOpenPortalTab(portalId, callerTabId);
   const tabId = targetTab.id;
-  const maxWaitMs = 300000;
+  const maxWaitMs = 420000;
   const started = Date.now();
   let lastState = 'waiting';
 

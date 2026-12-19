@@ -653,7 +653,7 @@
         document.getElementById('syncOverlayTitle').textContent = `⏳ Syncing ${portalId.toUpperCase()}...`;
       }
       toast(`Opening ${portalId}... Login & OTP પૂર્ણ કરો, પહેલા Dropdowns અને પછી Live Data Sync થશે!`);
-      const resp = await callExt('SMART_SYNC_PORTAL', { portalId, closeAfterSync: true }, 240000);
+      const resp = await callExt('SMART_SYNC_PORTAL', { portalId, closeAfterSync: true }, 420000);
       if (ov) ov.style.display = 'none';
       if (resp.ok && resp.data?.students) {
         if (resp.data?.kpis) portalKpis[portalId] = resp.data.kpis;
