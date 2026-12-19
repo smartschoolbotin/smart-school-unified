@@ -99,9 +99,28 @@
     return { headers, rows };
   }
 
+  let _lastPostBackAt = 0;
   function triggerMainWorldPostBack(target, arg = '') {
     if (!target) return false;
+    const now = Date.now();
+    if (now - _lastPostBackAt < 4000) return true;
+    _lastPostBackAt = now;
+
+    const startHref = window.location.href;
     window.postMessage({ source: 'SSU_GSSP_ISO', action: 'DO_POSTBACK', target, arg }, '*');
+
+    // Safety fallback: if MAIN world postMessage didn't trigger navigation within 1.2s, submit ASP.NET form directly
+    setTimeout(() => {
+      if (window.location.href !== startHref) return;
+      const form = document.getElementById('aspnetForm') || document.forms[0];
+      const evTarget = form && form.querySelector('input[name="__EVENTTARGET"]');
+      const evArg = form && form.querySelector('input[name="__EVENTARGUMENT"]');
+      if (form && evTarget) {
+        evTarget.value = target;
+        if (evArg) evArg.value = arg || '';
+        HTMLFormElement.prototype.submit.call(form);
+      }
+    }, 1200);
     return true;
   }
 
@@ -460,7 +479,7 @@
         return;
       }
       if (!hrefLower.includes('studentdatashow')) {
-        window.SSUSelectorEngine.showStatusPill('🚀 Login Detected! Opening Reports -> School Student Data...', 'info');
+        window.SSUSelectorEngine.showStatusPill('🤖 Login થઈ ગયું! આપમેળે School Student Data ખોલીને બધા ક્લાસ Sync કરી રહ્યો છું...', 'info');
         navigateViaGsspMenu('ctl00$Id60667666766', /^school\s*student\s*data$/i, 'https://gssp.gujarat.gov.in/sjedapp/studentdatashow.aspx');
         return;
       }
@@ -542,7 +561,7 @@
 
     if (msg.autoNavigate !== false && !hrefLower.includes('studentdatashow')) {
       if (kpis) chrome.runtime.sendMessage({ type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: [], kpis });
-      window.SSUSelectorEngine.showStatusPill('🚀 Login Detected! Opening Reports -> School Student Data...', 'info');
+      window.SSUSelectorEngine.showStatusPill('🤖 Login થઈ ગયું! આપમેળે School Student Data ખોલીને બધા ક્લાસ Sync કરી રહ્યો છું...', 'info');
       await chrome.storage.local.set({ ssu_gssp_auto_start: true });
       navigateViaGsspMenu('ctl00$Id60667666766', /^school\s*student\s*data$/i, 'https://gssp.gujarat.gov.in/sjedapp/studentdatashow.aspx');
       return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Navigating to Student Data Show...' };
