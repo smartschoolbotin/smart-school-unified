@@ -34,9 +34,18 @@
   }
 
   function scrapeStudentGrid(selectors) {
-    const table = window.SSUSelectorEngine.queryFirst(
-      selectors.studentGrid || ['#ctl00_ContentPlaceHolder1_GvReport', 'table[id*="Gv"]', 'table']
+    let table = window.SSUSelectorEngine.queryFirst(
+      [...(selectors.studentGrid || []), '#ctl00_ContentPlaceHolder1_GvReport', '#ctl00_ContentPlaceHolder1_GvStudentList', 'table[id*="Gv"]']
     );
+    if (!table || table.querySelectorAll('tr').length < 2) {
+      const candidates = Array.from(document.querySelectorAll('table')).filter((t) => {
+        const trs = t.querySelectorAll('tr').length;
+        const txt = (t.querySelector('tr')?.innerText || '').toLowerCase();
+        return trs >= 2 && (txt.includes('aadhaar') || txt.includes('studentname') || txt.includes('student name') || trs > 5);
+      });
+      candidates.sort((a, b) => b.querySelectorAll('tr').length - a.querySelectorAll('tr').length);
+      if (candidates.length > 0) table = candidates[0];
+    }
     if (!table) return { students: [], rawHeaders: [], rawRows: [] };
     const rows = Array.from(table.querySelectorAll('tr'));
     if (rows.length < 2) return { students: [], rawHeaders: [], rawRows: [] };
@@ -148,7 +157,21 @@
     return { students, rawHeaders, rawRows };
   }
 
+  let _ssaScrapeLock = false;
+
   async function handleScrape(msg = {}) {
+    if (_ssaScrapeLock) {
+      return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'SS Gujarat Sync in progress...' };
+    }
+    _ssaScrapeLock = true;
+    try {
+      return await handleScrapeInner(msg);
+    } finally {
+      _ssaScrapeLock = false;
+    }
+  }
+
+  async function handleScrapeInner(msg = {}) {
     const cfg = await getConfig();
     const selectors = cfg.selectors || {};
     const hrefLower = window.location.href.toLowerCase();
@@ -204,10 +227,14 @@
       const cwsnHref = document.getElementById('ctl00_ContentPlaceHolder1_Lnkcwsnstu')?.href || '';
       const allLink = document.getElementById('ctl00_ContentPlaceHolder1_AnchAllStud201718') ||
         Array.from(document.querySelectorAll('a')).find((a) => (a.href || '').includes('StudentContentDetails.aspx'));
-      if (allLink && allLink.href) {
+      if (allLink) {
         await chrome.storage.local.set({ ssu_ssa_sync_state: { active: true, phase: 'students', cwsnUrl: cwsnHref, updatedAt: Date.now() } });
         window.SSUSelectorEngine.showStatusPill('🚀 Login Detected! Opening All 45-Col Student Details...', 'info');
-        window.location.href = allLink.href;
+        if (allLink.href && !allLink.href.startsWith('javascript:')) {
+          window.location.href = allLink.href;
+        } else {
+          allLink.click();
+        }
         return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Opening StudentContentDetails.aspx...' };
       }
     }
