@@ -74,9 +74,16 @@ async function ensureOrOpenPortalTab(portalId, callerTabId = null) {
   }
 }
 
-function sendMessageToTab(tabId, payload) {
+function sendMessageToTab(tabId, payload, timeoutMs = 10000) {
   return new Promise((resolve) => {
+    let settled = false;
+    const t = setTimeout(() => {
+      if (!settled) { settled = true; resolve({ ok: false, transient: true, error: 'Tab message timeout' }); }
+    }, timeoutMs);
     chrome.tabs.sendMessage(tabId, payload, (resp) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(t);
       if (chrome.runtime.lastError) {
         resolve({ ok: false, transient: true, error: chrome.runtime.lastError.message });
       } else {

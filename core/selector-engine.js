@@ -323,9 +323,9 @@
     };
     document.getElementById('ssu-dock-sync').onclick = async () => {
       showStatusPill(`📥 Syncing ${portalId}...`, 'info');
-      const r = onScrape ? await onScrape() : null;
+      const r = onScrape ? await onScrape({ autoNavigate: true }) : null;
       if (r?.ok) showStatusPill(`✅ Synced ${r.count || 0} records!`, 'ok');
-      else if (r?.error && !r?.omniRunning) showStatusPill(r.error, 'warn');
+      else if (r?.error && !r?.omniRunning && !r?.navigating) showStatusPill(r.error, 'warn');
     };
     document.getElementById('ssu-dock-fill').onclick = async () => {
       const r = onAutoFill ? await onAutoFill({}) : null;

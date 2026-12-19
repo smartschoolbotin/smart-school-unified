@@ -166,6 +166,8 @@
     _ssaScrapeLock = true;
     try {
       return await handleScrapeInner(msg);
+    } catch (err) {
+      return { ok: false, portalId: PORTAL_ID, error: err?.message || 'SS Gujarat scrape error' };
     } finally {
       _ssaScrapeLock = false;
     }
