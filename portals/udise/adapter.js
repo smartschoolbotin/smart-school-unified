@@ -44,9 +44,16 @@
         dob: String(r.dob || '').trim(),
         gender: String(r.genderName || r.gender || '').trim(),
         stdClass: String(r.className || r.classId || r.class || '').trim(),
+        section: String(r.sectionName || r.section || '').trim(),
+        category: String(r.socCatDesc || r.socialCategory || r.category || '').trim(),
         aadharNo: String(r.uid || r.aadhaarNo || '').trim(),
+        aadharName: String(r.aadhaarName || r.nameAsPerAadhaar || '').trim(),
         aadharStatus: String(r.aadhaarStatus || r.uidStatus || '').trim(),
+        mbuStatus: String(r.mbuStatus || r.mbuDesc || '').trim(),
+        apaarId: String(r.apaarId || r.apaarNo || '').trim(),
         apaarStatus: String(r.apaarStatus || '').trim(),
+        bpl: String(r.bplYn || r.bpl || '').trim(),
+        cwsn: String(r.cwsnYn || r.cwsn || '').trim(),
         mobile: String(r.primaryMobile || r.mobileNo || '').trim()
       })).filter((s) => s.pen || s.name);
 
@@ -159,11 +166,32 @@
     }
   }
 
-  async function handleScrape() {
+  async function handleScrape(msg = {}) {
     const hrefLower = window.location.href.toLowerCase();
     if (hrefLower.includes('/login') || hrefLower.includes('auth') || document.querySelector('input[type="password"]')) {
       window.SSUSelectorEngine.showStatusPill('🔐 UDISE+ Login & Captcha પૂર્ણ કરો — પછી ઓટોમેટિક Turbo Sync શરૂ થશે!', 'warn');
       return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'Waiting for UDISE+ login...' };
+    }
+
+    if (msg.autoNavigate !== false && hrefLower.includes('one-view/dashboard')) {
+      const stuCard = Array.from(document.querySelectorAll('.card, .module-card, div')).find((el) =>
+        /students\s*module/i.test(el.innerText || '') && el.querySelector('button, a')
+      );
+      const goBtn = stuCard?.querySelector('button, a');
+      if (goBtn) {
+        window.SSUSelectorEngine.showStatusPill('🚀 Login Detected! Opening UDISE+ Students Module...', 'info');
+        goBtn.click();
+        return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Opening Students Module...' };
+      }
+    }
+
+    if (msg.autoNavigate !== false && hrefLower.includes('academic-choice')) {
+      const goYearBtn = Array.from(document.querySelectorAll('button, a')).find((b) => /go\s*to\s*2026|go\s*to\s*20\d{2}/i.test(b.innerText || ''));
+      if (goYearBtn) {
+        window.SSUSelectorEngine.showStatusPill('📅 Selecting Academic Year for Turbo Sync...', 'info');
+        goYearBtn.click();
+        return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Selecting Academic Year...' };
+      }
     }
 
     const cfg = await getConfig();
@@ -318,7 +346,7 @@
       return false;
     }
     if (msg?.action === 'SSU_SCRAPE') {
-      handleScrape().then(sendResponse);
+      handleScrape(msg).then(sendResponse);
       return true;
     }
     if (msg?.action === 'SSU_SCRAPE_TEACHERS') {
