@@ -201,59 +201,77 @@
     const isSyncFresh = syncStore && syncStore.active && (Date.now() - (syncStore.updatedAt || 0) < 45000);
 
     if (isSyncFresh && syncStore.phase === 'manage_classes' && hrefLower.includes('studententrypagestdwise')) {
-      const classLinks = Array.from(document.querySelectorAll('a[href*="ManageStudents.aspx"], a[href*="PrePrimaryManageStudents.aspx"]'))
-        .map((a) => a.href)
-        .filter((u, i, arr) => u && arr.indexOf(u) === i);
-      window.SSUSelectorEngine.showStatusPill(`📚 Fetching Clean DOB/DOA/Section across ${classLinks.length} Classes...`, 'info');
-      const cleanList = [];
-      await Promise.all(classLinks.map(async (url) => {
-        try {
-          const resp = await fetch(url, { credentials: 'include' });
-          if (!resp.ok) return;
-          const html = await resp.text();
-          const doc = new DOMParser().parseFromString(html, 'text/html');
-          const gv = doc.querySelector('#ctl00_ContentPlaceHolder1_GvReport');
-          if (gv) {
-            Array.from(gv.querySelectorAll('tr')).slice(1).forEach((tr) => {
-              const tds = Array.from(tr.querySelectorAll('td'));
-              if (tds.length < 7) return;
-              const uidTxt = (tds[1]?.innerText || '').trim();
-              const ssaM = uidTxt.match(/\d{18}/);
-              const ssaCode = ssaM ? ssaM[0] : '';
-              const name = (tds[2]?.innerText || '').replace(/\s+/g, ' ').trim();
-              const dobDoaRaw = (tds[3]?.innerText || '').trim();
-              const dates = dobDoaRaw.match(/\d{2}[\/\-]\d{2}[\/\-]\d{4}/g) || [];
-              const grNo = (tds[4]?.innerText || '').trim();
-              const stdClass = (tds[5]?.innerText || '').trim();
-              const section = (tds[6]?.innerText || '').trim();
-              if (!name && !ssaCode) return;
-              cleanList.push({ ssaCode, name, dob: dates[0] || '', doa: dates[1] || '', grNo, stdClass, section });
-            });
-          } else {
-            const ppTbl = Array.from(doc.querySelectorAll('table')).find((t) => (t.innerText || '').includes('AADHAARUID'));
-            if (ppTbl) {
-              Array.from(ppTbl.querySelectorAll('tr')).slice(1).forEach((tr) => {
-                const tds = Array.from(tr.querySelectorAll('td'));
-                if (tds.length < 6) return;
-                const uidTxt = (tds[0]?.innerText || '').trim();
-                const ssaM = uidTxt.match(/\d{18}/);
-                const fullName = [tds[1]?.innerText, tds[2]?.innerText, tds[4]?.innerText].map((x) => (x || '').trim()).filter(Boolean).join(' ');
-                const dob = (tds[5]?.innerText || '').trim();
-                const doa = (tds[6]?.innerText || '').trim();
-                if (fullName || ssaM) cleanList.push({ ssaCode: ssaM ? ssaM[0] : '', name: fullName, dob, doa, stdClass: 'Balvatika' });
-              });
-            }
+      const tileIds = Array.from(document.querySelectorAll('.std-tile[id]')).map((el) => el.id);
+      const nextIdx = syncStore.tileIdx || 0;
+      if (nextIdx >= tileIds.length) {
+        await chrome.storage.local.set({ ssu_ssa_sync_state: { ...syncStore, active: true, phase: 'teachers', updatedAt: Date.now() } });
+        window.SSUSelectorEngine.showStatusPill(`✅ Clean DOB/Section Synced (${syncStore.cleanDobCount || 0}) — Fetching Teachers...`, 'info');
+        window.location.href = 'https://www.ssgujarat.org/TeacherList.aspx';
+        return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Opening TeacherList.aspx...' };
+      }
+      const targetTileId = tileIds[nextIdx];
+      const tileEl = document.getElementById(targetTileId);
+      await chrome.storage.local.set({
+        ssu_ssa_sync_state: { ...syncStore, active: true, phase: 'manage_classes', tileIds, tileIdx: nextIdx, managePageUrl: window.location.href, updatedAt: Date.now() }
+      });
+      window.SSUSelectorEngine.showStatusPill(`📚 [${nextIdx + 1}/${tileIds.length}] Opening ${targetTileId.replace('std-tile-', '')} for Clean DOB...`, 'info');
+      if (tileEl) tileEl.click();
+      return { ok: false, navigating: true, portalId: PORTAL_ID, error: `Opening ${targetTileId}...` };
+    }
+
+    if (isSyncFresh && syncStore.phase === 'manage_classes' && (hrefLower.includes('managestudents.aspx') || hrefLower.includes('preprimarymanagestudents.aspx'))) {
+      if (hrefLower.includes('preprimarymanagestudents')) {
+        const lenSel = document.querySelector('.dataTables_length select, select[name*="GvReport_length"]');
+        if (lenSel && lenSel.value !== '-1') {
+          const allOpt = Array.from(lenSel.options || []).find((o) => o.value === '-1' || /^all$/i.test((o.text || '').trim()));
+          if (allOpt) {
+            lenSel.value = allOpt.value;
+            lenSel.dispatchEvent(new Event('change', { bubbles: true }));
+            await new Promise((r) => setTimeout(r, 400));
           }
-        } catch {}
-      }));
+        }
+      }
+      const cleanList = [];
+      const gv = document.querySelector('#ctl00_ContentPlaceHolder1_GvReport');
+      if (gv) {
+        Array.from(gv.querySelectorAll('tr')).slice(1).forEach((tr) => {
+          const tds = Array.from(tr.querySelectorAll('td'));
+          if (hrefLower.includes('preprimarymanagestudents')) {
+            if (tds.length < 6) return;
+            const ssaM = (tds[0]?.innerText || '').match(/\d{18}/);
+            const fullName = [tds[1]?.innerText, tds[2]?.innerText, tds[4]?.innerText].map((x) => (x || '').trim()).filter(Boolean).join(' ');
+            const dob = (tds[5]?.innerText || '').trim();
+            if (fullName || ssaM) cleanList.push({ ssaCode: ssaM ? ssaM[0] : '', name: fullName, dob, stdClass: 'Balvatika' });
+          } else {
+            if (tds.length < 7) return;
+            const ssaM = (tds[1]?.innerText || '').match(/\d{18}/);
+            const nameRaw = (tds[2]?.innerText || '').replace(/\s+/g, ' ').trim();
+            const cleanName = nameRaw.split(/\s*F:/i)[0].trim();
+            const dates = (tds[3]?.innerText || '').match(/\d{2}\/\d{2}\/\d{4}/g) || [];
+            const grNo = (tds[4]?.innerText || '').trim();
+            const stdClass = (tds[5]?.innerText || '').trim();
+            const section = (tds[6]?.innerText || '').trim();
+            if (cleanName || ssaM) cleanList.push({ ssaCode: ssaM ? ssaM[0] : '', name: cleanName || nameRaw, dob: dates[0] || '', doa: dates[1] || '', grNo, stdClass, section });
+          }
+        });
+      }
       if (cleanList.length > 0) {
         await new Promise((res) => chrome.runtime.sendMessage(
           { type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: cleanList, kpis: {} },
           () => res()
         ));
       }
-      await chrome.storage.local.set({ ssu_ssa_sync_state: { ...syncStore, active: true, phase: 'teachers', cleanDobCount: cleanList.length, updatedAt: Date.now() } });
-      window.SSUSelectorEngine.showStatusPill(`✅ Clean DOB/Section Merged (${cleanList.length}) — Fetching Teachers...`, 'info');
+      const nextIdx = (syncStore.tileIdx || 0) + 1;
+      const totalTiles = (syncStore.tileIds || []).length || 9;
+      const newDobCount = (syncStore.cleanDobCount || 0) + cleanList.length;
+      if (nextIdx < totalTiles && syncStore.managePageUrl) {
+        await chrome.storage.local.set({ ssu_ssa_sync_state: { ...syncStore, active: true, phase: 'manage_classes', tileIdx: nextIdx, cleanDobCount: newDobCount, updatedAt: Date.now() } });
+        window.SSUSelectorEngine.showStatusPill(`✅ +${cleanList.length} Clean DOBs — Next Class [${nextIdx + 1}/${totalTiles}]...`, 'info');
+        window.location.href = syncStore.managePageUrl;
+        return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Returning to class tiles...' };
+      }
+      await chrome.storage.local.set({ ssu_ssa_sync_state: { ...syncStore, active: true, phase: 'teachers', cleanDobCount: newDobCount, updatedAt: Date.now() } });
+      window.SSUSelectorEngine.showStatusPill(`✅ All Clean DOBs Merged (${newDobCount}) — Fetching Teachers...`, 'info');
       window.location.href = 'https://www.ssgujarat.org/TeacherList.aspx';
       return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Opening TeacherList.aspx...' };
     }
@@ -293,7 +311,11 @@
     if (hrefLower.includes('schooldashboard') && msg.autoNavigate !== false) {
       if (kpis) chrome.runtime.sendMessage({ type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: [], kpis });
       const cwsnHref = document.getElementById('ctl00_ContentPlaceHolder1_Lnkcwsnstu')?.href || '';
-      const manageHref = document.getElementById('ctl00_ManageStudent')?.href || '';
+      const paramVal = new URLSearchParams(window.location.search).get('PARAMETER') || '';
+      const rawManage = document.getElementById('ctl00_ManageStudent')?.getAttribute('href') || '';
+      const manageHref = rawManage.includes('StudentEntryPageStdWise')
+        ? new URL(rawManage, window.location.origin).href
+        : (paramVal ? `https://www.ssgujarat.org/StudentEntryPageStdWise.aspx?PARAMETER=${encodeURIComponent(paramVal)}` : '');
       const allLink = document.getElementById('ctl00_ContentPlaceHolder1_AnchAllStud201718') ||
         Array.from(document.querySelectorAll('a')).find((a) => (a.href || '').includes('StudentContentDetails.aspx'));
       if (allLink) {
@@ -308,7 +330,7 @@
       }
     }
 
-    if (msg.autoNavigate !== false && !hrefLower.includes('schooldashboard') && !hrefLower.includes('studentcontentdetails') && !hrefLower.includes('studententrypagestdwise') && !hrefLower.includes('teacherlist') && !hrefLower.includes('cwsnstudentreport')) {
+    if (msg.autoNavigate !== false && !hrefLower.includes('schooldashboard') && !hrefLower.includes('studentcontentdetails') && !hrefLower.includes('studententrypagestdwise') && !hrefLower.includes('managestudents') && !hrefLower.includes('preprimarymanagestudents') && !hrefLower.includes('teacherlist') && !hrefLower.includes('cwsnstudentreport')) {
       window.SSUSelectorEngine.showStatusPill('🚀 Opening SS Gujarat Dashboard for Auto-Sync...', 'info');
       window.location.href = 'https://www.ssgujarat.org/SchoolDashboard.aspx';
       return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Navigating to SchoolDashboard.aspx...' };
