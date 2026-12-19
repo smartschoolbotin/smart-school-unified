@@ -54,6 +54,9 @@
       const progJson = progRes && progRes.ok ? await progRes.json().catch(() => null) : null;
       const certJson = certRes && certRes.ok ? await certRes.json().catch(() => null) : null;
 
+      const rawHeaders = Array.from(new Set(rawArr.slice(0, 10).flatMap((obj) => Object.keys(obj || {}))));
+      const rawRows = rawArr.map((obj) => rawHeaders.map((h) => String(obj?.[h] ?? '').trim()));
+
       const kpis = {
         totalRecords: students.length,
         source: 'turbo-json',
@@ -62,7 +65,7 @@
         certifyStatus: certJson?.data?.certifyStatus || certJson?.data?.status || certJson?.status || (certJson ? 'Checked' : '')
       };
 
-      return { students, kpis };
+      return { students, kpis, rawHeaders, rawRows };
     } catch {
       return null;
     }
@@ -157,6 +160,12 @@
   }
 
   async function handleScrape() {
+    const hrefLower = window.location.href.toLowerCase();
+    if (hrefLower.includes('/login') || hrefLower.includes('auth') || document.querySelector('input[type="password"]')) {
+      window.SSUSelectorEngine.showStatusPill('🔐 UDISE+ Login & Captcha પૂર્ણ કરો — પછી ઓટોમેટિક Turbo Sync શરૂ થશે!', 'warn');
+      return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'Waiting for UDISE+ login...' };
+    }
+
     const cfg = await getConfig();
     const selectors = cfg.selectors || {};
     const schoolId = extractSchoolIdFromUrl();
@@ -175,6 +184,12 @@
     // 1. Try PAN-India Turbo JSON Sync first on SDMS
     const turbo = await tryTurboJsonSync(schoolId);
     if (turbo && turbo.students.length > 0) {
+      if (turbo.rawRows?.length && turbo.rawHeaders?.length) {
+        await new Promise((res) => chrome.runtime.sendMessage(
+          { type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'udiseMasterExtra', label: 'UDISE+ Full JSON', headers: turbo.rawHeaders, rows: turbo.rawRows },
+          () => res()
+        ));
+      }
       return new Promise((resolve) => {
         chrome.runtime.sendMessage(
           { type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: turbo.students, kpis: turbo.kpis },

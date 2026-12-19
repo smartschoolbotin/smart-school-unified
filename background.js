@@ -150,7 +150,7 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
           lastSync,
           closedTab: Boolean(closeAfterSync),
           students: stored[MASTER_STUDENTS_KEY] || [],
-          extras: (portalId === 'digital_gujarat' || portalId === 'ss_gujarat') ? (stored.ssu_gssp_extras || null) : null
+          extras: (portalId === 'digital_gujarat' || portalId === 'ss_gujarat' || portalId === 'udise') ? (stored.ssu_gssp_extras || null) : null
         };
       }
     } else {

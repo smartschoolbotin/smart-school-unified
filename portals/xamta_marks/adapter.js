@@ -31,7 +31,8 @@
 
   async function handleScrape() {
     if (!isSaralPage()) {
-      return { ok: false, portalId: PORTAL_ID, error: 'Open Xamta -> Enter Marks webview first.' };
+      window.SSUSelectorEngine?.showStatusPill('⏳ Xamta -> Enter Marks વેબવ્યુ ખોલો...', 'warn');
+      return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'Open Xamta -> Enter Marks webview first.' };
     }
     const students = await scrapeCurrentStudent();
     if (students.length === 0) {

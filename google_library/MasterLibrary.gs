@@ -1116,7 +1116,8 @@ function saveGsspExtras(extrasObj) {
       schemeRegister: "GSSP_Scheme_Register",
       cycleProposals: "GSSP_Cycle_Proposals",
       ssaMasterExtra: "SSA_Master_Extra",
-      ssaCwsnReport: "SSA_CWSN_Report"
+      ssaCwsnReport: "SSA_CWSN_Report",
+      udiseMasterExtra: "UDISE_Master_Extra"
     };
     var summary = [];
     Object.keys(sheetMap).forEach(function (k) {
@@ -1146,7 +1147,7 @@ function saveGsspExtras(extrasObj) {
 function getGsspExtras() {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var names = ["GSSP_Dashboard", "GSSP_PFMS_Details", "GSSP_Bill_UTR", "GSSP_Invalid_Bank", "GSSP_Proposals", "GSSP_Scheme_Register", "GSSP_Cycle_Proposals", "SSA_Master_Extra", "SSA_CWSN_Report"];
+    var names = ["GSSP_Dashboard", "GSSP_PFMS_Details", "GSSP_Bill_UTR", "GSSP_Invalid_Bank", "GSSP_Proposals", "GSSP_Scheme_Register", "GSSP_Cycle_Proposals", "SSA_Master_Extra", "SSA_CWSN_Report", "UDISE_Master_Extra"];
     var out = {};
     names.forEach(function (n) {
       var sh = ss.getSheetByName(n);
@@ -1626,7 +1627,8 @@ function saveGsspExtras(extrasObj) {
       schemeRegister: "GSSP_Scheme_Register",
       cycleProposals: "GSSP_Cycle_Proposals",
       ssaMasterExtra: "SSA_Master_Extra",
-      ssaCwsnReport: "SSA_CWSN_Report"
+      ssaCwsnReport: "SSA_CWSN_Report",
+      udiseMasterExtra: "UDISE_Master_Extra"
     };
     var summary = [];
     Object.keys(sheetMap).forEach(function (k) {
@@ -1656,7 +1658,7 @@ function saveGsspExtras(extrasObj) {
 function getGsspExtras() {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var names = ["GSSP_Dashboard", "GSSP_PFMS_Details", "GSSP_Bill_UTR", "GSSP_Invalid_Bank", "GSSP_Proposals", "GSSP_Scheme_Register", "GSSP_Cycle_Proposals", "SSA_Master_Extra", "SSA_CWSN_Report"];
+    var names = ["GSSP_Dashboard", "GSSP_PFMS_Details", "GSSP_Bill_UTR", "GSSP_Invalid_Bank", "GSSP_Proposals", "GSSP_Scheme_Register", "GSSP_Cycle_Proposals", "SSA_Master_Extra", "SSA_CWSN_Report", "UDISE_Master_Extra"];
     var out = {};
     names.forEach(function (n) {
       var sh = ss.getSheetByName(n);

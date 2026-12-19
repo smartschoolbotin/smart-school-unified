@@ -252,6 +252,7 @@
                 <option value="aadhar">🆔 Aadhaar / APAAR</option>
                 <option value="bank">🏦 Bank / IFSC</option>
                 <option value="pen">🎓 PEN (UDISE+) / SSA</option>
+                <option value="mismatch">🔄 Cross-Portal Mismatch</option>
                 <option value="contact">📱 Mobile / Income</option>
               </select>
               <button onclick="exportMissingCsv()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">⬇️ Export CSV</button>
@@ -1093,8 +1094,13 @@
       const done = [], miss = [], cats = [];
       if (/yes|verif|valid/i.test(s.aadharStatus || '')) done.push('Aadhaar'); else { miss.push('Aadhaar'); cats.push('aadhar'); }
       if (/generat|yes|verif/i.test(s.apaarStatus || '')) done.push('APAAR'); else { miss.push('APAAR'); cats.push('aadhar'); }
-      if (String(s.pen || '').replace(/\D/g, '').length >= 11) done.push('PEN'); else { miss.push('PEN'); cats.push('pen'); }
-      if (String(s.ssa || '').replace(/\D/g, '').length >= 10) done.push('SSA'); else { miss.push('SSA'); cats.push('pen'); }
+      const hasPen = String(s.pen || '').replace(/\D/g, '').length >= 11;
+      const hasSsa = String(s.ssa || '').replace(/\D/g, '').length >= 10;
+      if (hasPen) done.push('PEN'); else { miss.push('PEN'); cats.push('pen'); }
+      if (hasSsa) done.push('SSA'); else { miss.push('SSA'); cats.push('pen'); }
+      if (hasPen !== hasSsa) { miss.push(hasPen ? 'SSA Missing (PEN OK)' : 'PEN Missing (SSA OK)'); cats.push('mismatch'); }
+      if ((s.newUidName || s.aadharNo) && !/yes|verif|valid/i.test(s.aadharStatus || '')) { miss.push('Aadhaar Name OK • Status NO'); cats.push('mismatch'); }
+      if (/reject|fail|error|invalid/i.test(`${s.pfms || ''} ${s.accStatus || ''} ${s.errorMsg || ''}`)) { miss.push('Bank/PFMS Rejected'); cats.push('mismatch'); }
       if ((s.newBankAcc || s.bankAcc) && (s.newIfsc || s.ifsc)) done.push('Bank'); else { miss.push('Bank/IFSC'); cats.push('bank'); }
       if (/accept|approv|success|paid/i.test(s.pfms || '')) done.push('PFMS'); else { miss.push('PFMS/Pay'); cats.push('payment'); }
       if (String(s.newMobile || s.mobile || '').replace(/\D/g, '').length === 10) done.push('Mobile'); else { miss.push('Mobile'); cats.push('contact'); }
