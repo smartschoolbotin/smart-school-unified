@@ -170,7 +170,14 @@
 
       <!-- ANALYTICS & 5-PORTAL PAYMENT / MISSING DASHBOARD -->
       <div id="tab-dashboard" style="display:none;" class="space-y-4">
-        <div class="glass-panel p-4 bg-gradient-to-r from-slate-900 via-sky-950/40 to-indigo-950/40 border-sky-500/30">
+        <div class="glass-panel p-2 flex flex-wrap items-center gap-1.5" id="portalDashTabs">
+          <button onclick="switchPortalDashTab('all')" data-pdash="all" class="px-3 py-1.5 rounded-lg bg-[#38bdf8] text-slate-950 text-xs font-bold">🌐 All Portals Overview</button>
+          <button onclick="switchPortalDashTab('digital_gujarat')" data-pdash="digital_gujarat" class="px-3 py-1.5 rounded-lg bg-slate-800 text-purple-300 text-xs font-bold">🎓 Digital Gujarat (GSSP)</button>
+          <button onclick="switchPortalDashTab('ss_gujarat')" data-pdash="ss_gujarat" class="px-3 py-1.5 rounded-lg bg-slate-800 text-emerald-300 text-xs font-bold">🦁 SS Gujarat (CTS)</button>
+          <button onclick="switchPortalDashTab('udise')" data-pdash="udise" class="px-3 py-1.5 rounded-lg bg-slate-800 text-sky-300 text-xs font-bold">🇮🇳 UDISE+</button>
+          <button onclick="switchPortalDashTab('vsk')" data-pdash="vsk" class="px-3 py-1.5 rounded-lg bg-slate-800 text-amber-300 text-xs font-bold">🍽️ SwiftChat &amp; Xamta</button>
+        </div>
+        <div class="dash-all-only glass-panel p-4 bg-gradient-to-r from-slate-900 via-sky-950/40 to-indigo-950/40 border-sky-500/30">
           <div class="flex flex-wrap justify-between items-center gap-3">
             <div>
               <h3 class="text-base font-black text-white">🏛️ Supreme Entire-System Executive Overview</h3>
@@ -183,7 +190,7 @@
             </div>
           </div>
         </div>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="dash-all-only grid grid-cols-2 md:grid-cols-4 gap-3">
           <div class="stat-card p-4"><p class="text-[10px] text-slate-400 uppercase">Total Students</p><h2 id="valTotal" class="text-2xl font-black text-white">0</h2></div>
           <div class="stat-card p-4"><p class="text-[10px] text-slate-400 uppercase">Bot Queue Ready</p><h2 id="valReady" class="text-2xl font-black text-emerald-400">0</h2></div>
           <div class="stat-card p-4"><p class="text-[10px] text-slate-400 uppercase">Aadhaar Pending</p><h2 id="valAadhar" class="text-2xl font-black text-rose-400">0</h2></div>
@@ -191,12 +198,12 @@
         </div>
 
         <!-- PAYMENT & SCHOLARSHIP STATUS -->
-        <div class="glass-panel p-4">
+        <div class="dash-all-only glass-panel p-4">
           <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
             <h3 class="text-sm font-bold text-amber-400">💰 Payment &amp; Scholarship Status (PFMS / NPCI / Bank)</h3>
             <span class="text-[11px] text-slate-400">લાઈવ પેમેન્ટ અને ખાતા ચકાસણી રિપોર્ટ</span>
           </div>
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="dash-all-only grid grid-cols-2 md:grid-cols-4 gap-3">
             <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-xl p-3">
               <p class="text-[10px] text-emerald-300 uppercase font-bold">PFMS Approved / Paid</p>
               <h2 id="payApproved" class="text-xl font-black text-emerald-400">0</h2>
@@ -235,8 +242,43 @@
           <div id="gsspDrilldownWrap"></div>
         </div>
 
+        <!-- SSA GUJARAT LIVE DASHBOARD & CWSN/EXTRA LISTS -->
+        <div id="ssaLiveDashboardPanel" class="glass-panel p-4">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+            <h3 class="text-sm font-bold text-emerald-300">🦁 SS Gujarat (CTS) Live Dashboard &amp; Lists</h3>
+            <div class="flex flex-wrap gap-1.5" id="ssaListTabs">
+              <button onclick="switchSsaExtraTab('summary')" data-ssatab="summary" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">📊 Class &amp; Category</button>
+              <button onclick="switchSsaExtraTab('SSA_CWSN_Report')" data-ssatab="SSA_CWSN_Report" class="px-2.5 py-1 rounded-lg bg-slate-800 text-amber-300 text-[11px] font-bold">♿ CWSN Report</button>
+              <button onclick="switchSsaExtraTab('SSA_Master_Extra')" data-ssatab="SSA_Master_Extra" class="px-2.5 py-1 rounded-lg bg-slate-800 text-sky-300 text-[11px] font-bold">📋 Extra Columns</button>
+              <button onclick="switchSsaExtraTab('teachers')" data-ssatab="teachers" class="px-2.5 py-1 rounded-lg bg-slate-800 text-indigo-300 text-[11px] font-bold">👩‍🏫 Teachers</button>
+            </div>
+          </div>
+          <div id="ssaExtraBody" class="overflow-x-auto max-h-80 text-xs text-slate-300"></div>
+        </div>
+
+        <!-- UDISE+ LIVE DASHBOARD -->
+        <div id="udiseLiveDashboardPanel" class="glass-panel p-4">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+            <h3 class="text-sm font-bold text-sky-300">🇮🇳 UDISE+ Live Dashboard (PEN, APAAR, MBU &amp; Extra)</h3>
+            <button onclick="smartSyncPortal('udise')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold">📥 Sync UDISE+</button>
+          </div>
+          <div id="udiseDashBody" class="overflow-x-auto max-h-80 text-xs text-slate-300"></div>
+        </div>
+
+        <!-- SWIFTCHAT & XAMTA LIVE DASHBOARD -->
+        <div id="vskLiveDashboardPanel" class="glass-panel p-4" style="display:none;">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+            <h3 class="text-sm font-bold text-amber-300">🍽️ SwiftChat (Attendance/MDM) &amp; 📝 Xamta Dashboard</h3>
+            <div class="flex gap-1.5">
+              <button onclick="smartSyncPortal('swiftchat_attendance')" class="px-2.5 py-1 rounded-lg bg-amber-700 text-white text-[11px] font-bold">📥 Sync SwiftChat</button>
+              <button onclick="smartSyncPortal('xamta_marks')" class="px-2.5 py-1 rounded-lg bg-pink-700 text-white text-[11px] font-bold">📥 Sync Xamta</button>
+            </div>
+          </div>
+          <div id="vskDashBody" class="text-xs text-slate-300"></div>
+        </div>
+
         <!-- 5-PORTAL READINESS MATRIX -->
-        <div class="glass-panel p-4">
+        <div class="dash-all-only glass-panel p-4">
           <h3 class="text-sm font-bold text-cyan-400 mb-3">🌐 5-Portal Status (What's Done vs What's Missing)</h3>
           <div id="portalMatrixGrid" class="grid grid-cols-1 md:grid-cols-5 gap-3"></div>
         </div>
@@ -293,7 +335,7 @@
             <a target="_blank" href="https://smartschoolbotin.github.io/smart-school-unified/student_portal/" class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700 hover:border-teal-400 font-bold text-teal-300 flex items-center gap-2">🎓 Student Portal</a>
           </div>
         </div>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="dash-all-only grid grid-cols-2 md:grid-cols-4 gap-3">
           <div class="stat-card p-3"><p class="text-[10px] text-slate-400 uppercase">Total Teachers</p><h2 id="tTotal" class="text-xl font-black text-white">0</h2></div>
           <div class="stat-card p-3"><p class="text-[10px] text-slate-400 uppercase">Mobile Available</p><h2 id="tMobile" class="text-xl font-black text-emerald-400">0</h2></div>
           <div class="stat-card p-3"><p class="text-[10px] text-slate-400 uppercase">Email Available</p><h2 id="tEmail" class="text-xl font-black text-sky-400">0</h2></div>
@@ -497,6 +539,10 @@
           `<button ${a.portal ? `data-portal="${a.portal}"` : ''} onclick="${a.fn}" class="${a.portal ? 'ext-portal-btn ' : ''}${a.cls} text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">${a.label}</button>`
         ).join('');
       }
+      if (typeof switchPortalDashTab === 'function') {
+        const mapWs = { overall: 'all', digital_gujarat: 'digital_gujarat', ss_gujarat: 'ss_gujarat', udise: 'udise', swiftchat_attendance: 'vsk', xamta_marks: 'vsk' };
+        switchPortalDashTab(mapWs[activeWorkspace] || 'all');
+      }
     }
     setTimeout(() => selectPortalWorkspace('overall'), 0);
     let schoolCfg = { schoolName: 'SMART SCHOOL', udiseCode: '', taluka: '', district: '', academicYear: '2026-27' };
@@ -624,6 +670,131 @@
               toast(`📊 Smart-Diff Extra: ${ex.summary.map((s) => `${s.sheet} (+${s.inserted}/~${s.updated})`).join(', ')}`);
             }
             loadGsspExtras();
+
+    let activePortalDash = 'all';
+    let activeSsaExtraTab = 'summary';
+
+    function switchPortalDashTab(pid) {
+      activePortalDash = pid || 'all';
+      document.querySelectorAll('#portalDashTabs button').forEach((b) => {
+        b.className = b.dataset.pdash === activePortalDash
+          ? 'px-3 py-1.5 rounded-lg bg-[#38bdf8] text-slate-950 text-xs font-bold'
+          : 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold hover:bg-slate-700';
+      });
+      document.querySelectorAll('.dash-all-only').forEach((el) => {
+        el.style.display = activePortalDash === 'all' ? '' : 'none';
+      });
+      const gsspP = document.getElementById('gsspLiveDashboardPanel');
+      const ssaP = document.getElementById('ssaLiveDashboardPanel');
+      const udiseP = document.getElementById('udiseLiveDashboardPanel');
+      const vskP = document.getElementById('vskLiveDashboardPanel');
+      if (gsspP) gsspP.style.display = (activePortalDash === 'all' || activePortalDash === 'digital_gujarat') ? '' : 'none';
+      if (ssaP) ssaP.style.display = (activePortalDash === 'all' || activePortalDash === 'ss_gujarat') ? '' : 'none';
+      if (udiseP) udiseP.style.display = (activePortalDash === 'all' || activePortalDash === 'udise') ? '' : 'none';
+      if (vskP) vskP.style.display = (activePortalDash === 'vsk') ? '' : 'none';
+      renderSsaDashboardPanel();
+      renderUdiseDashboardPanel();
+      renderVskDashboardPanel();
+    }
+
+    function switchSsaExtraTab(tabName) {
+      activeSsaExtraTab = tabName || 'summary';
+      document.querySelectorAll('#ssaListTabs button').forEach((b) => {
+        b.className = b.dataset.ssatab === activeSsaExtraTab
+          ? 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold'
+          : 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-bold';
+      });
+      renderSsaDashboardPanel();
+    }
+
+    function renderSsaDashboardPanel() {
+      const box = document.getElementById('ssaExtraBody');
+      if (!box) return;
+      const list = masterData || [];
+      const ssaOk = list.filter((s) => String(s.ssa || '').replace(/\D/g, '').length >= 14).length;
+      const ssaMiss = list.length - ssaOk;
+      const cwsnRows = gsspExtrasData['SSA_CWSN_Report']?.rows || [];
+      const extraRows = gsspExtrasData['SSA_Master_Extra']?.rows || [];
+
+      document.querySelectorAll('#ssaListTabs button').forEach((b) => {
+        const t = b.dataset.ssatab;
+        const base = b.textContent.replace(/\s*\(\d+\)$/, '');
+        const cnt = t === 'SSA_CWSN_Report' ? cwsnRows.length : (t === 'SSA_Master_Extra' ? extraRows.length : (t === 'teachers' ? teachersData.length : 0));
+        b.textContent = cnt > 0 ? `${base} (${cnt})` : base;
+      });
+
+      if (activeSsaExtraTab === 'summary') {
+        const byStd = {};
+        const byCat = {};
+        list.forEach((s) => {
+          const st = String(s.std || 'Unassigned').trim() || 'Unassigned';
+          byStd[st] = (byStd[st] || 0) + 1;
+          const cat = String(s.category || 'Other').trim() || 'Other';
+          byCat[cat] = (byCat[cat] || 0) + 1;
+        });
+        const stdCards = Object.keys(byStd).sort((a, b) => (parseInt(a, 10) || 99) - (parseInt(b, 10) || 99))
+          .map((st) => `<button onclick="document.getElementById('filterGrade').value='${st}';applyFilters();switchTab('master');" class="bg-slate-900/80 hover:bg-emerald-950/60 border border-slate-700 rounded-lg px-2.5 py-1.5 text-left"><div class="text-[10px] text-emerald-300">Std ${st}</div><div class="text-sm font-black text-white">${byStd[st]}</div></button>`).join('');
+        const catBadges = Object.entries(byCat).map(([c, n]) => `<span class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200">${c}: <b>${n}</b></span>`).join('');
+        box.innerHTML = `
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+            <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-lg p-2.5"><div class="text-[10px] text-emerald-300">Total SSA Students</div><div class="text-lg font-black text-white">${ssaOk} <span class="text-[10px] text-slate-400">/ ${list.length}</span></div></div>
+            <div class="bg-rose-950/40 border border-rose-500/30 rounded-lg p-2.5"><div class="text-[10px] text-rose-300">Missing SSA Code</div><div class="text-lg font-black text-rose-400">${ssaMiss}</div></div>
+            <div class="bg-amber-950/40 border border-amber-500/30 rounded-lg p-2.5"><div class="text-[10px] text-amber-300">CWSN Students</div><div class="text-lg font-black text-amber-300">${cwsnRows.length}</div></div>
+            <div class="bg-indigo-950/40 border border-indigo-500/30 rounded-lg p-2.5"><div class="text-[10px] text-indigo-300">Teachers / Staff</div><div class="text-lg font-black text-indigo-300">${teachersData.length}</div></div>
+          </div>
+          <div class="text-[11px] text-slate-400 mb-1.5">Class-wise Breakdown (Click Std to view in Master Grid):</div>
+          <div class="grid grid-cols-3 md:grid-cols-6 gap-1.5 mb-3">${stdCards}</div>
+          <div class="flex flex-wrap gap-1.5">${catBadges}</div>`;
+        return;
+      }
+      if (activeSsaExtraTab === 'teachers') {
+        box.innerHTML = teachersData.length
+          ? `<table class="w-full text-left border-collapse"><thead><tr class="border-b border-slate-700 text-slate-300"><th class="p-1.5">#</th><th class="p-1.5">Name</th><th class="p-1.5">Role</th><th class="p-1.5">Mobile</th><th class="p-1.5">Subjects</th></tr></thead><tbody>${teachersData.map((t, i) => `<tr class="border-b border-slate-800/60"><td class="p-1.5">${i + 1}</td><td class="p-1.5 font-semibold text-white">${t.name || '-'}</td><td class="p-1.5">${t.role || '-'}</td><td class="p-1.5">${t.mobile || '-'}</td><td class="p-1.5">${t.subjects || '-'}</td></tr>`).join('')}</tbody></table>`
+          : '<p class="text-slate-400 py-2">No teachers synced yet — click Sync SS Gujarat.</p>';
+        return;
+      }
+      const ds = gsspExtrasData[activeSsaExtraTab];
+      if (!ds || !ds.rows?.length) {
+        box.innerHTML = '<p class="text-slate-400 py-2">આ ટેબમાં હાલ કોઈ રેકોર્ડ નથી — Sync SS Gujarat ચલાવો.</p>';
+        return;
+      }
+      const hdrs = (ds.headers || []).slice(0, 8);
+      box.innerHTML = `<table class="w-full text-left border-collapse"><thead><tr>${hdrs.map((h) => `<th class="p-1.5 border-b border-slate-700 text-slate-300">${h}</th>`).join('')}</tr></thead><tbody>${ds.rows.slice(0, 150).map((r) => `<tr class="border-b border-slate-800/60">${hdrs.map((_, ci) => `<td class="p-1.5">${r[ci] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    }
+
+    function renderUdiseDashboardPanel() {
+      const box = document.getElementById('udiseDashBody');
+      if (!box) return;
+      const list = masterData || [];
+      const penOk = list.filter((s) => String(s.pen || '').replace(/\D/g, '').length >= 11).length;
+      const apaarOk = list.filter((s) => /generat|yes|verif/i.test(s.apaarStatus || '')).length;
+      const aaOk = list.filter((s) => /yes|verif|valid/i.test(s.aadharStatus || '')).length;
+      const uk = portalKpis.udise || {};
+      const ds = gsspExtrasData['UDISE_Master_Extra'];
+      box.innerHTML = `
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+          <div class="bg-blue-950/40 border border-blue-500/30 rounded-lg p-2.5"><div class="text-[10px] text-blue-300">PEN Ready</div><div class="text-lg font-black text-white">${penOk} <span class="text-[10px] text-slate-400">/ ${list.length}</span></div></div>
+          <div class="bg-amber-950/40 border border-amber-500/30 rounded-lg p-2.5"><div class="text-[10px] text-amber-300">APAAR Generated</div><div class="text-lg font-black text-amber-300">${apaarOk}</div></div>
+          <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-lg p-2.5"><div class="text-[10px] text-emerald-300">Aadhaar Verified</div><div class="text-lg font-black text-emerald-400">${aaOk}</div></div>
+          <div class="bg-slate-900/70 border border-slate-700 rounded-lg p-2.5"><div class="text-[10px] text-slate-300">Prog / Certify</div><div class="text-xs font-bold text-sky-300 mt-1">${uk.progressionStatus || '-'} / ${uk.certifyStatus || '-'}</div></div>
+        </div>
+        ${ds?.rows?.length ? `<div class="text-[11px] text-slate-400 mb-1">UDISE+ Full JSON Extra (${ds.rows.length} rows)</div><table class="w-full text-left border-collapse"><thead><tr>${ds.headers.slice(0, 7).map((h) => `<th class="p-1.5 border-b border-slate-700">${h}</th>`).join('')}</tr></thead><tbody>${ds.rows.slice(0, 60).map((r) => `<tr class="border-b border-slate-800/60">${ds.headers.slice(0, 7).map((_, ci) => `<td class="p-1.5">${r[ci] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}`;
+    }
+
+    function renderVskDashboardPanel() {
+      const box = document.getElementById('vskDashBody');
+      if (!box) return;
+      const list = masterData || [];
+      const mobOk = list.filter((s) => String(s.newMobile || s.mobile || '').replace(/\D/g, '').length === 10).length;
+      const attOk = list.filter((s) => Boolean(s.workDays || s.presDays)).length;
+      const percOk = list.filter((s) => Boolean(s.newPrevPerc || s.prevPerc)).length;
+      box.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+          <div class="bg-amber-950/40 border border-amber-500/30 rounded-lg p-3"><div class="text-[10px] text-amber-300">Mobile Ready (10-digit)</div><div class="text-xl font-black text-white">${mobOk} / ${list.length}</div></div>
+          <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-lg p-3"><div class="text-[10px] text-emerald-300">Attendance Days Filled</div><div class="text-xl font-black text-emerald-400">${attOk} / ${list.length}</div></div>
+          <div class="bg-pink-950/40 border border-pink-500/30 rounded-lg p-3"><div class="text-[10px] text-pink-300">Exam % Recorded (Xamta)</div><div class="text-xl font-black text-pink-300">${percOk} / ${list.length}</div></div>
+        </div>`;
+    }
           }).catch(() => {});
         };
         if (typeof google !== 'undefined' && google.script) {
@@ -826,6 +997,131 @@
               toast(`📊 GSSP Smart-Diff: ${ex.summary.map((s) => `${s.sheet} (+${s.inserted}/~${s.updated})`).join(', ')}`);
             }
             loadGsspExtras();
+
+    let activePortalDash = 'all';
+    let activeSsaExtraTab = 'summary';
+
+    function switchPortalDashTab(pid) {
+      activePortalDash = pid || 'all';
+      document.querySelectorAll('#portalDashTabs button').forEach((b) => {
+        b.className = b.dataset.pdash === activePortalDash
+          ? 'px-3 py-1.5 rounded-lg bg-[#38bdf8] text-slate-950 text-xs font-bold'
+          : 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold hover:bg-slate-700';
+      });
+      document.querySelectorAll('.dash-all-only').forEach((el) => {
+        el.style.display = activePortalDash === 'all' ? '' : 'none';
+      });
+      const gsspP = document.getElementById('gsspLiveDashboardPanel');
+      const ssaP = document.getElementById('ssaLiveDashboardPanel');
+      const udiseP = document.getElementById('udiseLiveDashboardPanel');
+      const vskP = document.getElementById('vskLiveDashboardPanel');
+      if (gsspP) gsspP.style.display = (activePortalDash === 'all' || activePortalDash === 'digital_gujarat') ? '' : 'none';
+      if (ssaP) ssaP.style.display = (activePortalDash === 'all' || activePortalDash === 'ss_gujarat') ? '' : 'none';
+      if (udiseP) udiseP.style.display = (activePortalDash === 'all' || activePortalDash === 'udise') ? '' : 'none';
+      if (vskP) vskP.style.display = (activePortalDash === 'vsk') ? '' : 'none';
+      renderSsaDashboardPanel();
+      renderUdiseDashboardPanel();
+      renderVskDashboardPanel();
+    }
+
+    function switchSsaExtraTab(tabName) {
+      activeSsaExtraTab = tabName || 'summary';
+      document.querySelectorAll('#ssaListTabs button').forEach((b) => {
+        b.className = b.dataset.ssatab === activeSsaExtraTab
+          ? 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold'
+          : 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-bold';
+      });
+      renderSsaDashboardPanel();
+    }
+
+    function renderSsaDashboardPanel() {
+      const box = document.getElementById('ssaExtraBody');
+      if (!box) return;
+      const list = masterData || [];
+      const ssaOk = list.filter((s) => String(s.ssa || '').replace(/\D/g, '').length >= 14).length;
+      const ssaMiss = list.length - ssaOk;
+      const cwsnRows = gsspExtrasData['SSA_CWSN_Report']?.rows || [];
+      const extraRows = gsspExtrasData['SSA_Master_Extra']?.rows || [];
+
+      document.querySelectorAll('#ssaListTabs button').forEach((b) => {
+        const t = b.dataset.ssatab;
+        const base = b.textContent.replace(/\s*\(\d+\)$/, '');
+        const cnt = t === 'SSA_CWSN_Report' ? cwsnRows.length : (t === 'SSA_Master_Extra' ? extraRows.length : (t === 'teachers' ? teachersData.length : 0));
+        b.textContent = cnt > 0 ? `${base} (${cnt})` : base;
+      });
+
+      if (activeSsaExtraTab === 'summary') {
+        const byStd = {};
+        const byCat = {};
+        list.forEach((s) => {
+          const st = String(s.std || 'Unassigned').trim() || 'Unassigned';
+          byStd[st] = (byStd[st] || 0) + 1;
+          const cat = String(s.category || 'Other').trim() || 'Other';
+          byCat[cat] = (byCat[cat] || 0) + 1;
+        });
+        const stdCards = Object.keys(byStd).sort((a, b) => (parseInt(a, 10) || 99) - (parseInt(b, 10) || 99))
+          .map((st) => `<button onclick="document.getElementById('filterGrade').value='${st}';applyFilters();switchTab('master');" class="bg-slate-900/80 hover:bg-emerald-950/60 border border-slate-700 rounded-lg px-2.5 py-1.5 text-left"><div class="text-[10px] text-emerald-300">Std ${st}</div><div class="text-sm font-black text-white">${byStd[st]}</div></button>`).join('');
+        const catBadges = Object.entries(byCat).map(([c, n]) => `<span class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200">${c}: <b>${n}</b></span>`).join('');
+        box.innerHTML = `
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+            <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-lg p-2.5"><div class="text-[10px] text-emerald-300">Total SSA Students</div><div class="text-lg font-black text-white">${ssaOk} <span class="text-[10px] text-slate-400">/ ${list.length}</span></div></div>
+            <div class="bg-rose-950/40 border border-rose-500/30 rounded-lg p-2.5"><div class="text-[10px] text-rose-300">Missing SSA Code</div><div class="text-lg font-black text-rose-400">${ssaMiss}</div></div>
+            <div class="bg-amber-950/40 border border-amber-500/30 rounded-lg p-2.5"><div class="text-[10px] text-amber-300">CWSN Students</div><div class="text-lg font-black text-amber-300">${cwsnRows.length}</div></div>
+            <div class="bg-indigo-950/40 border border-indigo-500/30 rounded-lg p-2.5"><div class="text-[10px] text-indigo-300">Teachers / Staff</div><div class="text-lg font-black text-indigo-300">${teachersData.length}</div></div>
+          </div>
+          <div class="text-[11px] text-slate-400 mb-1.5">Class-wise Breakdown (Click Std to view in Master Grid):</div>
+          <div class="grid grid-cols-3 md:grid-cols-6 gap-1.5 mb-3">${stdCards}</div>
+          <div class="flex flex-wrap gap-1.5">${catBadges}</div>`;
+        return;
+      }
+      if (activeSsaExtraTab === 'teachers') {
+        box.innerHTML = teachersData.length
+          ? `<table class="w-full text-left border-collapse"><thead><tr class="border-b border-slate-700 text-slate-300"><th class="p-1.5">#</th><th class="p-1.5">Name</th><th class="p-1.5">Role</th><th class="p-1.5">Mobile</th><th class="p-1.5">Subjects</th></tr></thead><tbody>${teachersData.map((t, i) => `<tr class="border-b border-slate-800/60"><td class="p-1.5">${i + 1}</td><td class="p-1.5 font-semibold text-white">${t.name || '-'}</td><td class="p-1.5">${t.role || '-'}</td><td class="p-1.5">${t.mobile || '-'}</td><td class="p-1.5">${t.subjects || '-'}</td></tr>`).join('')}</tbody></table>`
+          : '<p class="text-slate-400 py-2">No teachers synced yet — click Sync SS Gujarat.</p>';
+        return;
+      }
+      const ds = gsspExtrasData[activeSsaExtraTab];
+      if (!ds || !ds.rows?.length) {
+        box.innerHTML = '<p class="text-slate-400 py-2">આ ટેબમાં હાલ કોઈ રેકોર્ડ નથી — Sync SS Gujarat ચલાવો.</p>';
+        return;
+      }
+      const hdrs = (ds.headers || []).slice(0, 8);
+      box.innerHTML = `<table class="w-full text-left border-collapse"><thead><tr>${hdrs.map((h) => `<th class="p-1.5 border-b border-slate-700 text-slate-300">${h}</th>`).join('')}</tr></thead><tbody>${ds.rows.slice(0, 150).map((r) => `<tr class="border-b border-slate-800/60">${hdrs.map((_, ci) => `<td class="p-1.5">${r[ci] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    }
+
+    function renderUdiseDashboardPanel() {
+      const box = document.getElementById('udiseDashBody');
+      if (!box) return;
+      const list = masterData || [];
+      const penOk = list.filter((s) => String(s.pen || '').replace(/\D/g, '').length >= 11).length;
+      const apaarOk = list.filter((s) => /generat|yes|verif/i.test(s.apaarStatus || '')).length;
+      const aaOk = list.filter((s) => /yes|verif|valid/i.test(s.aadharStatus || '')).length;
+      const uk = portalKpis.udise || {};
+      const ds = gsspExtrasData['UDISE_Master_Extra'];
+      box.innerHTML = `
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+          <div class="bg-blue-950/40 border border-blue-500/30 rounded-lg p-2.5"><div class="text-[10px] text-blue-300">PEN Ready</div><div class="text-lg font-black text-white">${penOk} <span class="text-[10px] text-slate-400">/ ${list.length}</span></div></div>
+          <div class="bg-amber-950/40 border border-amber-500/30 rounded-lg p-2.5"><div class="text-[10px] text-amber-300">APAAR Generated</div><div class="text-lg font-black text-amber-300">${apaarOk}</div></div>
+          <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-lg p-2.5"><div class="text-[10px] text-emerald-300">Aadhaar Verified</div><div class="text-lg font-black text-emerald-400">${aaOk}</div></div>
+          <div class="bg-slate-900/70 border border-slate-700 rounded-lg p-2.5"><div class="text-[10px] text-slate-300">Prog / Certify</div><div class="text-xs font-bold text-sky-300 mt-1">${uk.progressionStatus || '-'} / ${uk.certifyStatus || '-'}</div></div>
+        </div>
+        ${ds?.rows?.length ? `<div class="text-[11px] text-slate-400 mb-1">UDISE+ Full JSON Extra (${ds.rows.length} rows)</div><table class="w-full text-left border-collapse"><thead><tr>${ds.headers.slice(0, 7).map((h) => `<th class="p-1.5 border-b border-slate-700">${h}</th>`).join('')}</tr></thead><tbody>${ds.rows.slice(0, 60).map((r) => `<tr class="border-b border-slate-800/60">${ds.headers.slice(0, 7).map((_, ci) => `<td class="p-1.5">${r[ci] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}`;
+    }
+
+    function renderVskDashboardPanel() {
+      const box = document.getElementById('vskDashBody');
+      if (!box) return;
+      const list = masterData || [];
+      const mobOk = list.filter((s) => String(s.newMobile || s.mobile || '').replace(/\D/g, '').length === 10).length;
+      const attOk = list.filter((s) => Boolean(s.workDays || s.presDays)).length;
+      const percOk = list.filter((s) => Boolean(s.newPrevPerc || s.prevPerc)).length;
+      box.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+          <div class="bg-amber-950/40 border border-amber-500/30 rounded-lg p-3"><div class="text-[10px] text-amber-300">Mobile Ready (10-digit)</div><div class="text-xl font-black text-white">${mobOk} / ${list.length}</div></div>
+          <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-lg p-3"><div class="text-[10px] text-emerald-300">Attendance Days Filled</div><div class="text-xl font-black text-emerald-400">${attOk} / ${list.length}</div></div>
+          <div class="bg-pink-950/40 border border-pink-500/30 rounded-lg p-3"><div class="text-[10px] text-pink-300">Exam % Recorded (Xamta)</div><div class="text-xl font-black text-pink-300">${percOk} / ${list.length}</div></div>
+        </div>`;
+    }
           }).catch(() => {});
         }
         if (typeof google !== 'undefined' && google.script) {
@@ -1299,6 +1595,9 @@
     function renderGsspExtrasPanel() {
       const box = document.getElementById('gsspExtraBody');
       if (!box) return;
+      if (typeof renderSsaDashboardPanel === 'function') renderSsaDashboardPanel();
+      if (typeof renderUdiseDashboardPanel === 'function') renderUdiseDashboardPanel();
+      if (typeof renderVskDashboardPanel === 'function') renderVskDashboardPanel();
       document.querySelectorAll('#gsspListTabs button').forEach((b) => {
         const cnt = gsspExtrasData[b.dataset.gsheet]?.rows?.length || 0;
         const base = b.textContent.replace(/\s*\(\d+\)$/, '');
@@ -1328,6 +1627,131 @@
     }
 
     loadGsspExtras();
+
+    let activePortalDash = 'all';
+    let activeSsaExtraTab = 'summary';
+
+    function switchPortalDashTab(pid) {
+      activePortalDash = pid || 'all';
+      document.querySelectorAll('#portalDashTabs button').forEach((b) => {
+        b.className = b.dataset.pdash === activePortalDash
+          ? 'px-3 py-1.5 rounded-lg bg-[#38bdf8] text-slate-950 text-xs font-bold'
+          : 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold hover:bg-slate-700';
+      });
+      document.querySelectorAll('.dash-all-only').forEach((el) => {
+        el.style.display = activePortalDash === 'all' ? '' : 'none';
+      });
+      const gsspP = document.getElementById('gsspLiveDashboardPanel');
+      const ssaP = document.getElementById('ssaLiveDashboardPanel');
+      const udiseP = document.getElementById('udiseLiveDashboardPanel');
+      const vskP = document.getElementById('vskLiveDashboardPanel');
+      if (gsspP) gsspP.style.display = (activePortalDash === 'all' || activePortalDash === 'digital_gujarat') ? '' : 'none';
+      if (ssaP) ssaP.style.display = (activePortalDash === 'all' || activePortalDash === 'ss_gujarat') ? '' : 'none';
+      if (udiseP) udiseP.style.display = (activePortalDash === 'all' || activePortalDash === 'udise') ? '' : 'none';
+      if (vskP) vskP.style.display = (activePortalDash === 'vsk') ? '' : 'none';
+      renderSsaDashboardPanel();
+      renderUdiseDashboardPanel();
+      renderVskDashboardPanel();
+    }
+
+    function switchSsaExtraTab(tabName) {
+      activeSsaExtraTab = tabName || 'summary';
+      document.querySelectorAll('#ssaListTabs button').forEach((b) => {
+        b.className = b.dataset.ssatab === activeSsaExtraTab
+          ? 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold'
+          : 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-bold';
+      });
+      renderSsaDashboardPanel();
+    }
+
+    function renderSsaDashboardPanel() {
+      const box = document.getElementById('ssaExtraBody');
+      if (!box) return;
+      const list = masterData || [];
+      const ssaOk = list.filter((s) => String(s.ssa || '').replace(/\D/g, '').length >= 14).length;
+      const ssaMiss = list.length - ssaOk;
+      const cwsnRows = gsspExtrasData['SSA_CWSN_Report']?.rows || [];
+      const extraRows = gsspExtrasData['SSA_Master_Extra']?.rows || [];
+
+      document.querySelectorAll('#ssaListTabs button').forEach((b) => {
+        const t = b.dataset.ssatab;
+        const base = b.textContent.replace(/\s*\(\d+\)$/, '');
+        const cnt = t === 'SSA_CWSN_Report' ? cwsnRows.length : (t === 'SSA_Master_Extra' ? extraRows.length : (t === 'teachers' ? teachersData.length : 0));
+        b.textContent = cnt > 0 ? `${base} (${cnt})` : base;
+      });
+
+      if (activeSsaExtraTab === 'summary') {
+        const byStd = {};
+        const byCat = {};
+        list.forEach((s) => {
+          const st = String(s.std || 'Unassigned').trim() || 'Unassigned';
+          byStd[st] = (byStd[st] || 0) + 1;
+          const cat = String(s.category || 'Other').trim() || 'Other';
+          byCat[cat] = (byCat[cat] || 0) + 1;
+        });
+        const stdCards = Object.keys(byStd).sort((a, b) => (parseInt(a, 10) || 99) - (parseInt(b, 10) || 99))
+          .map((st) => `<button onclick="document.getElementById('filterGrade').value='${st}';applyFilters();switchTab('master');" class="bg-slate-900/80 hover:bg-emerald-950/60 border border-slate-700 rounded-lg px-2.5 py-1.5 text-left"><div class="text-[10px] text-emerald-300">Std ${st}</div><div class="text-sm font-black text-white">${byStd[st]}</div></button>`).join('');
+        const catBadges = Object.entries(byCat).map(([c, n]) => `<span class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200">${c}: <b>${n}</b></span>`).join('');
+        box.innerHTML = `
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+            <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-lg p-2.5"><div class="text-[10px] text-emerald-300">Total SSA Students</div><div class="text-lg font-black text-white">${ssaOk} <span class="text-[10px] text-slate-400">/ ${list.length}</span></div></div>
+            <div class="bg-rose-950/40 border border-rose-500/30 rounded-lg p-2.5"><div class="text-[10px] text-rose-300">Missing SSA Code</div><div class="text-lg font-black text-rose-400">${ssaMiss}</div></div>
+            <div class="bg-amber-950/40 border border-amber-500/30 rounded-lg p-2.5"><div class="text-[10px] text-amber-300">CWSN Students</div><div class="text-lg font-black text-amber-300">${cwsnRows.length}</div></div>
+            <div class="bg-indigo-950/40 border border-indigo-500/30 rounded-lg p-2.5"><div class="text-[10px] text-indigo-300">Teachers / Staff</div><div class="text-lg font-black text-indigo-300">${teachersData.length}</div></div>
+          </div>
+          <div class="text-[11px] text-slate-400 mb-1.5">Class-wise Breakdown (Click Std to view in Master Grid):</div>
+          <div class="grid grid-cols-3 md:grid-cols-6 gap-1.5 mb-3">${stdCards}</div>
+          <div class="flex flex-wrap gap-1.5">${catBadges}</div>`;
+        return;
+      }
+      if (activeSsaExtraTab === 'teachers') {
+        box.innerHTML = teachersData.length
+          ? `<table class="w-full text-left border-collapse"><thead><tr class="border-b border-slate-700 text-slate-300"><th class="p-1.5">#</th><th class="p-1.5">Name</th><th class="p-1.5">Role</th><th class="p-1.5">Mobile</th><th class="p-1.5">Subjects</th></tr></thead><tbody>${teachersData.map((t, i) => `<tr class="border-b border-slate-800/60"><td class="p-1.5">${i + 1}</td><td class="p-1.5 font-semibold text-white">${t.name || '-'}</td><td class="p-1.5">${t.role || '-'}</td><td class="p-1.5">${t.mobile || '-'}</td><td class="p-1.5">${t.subjects || '-'}</td></tr>`).join('')}</tbody></table>`
+          : '<p class="text-slate-400 py-2">No teachers synced yet — click Sync SS Gujarat.</p>';
+        return;
+      }
+      const ds = gsspExtrasData[activeSsaExtraTab];
+      if (!ds || !ds.rows?.length) {
+        box.innerHTML = '<p class="text-slate-400 py-2">આ ટેબમાં હાલ કોઈ રેકોર્ડ નથી — Sync SS Gujarat ચલાવો.</p>';
+        return;
+      }
+      const hdrs = (ds.headers || []).slice(0, 8);
+      box.innerHTML = `<table class="w-full text-left border-collapse"><thead><tr>${hdrs.map((h) => `<th class="p-1.5 border-b border-slate-700 text-slate-300">${h}</th>`).join('')}</tr></thead><tbody>${ds.rows.slice(0, 150).map((r) => `<tr class="border-b border-slate-800/60">${hdrs.map((_, ci) => `<td class="p-1.5">${r[ci] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    }
+
+    function renderUdiseDashboardPanel() {
+      const box = document.getElementById('udiseDashBody');
+      if (!box) return;
+      const list = masterData || [];
+      const penOk = list.filter((s) => String(s.pen || '').replace(/\D/g, '').length >= 11).length;
+      const apaarOk = list.filter((s) => /generat|yes|verif/i.test(s.apaarStatus || '')).length;
+      const aaOk = list.filter((s) => /yes|verif|valid/i.test(s.aadharStatus || '')).length;
+      const uk = portalKpis.udise || {};
+      const ds = gsspExtrasData['UDISE_Master_Extra'];
+      box.innerHTML = `
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+          <div class="bg-blue-950/40 border border-blue-500/30 rounded-lg p-2.5"><div class="text-[10px] text-blue-300">PEN Ready</div><div class="text-lg font-black text-white">${penOk} <span class="text-[10px] text-slate-400">/ ${list.length}</span></div></div>
+          <div class="bg-amber-950/40 border border-amber-500/30 rounded-lg p-2.5"><div class="text-[10px] text-amber-300">APAAR Generated</div><div class="text-lg font-black text-amber-300">${apaarOk}</div></div>
+          <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-lg p-2.5"><div class="text-[10px] text-emerald-300">Aadhaar Verified</div><div class="text-lg font-black text-emerald-400">${aaOk}</div></div>
+          <div class="bg-slate-900/70 border border-slate-700 rounded-lg p-2.5"><div class="text-[10px] text-slate-300">Prog / Certify</div><div class="text-xs font-bold text-sky-300 mt-1">${uk.progressionStatus || '-'} / ${uk.certifyStatus || '-'}</div></div>
+        </div>
+        ${ds?.rows?.length ? `<div class="text-[11px] text-slate-400 mb-1">UDISE+ Full JSON Extra (${ds.rows.length} rows)</div><table class="w-full text-left border-collapse"><thead><tr>${ds.headers.slice(0, 7).map((h) => `<th class="p-1.5 border-b border-slate-700">${h}</th>`).join('')}</tr></thead><tbody>${ds.rows.slice(0, 60).map((r) => `<tr class="border-b border-slate-800/60">${ds.headers.slice(0, 7).map((_, ci) => `<td class="p-1.5">${r[ci] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}`;
+    }
+
+    function renderVskDashboardPanel() {
+      const box = document.getElementById('vskDashBody');
+      if (!box) return;
+      const list = masterData || [];
+      const mobOk = list.filter((s) => String(s.newMobile || s.mobile || '').replace(/\D/g, '').length === 10).length;
+      const attOk = list.filter((s) => Boolean(s.workDays || s.presDays)).length;
+      const percOk = list.filter((s) => Boolean(s.newPrevPerc || s.prevPerc)).length;
+      box.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+          <div class="bg-amber-950/40 border border-amber-500/30 rounded-lg p-3"><div class="text-[10px] text-amber-300">Mobile Ready (10-digit)</div><div class="text-xl font-black text-white">${mobOk} / ${list.length}</div></div>
+          <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-lg p-3"><div class="text-[10px] text-emerald-300">Attendance Days Filled</div><div class="text-xl font-black text-emerald-400">${attOk} / ${list.length}</div></div>
+          <div class="bg-pink-950/40 border border-pink-500/30 rounded-lg p-3"><div class="text-[10px] text-pink-300">Exam % Recorded (Xamta)</div><div class="text-xl font-black text-pink-300">${percOk} / ${list.length}</div></div>
+        </div>`;
+    }
 
     function renderGssp5Stages(s) {
       const s1 = Boolean(s.ssa || s.name);
