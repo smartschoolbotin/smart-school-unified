@@ -90,8 +90,23 @@
     return { headers, rows };
   }
 
+  function navigateViaGsspMenu(postBackTarget, textRegex, fallbackUrl) {
+    const links = Array.from(document.querySelectorAll('#NavbarMainUl a, nav a'));
+    const match = links.find((a) =>
+      (postBackTarget && ((a.href || '').includes(postBackTarget) || (a.getAttribute('onclick') || '').includes(postBackTarget))) ||
+      (textRegex && textRegex.test((a.innerText || '').trim()))
+    );
+    if (match) { match.click(); return true; }
+    if (postBackTarget && typeof window.__doPostBack === 'function') {
+      window.__doPostBack(postBackTarget, '');
+      return true;
+    }
+    if (fallbackUrl) { window.location.href = fallbackUrl; return true; }
+    return false;
+  }
+
   const GSSP_EXTRA_TARGETS = [
-    { key: 'dashboardCards', label: 'Dashboard Pre-Metric', directUrl: 'https://gssp.gujarat.gov.in/sjedapp/dashboardprinci.aspx' },
+    { key: 'dashboardCards', label: 'Dashboard Pre-Metric', postBack: 'ctl00$Id642440' },
     { key: 'pfmsDetails', label: 'PFMS Reject/Accept', postBack: 'ctl00$Id78381309' },
     { key: 'billUtr', label: 'PFMS Bill UTR', postBack: 'ctl00$Id78391309' },
     { key: 'invalidBank', label: 'Invalid Bank Accounts', postBack: 'ctl00$Id60567656765' },
@@ -418,8 +433,8 @@
         return;
       }
       if (!hrefLower.includes('studentdatashow')) {
-        window.SSUSelectorEngine.showStatusPill('🚀 Login Detected! Opening Student Data Show...', 'info');
-        window.location.href = 'https://gssp.gujarat.gov.in/sjedapp/studentdatashow.aspx';
+        window.SSUSelectorEngine.showStatusPill('🚀 Login Detected! Opening Reports -> School Student Data...', 'info');
+        navigateViaGsspMenu('ctl00$Id60667666766', /^school\s*student\s*data$/i, 'https://gssp.gujarat.gov.in/sjedapp/studentdatashow.aspx');
         return;
       }
       const cfg = await getConfig();
@@ -486,9 +501,9 @@
 
     if (msg.autoNavigate !== false && !hrefLower.includes('studentdatashow')) {
       if (kpis) chrome.runtime.sendMessage({ type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: [], kpis });
-      window.SSUSelectorEngine.showStatusPill('🚀 Login Detected! Opening Student Data Show...', 'info');
+      window.SSUSelectorEngine.showStatusPill('🚀 Login Detected! Opening Reports -> School Student Data...', 'info');
       await chrome.storage.local.set({ ssu_gssp_auto_start: true });
-      window.location.href = 'https://gssp.gujarat.gov.in/sjedapp/studentdatashow.aspx';
+      navigateViaGsspMenu('ctl00$Id60667666766', /^school\s*student\s*data$/i, 'https://gssp.gujarat.gov.in/sjedapp/studentdatashow.aspx');
       return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Navigating to Student Data Show...' };
     }
 
@@ -585,8 +600,8 @@
 
     // 1. If not on Student List or Student Entry Form, auto-navigate to studentdatashow.aspx
     if (!activeTabEl && !hrefLower.includes('studentdatashow')) {
-      E.showStatusPill(`🚀 ${stu.name || 'Student'} માટે Student Data Show ખોલી રહ્યા છીએ...`, 'info');
-      window.location.href = 'https://gssp.gujarat.gov.in/sjedapp/studentdatashow.aspx';
+      E.showStatusPill(`🚀 ${stu.name || 'Student'} માટે School Student Data ખોલી રહ્યા છીએ...`, 'info');
+      navigateViaGsspMenu('ctl00$Id60667666766', /^school\s*student\s*data$/i, 'https://gssp.gujarat.gov.in/sjedapp/studentdatashow.aspx');
       return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Navigating to Student Data Show...' };
     }
 
