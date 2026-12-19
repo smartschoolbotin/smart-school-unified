@@ -44,9 +44,13 @@ async function ensureOrOpenPortalTab(portalId, callerTabId = null) {
     }
   }
   try {
-    const curWin = callerTabId
+    let curWin = callerTabId
       ? await chrome.windows.get((await chrome.tabs.get(callerTabId)).windowId)
       : await chrome.windows.getCurrent();
+    if (!curWin || curWin.type === 'popup') {
+      const normals = await chrome.windows.getAll({ windowTypes: ['normal'] });
+      if (normals && normals.length > 0) curWin = normals[0];
+    }
     const w = curWin.width || 1366;
     const h = curWin.height || 768;
     const left = curWin.left || 0;
@@ -82,7 +86,10 @@ function sendMessageToTab(tabId, payload) {
   });
 }
 
+let activeWorkflowSeq = 0;
+
 async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0, closeAfterSync = true, callerTabId = null }) {
+  const mySeq = ++activeWorkflowSeq;
   if (portalId === 'digital_gujarat') {
     await chrome.storage.local.remove(['ssu_gssp_omni', 'ssu_gssp_omni_done', 'ssu_gssp_push_state']);
     if (mode === 'sync') {
@@ -99,6 +106,9 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
   let lastState = 'waiting';
 
   while (Date.now() - started < maxWaitMs) {
+    if (mySeq !== activeWorkflowSeq) {
+      return { ok: false, portalId, error: 'Replaced by newer sync request.' };
+    }
     // Check tab still exists
     const tabStillOpen = await chrome.tabs.get(tabId).catch(() => null);
     if (!tabStillOpen) {

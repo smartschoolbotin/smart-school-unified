@@ -589,11 +589,17 @@
     }
 
     async function smartSyncPortal(portalId) {
-      if (!(await ensureExtConnected(portalId))) return;
       const ov = document.getElementById('portalSyncOverlay');
       if (ov) {
-        document.getElementById('syncOverlayTitle').textContent = `⏳ Syncing ${portalId.toUpperCase()}...`;
+        document.getElementById('syncOverlayTitle').textContent = `⏳ Connecting ${portalId.toUpperCase()}...`;
         ov.style.display = 'flex';
+      }
+      if (!(await ensureExtConnected(portalId))) {
+        if (ov) ov.style.display = 'none';
+        return;
+      }
+      if (ov) {
+        document.getElementById('syncOverlayTitle').textContent = `⏳ Syncing ${portalId.toUpperCase()}...`;
       }
       toast(`Opening ${portalId}... Login & OTP પૂર્ણ કરો, પહેલા Dropdowns અને પછી Live Data Sync થશે!`);
       const resp = await callExt('SMART_SYNC_PORTAL', { portalId, closeAfterSync: true }, 240000);
