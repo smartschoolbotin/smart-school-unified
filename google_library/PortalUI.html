@@ -120,6 +120,8 @@
             <option value="pfmsRejected">❌ Bank / PFMS Rejected</option>
             <option value="gsspEntryPending">⏳ GSSP Entry Pending (1-2)</option>
             <option value="paymentDone">✅ Payment Done</option>
+            <option value="leftSchool">🚪 Left School (GSSP Only)</option>
+            <option value="ssaUdiseDiff">⚠️ SSA ↔ UDISE+ Mismatch</option>
           </select>
         </div>
         <div class="table-wrapper flex-1">
@@ -1281,6 +1283,23 @@
       applyFilters();
     }
 
+    function isLeftSchoolRow(s) {
+      if (!s) return false;
+      if (s.rosterStatus === 'LEFT_SCHOOL') return true;
+      return /LEFT_SCHOOL|\[LEFT\]|\bLC\b/i.test(String(s.syncFlag || ''));
+    }
+
+    function isSsaUdiseDiffRow(s) {
+      if (!s || isLeftSchoolRow(s)) return false;
+      if (s.rosterStatus === 'SSA_UDISE_MISMATCH') return true;
+      const sf = String(s.syncFlag || '');
+      if (/\[SSA\]/i.test(sf) && /\[NO_UDISE\]/i.test(sf)) return true;
+      if (/\[UDISE\]/i.test(sf) && /\[NO_SSA\]/i.test(sf)) return true;
+      const hasPen = String(s.pen || '').replace(/\D/g, '').length >= 11;
+      const hasSsa = String(s.ssa || '').replace(/\D/g, '').length >= 10;
+      return (hasPen || hasSsa) && (hasPen !== hasSsa);
+    }
+
     function applyFilters() {
       const q = (document.getElementById('filterSearch').value || '').toLowerCase();
       const g = (document.getElementById('filterGrade').value || 'all').toLowerCase();
@@ -1289,7 +1308,7 @@
         if (currentUserRole === 'Teacher' && String(s.std || '').toLowerCase() !== currentTeacherGrade.toLowerCase()) return false;
         if (g !== 'all' && String(s.std || '').toLowerCase() !== g) return false;
         if (q && !`${s.name} ${s.pen} ${s.ssa} ${s.newMobile || s.mobile}`.toLowerCase().includes(q)) return false;
-        if (st === 'botReady' && s.syncFlag !== 'PENDING_FOR_PORTAL') return false;
+        if (st === 'botReady' && (s.syncFlag !== 'PENDING_FOR_PORTAL' || isLeftSchoolRow(s))) return false;
         if (st === 'newBal12' && !(/bal|bv|^0$|^1$|^2$/i.test(String(s.std || '').replace(/std|class|\s/gi, '')) && !s.ssa)) return false;
         if (st === 'transferIn' && s.ssaEntryType !== 'TRANSFER_IN') return false;
         if (st === 'updateExisting' && !s.ssa) return false;
@@ -1301,13 +1320,16 @@
         }
         if (st === 'pendingNpci' && (!/error|fail|reject/i.test(s.accStatus || '') && /yes|active/i.test(s.npci || ''))) return false;
         if (st === 'pfmsRejected' && !/reject|fail|error|invalid/i.test(`${s.pfms || ''} ${s.accStatus || ''} ${s.errorMsg || ''}`)) return false;
-        if (st === 'gsspEntryPending' && /yes|done|complete/i.test(s.entryDone || '')) return false;
+        if (st === 'gsspEntryPending' && (/yes|done|complete/i.test(s.entryDone || '') || isLeftSchoolRow(s))) return false;
         if (st === 'readyGsspNew') {
+          if (isLeftSchoolRow(s)) return false;
           const hasSsa = String(s.ssa || '').replace(/\D/g, '').length >= 14;
           const inGssp = /yes|done|complete/i.test(s.entryDone || '') || /accept|approv|paid|submi/i.test(s.pfms || '');
           if (!hasSsa || inGssp) return false;
         }
         if (st === 'paymentDone' && !/accept|approv|success|paid|disburs/i.test(s.pfms || '')) return false;
+        if (st === 'leftSchool' && !isLeftSchoolRow(s)) return false;
+        if (st === 'ssaUdiseDiff' && !isSsaUdiseDiffRow(s)) return false;
         return true;
       });
       renderMasterTable(); renderBulkTable(); renderAuditAndCrm(); renderIntelligenceDashboard();
@@ -1317,7 +1339,7 @@
     }
 
     function renderIntelligenceDashboard() {
-      const list = filteredData || [];
+      const list = (filteredData || []).filter((s) => !isLeftSchoolRow(s));
       const total = list.length || 1;
       let payApproved = 0, payPending = 0, payError = 0, payReady = 0;
       let udiseDone = 0, ssaDone = 0, gsspDone = 0, apaarDone = 0, mobileDone = 0;
@@ -1412,6 +1434,7 @@
       const hasSsa = String(s.ssa || '').replace(/\D/g, '').length >= 10;
       if (hasPen) done.push('PEN'); else { miss.push('PEN'); cats.push('pen'); }
       if (hasSsa) done.push('SSA'); else { miss.push('SSA'); cats.push('pen'); }
+      if (isLeftSchoolRow(s)) { miss.push('Left School (GSSP Only)'); cats.push('mismatch'); }
       if (hasPen !== hasSsa) { miss.push(hasPen ? 'SSA Missing (PEN OK)' : 'PEN Missing (SSA OK)'); cats.push('mismatch'); }
       if ((s.newUidName || s.aadharNo) && !/yes|verif|valid/i.test(s.aadharStatus || '')) { miss.push('Aadhaar Name OK • Status NO'); cats.push('mismatch'); }
       if (/reject|fail|error|invalid/i.test(`${s.pfms || ''} ${s.accStatus || ''} ${s.errorMsg || ''}`)) { miss.push('Bank/PFMS Rejected'); cats.push('mismatch'); }
@@ -1871,7 +1894,13 @@
         <tr>
           <td class="sticky-col-1"><button onclick="openEdit(${i})" class="px-2 py-1 bg-slate-800 rounded text-sky-400">✎</button></td>
           <td class="sticky-col-2 font-semibold"><button onclick="openStudentProfile360(${i})" class="text-sky-300 hover:underline text-left">${s.name || '-'}</button></td>
-          <td><span class="status-badge ${s.syncFlag === 'SYNCED' ? 'bg-green' : 'bg-red'}">${s.syncFlag || 'Draft'}</span></td>
+          <td>${isLeftSchoolRow(s)
+            ? '<span class="status-badge bg-amber-600/80 text-white">🚪 Left School (GSSP Only)</span>'
+            : (isSsaUdiseDiffRow(s)
+              ? '<span class="status-badge bg-rose-600/80 text-white">⚠️ SSA↔UDISE</span>'
+              : (String(s.syncFlag || '').includes('SYNCED')
+                ? '<span class="status-badge bg-green">✅ Active</span>'
+                : `<span class="status-badge bg-red">${s.syncFlag || 'Draft'}</span>`))}</td>
           <td>${s.std || '-'}</td>
           <td class="font-mono text-sky-300">${s.pen || '-'}</td>
           <td class="font-mono text-slate-300">${s.ssa || '-'}</td>

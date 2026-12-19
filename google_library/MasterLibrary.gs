@@ -460,11 +460,39 @@ function normalizeClassSheetName_(clsRaw, fallback) {
   return c.indexOf("Class ") === 0 ? c : ("Class " + c);
 }
 
+function mergePortalSyncFlag_(oldFlag, addTags, removeTags, timestamp) {
+  var base = String(oldFlag || "");
+  var tags = {};
+  var m = base.match(/\[[A-Z0-9_]+\]/g) || [];
+  for (var i = 0; i < m.length; i++) tags[m[i]] = true;
+  (removeTags || []).forEach(function (t) { delete tags[t]; });
+  (addTags || []).forEach(function (t) { tags[t] = true; });
+  var tagStr = Object.keys(tags).join(" ");
+  return "SYNCED_" + timestamp + (tagStr ? " " + tagStr : "");
+}
+
 function upsertStudentsByClass(students, payloadClassName) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var classGroups = {};
+  var srcPortal = String(payloadClassName || "").toLowerCase().trim();
+  if (!srcPortal && students && students.length > 0 && students[0].sourcePortal) {
+    srcPortal = String(students[0].sourcePortal || "").toLowerCase().trim();
+  }
+  var isFullRosterSync = (srcPortal === "ss_gujarat" || srcPortal === "udise") && students.length >= 15;
+  var portalTag = srcPortal === "ss_gujarat" ? "[SSA]" : (srcPortal === "udise" ? "[UDISE]" : (srcPortal === "digital_gujarat" ? "[GSSP]" : ""));
+  var clearTags = srcPortal === "ss_gujarat" ? ["[NO_SSA]", "[LEFT_SCHOOL]"] : (srcPortal === "udise" ? ["[NO_UDISE]", "[LEFT_SCHOOL]"] : []);
+  var seenSsa = {};
+  var seenPen = {};
+  var seenNames = {};
+  var normNameGlobal = function (n) { return String(n || "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
 
   students.forEach(function (s) {
+    var cs = String(s.ssa || s.ssaCode || "").replace(/\D/g, '');
+    var cp = String(s.pen || "").replace(/\D/g, '');
+    var cn = normNameGlobal(s.name);
+    if (cs.length > 5) seenSsa[cs] = true;
+    if (cp.length > 5) seenPen[cp] = true;
+    if (cn.length > 3) seenNames[cn] = true;
     var cName = normalizeClassSheetName_(s.stdClass || s.std || "", payloadClassName);
     if (!classGroups[cName]) classGroups[cName] = [];
     classGroups[cName].push(s);
@@ -525,7 +553,7 @@ function upsertStudentsByClass(students, payloadClassName) {
         s.errorMsg || "", s.entryDate || "", s.category || "", s.caste || "",
         s.bankAcc ? "'" + String(s.bankAcc).replace(/^'/, '') : "", s.bankName || "", s.bankIfsc || "",
         s.bankBranch || "", s.habitation || "", s.dob || "", s.gender || "", s.income || "",
-        s.occupation || "", "SYNCED_" + timestamp, ""
+        s.occupation || "", mergePortalSyncFlag_("", portalTag ? [portalTag] : [], [], timestamp), ""
       ];
       while (newRow.length < FULL_HEADERS.length) newRow.push("");
       newRow[44] = cleanPen ? "'" + cleanPen : "";
@@ -553,6 +581,7 @@ function upsertStudentsByClass(students, payloadClassName) {
 
         if (isChanged) {
           for (var c2 = 0; c2 < 26; c2++) { if (newRow[c2] === "") newRow[c2] = oldRow[c2]; }
+          newRow[26] = mergePortalSyncFlag_(oldRow[26], portalTag ? [portalTag] : [], clearTags, timestamp);
           newRow[27] = oldRow[27];
           for (var ex = 28; ex < 44; ex++) newRow[ex] = oldRow[ex];
           if (!newRow[44]) newRow[44] = oldRow[44];
@@ -561,7 +590,7 @@ function upsertStudentsByClass(students, payloadClassName) {
           existingData[rIdx] = newRow;
           totalUpdated++;
         } else {
-          existingData[rIdx][26] = "SYNCED_" + timestamp;
+          existingData[rIdx][26] = mergePortalSyncFlag_(oldRow[26], portalTag ? [portalTag] : [], clearTags, timestamp);
         }
       } else {
         newRowsToAppend.push(newRow);
@@ -573,13 +602,49 @@ function upsertStudentsByClass(students, payloadClassName) {
     if (newRowsToAppend.length > 0) targetSheet.getRange(existingData.length + 1, 1, newRowsToAppend.length, FULL_HEADERS.length).setValues(newRowsToAppend);
   }
 
-  return { success: true, updated: totalUpdated, inserted: totalInserted };
+  var totalLeftMarked = 0;
+  if (isFullRosterSync) {
+    var missingTag = srcPortal === "ss_gujarat" ? "[NO_SSA]" : "[NO_UDISE]";
+    var removeTag = srcPortal === "ss_gujarat" ? "[SSA]" : "[UDISE]";
+    var allSheets = ss.getSheets();
+    for (var si = 0; si < allSheets.length; si++) {
+      var sName = allSheets[si].getName();
+      if (sName.indexOf("Class") === -1) continue;
+      var sData = allSheets[si].getDataRange().getValues();
+      if (sData.length <= 1) continue;
+      var sChanged = false;
+      for (var ri = 1; ri < sData.length; ri++) {
+        var rSsa = String(sData[ri][2] || "").replace(/\D/g, '');
+        var rPen = sData[ri].length > 44 ? String(sData[ri][44] || "").replace(/\D/g, '') : "";
+        var rNm = normNameGlobal(sData[ri][1]);
+        if (rSsa.length < 6 && rPen.length < 6 && !rNm) continue;
+        var foundInBatch = (rSsa && seenSsa[rSsa]) || (rPen && seenPen[rPen]) || (rNm && seenNames[rNm]);
+        if (!foundInBatch) {
+          var prevFlag = String(sData[ri][26] || "");
+          var hasGssp = prevFlag.indexOf("[GSSP]") > -1 || Boolean(sData[ri][4]) || Boolean(sData[ri][9]);
+          var addArr = [missingTag, "[LEFT_SCHOOL]"];
+          if (hasGssp) addArr.push("[GSSP]");
+          var nextFlag = mergePortalSyncFlag_(prevFlag, addArr, [removeTag], timestamp);
+          if (nextFlag !== prevFlag) {
+            sData[ri][26] = nextFlag;
+            sChanged = true;
+            totalLeftMarked++;
+          }
+        }
+      }
+      if (sChanged) {
+        allSheets[si].getRange(1, 1, sData.length, sData[0].length).setValues(sData);
+      }
+    }
+  }
+
+  return { success: true, updated: totalUpdated, inserted: totalInserted, leftMarked: totalLeftMarked };
 }
 
 function getLiveDashboardData() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheets = ss.getSheets();
-  var summary = { totalStudents: 0, aadharPending: 0, npciPending: 0, bankErrors: 0 };
+  var summary = { totalStudents: 0, leftSchoolCount: 0, aadharPending: 0, npciPending: 0, bankErrors: 0 };
   var recentData = [];
 
   for (var i = 0; i < sheets.length; i++) {
@@ -620,16 +685,27 @@ function getLiveDashboardData() {
         var penClean = penIdx !== -1 ? String(row[penIdx] || "").replace(/\D/g, '') : "";
         if (ssaClean.length < 6 && penClean.length < 6 && !row[1]) continue;
 
-        summary.totalStudents++;
-        var aadharStat = String(row[6] || "").toLowerCase();
-        var npciStat = String(row[8] || "").toLowerCase();
-        var aStat = String(row[12] || "").toLowerCase();
-        if (aadharStat.indexOf("no") > -1 || aadharStat === "") summary.aadharPending++;
-        if (npciStat.indexOf("not") > -1 || npciStat.indexOf("no") > -1 || npciStat === "") summary.npciPending++;
-        if (aStat.indexOf("error") > -1 || aStat.indexOf("fail") > -1 || aStat.indexOf("not") > -1) summary.bankErrors++;
+        var rawSyncFlag = syncIdx !== -1 ? String(row[syncIdx] || "") : "";
+        var syncUpper = rawSyncFlag.toUpperCase();
+        var isLeftSchool = syncUpper.indexOf("LEFT_SCHOOL") > -1 || syncUpper.indexOf("[LEFT]") > -1 || /\bLC\b/.test(syncUpper);
+        var isSsaUdiseDiff = !isLeftSchool && ((syncUpper.indexOf("[SSA]") > -1 && syncUpper.indexOf("[NO_UDISE]") > -1) || (syncUpper.indexOf("[UDISE]") > -1 && syncUpper.indexOf("[NO_SSA]") > -1));
+        var rosterStatus = isLeftSchool ? "LEFT_SCHOOL" : (isSsaUdiseDiff ? "SSA_UDISE_MISMATCH" : "ACTIVE");
+
+        if (isLeftSchool) {
+          summary.leftSchoolCount++;
+        } else {
+          summary.totalStudents++;
+          var aadharStat = String(row[6] || "").toLowerCase();
+          var npciStat = String(row[8] || "").toLowerCase();
+          var aStat = String(row[12] || "").toLowerCase();
+          if (aadharStat.indexOf("no") > -1 || aadharStat === "") summary.aadharPending++;
+          if (npciStat.indexOf("not") > -1 || npciStat.indexOf("no") > -1 || npciStat === "") summary.npciPending++;
+          if (aStat.indexOf("error") > -1 || aStat.indexOf("fail") > -1 || aStat.indexOf("not") > -1) summary.bankErrors++;
+        }
 
         if (recentData.length < 3000) {
           recentData.push({
+            rosterStatus: rosterStatus,
             srNo: row[0],
             name: row[1],
             nameGu: nameGuIdx !== -1 ? String(row[nameGuIdx] || "") : "",
