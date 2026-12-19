@@ -448,13 +448,24 @@ function handlePost(e) {
   }
 }
 
+function normalizeClassSheetName_(clsRaw, fallback) {
+  var c = String(clsRaw || "").trim();
+  if (!c) return fallback || "Portal_Data";
+  var low = c.toLowerCase().replace(/^(std|class|grade)\s*[-.:]?\s*/i, "").trim();
+  if (/^(bv|bal|balvatika|pp1|pp2|pp3|ukg|lkg|kg|kg2|pre)/i.test(low)) return "Class Balvatika";
+  var roman = { i: "1", ii: "2", iii: "3", iv: "4", v: "5", vi: "6", vii: "7", viii: "8", ix: "9", x: "10", xi: "11", xii: "12" };
+  if (roman[low]) return "Class " + roman[low];
+  var num = low.match(/^\d{1,2}$/);
+  if (num) return "Class " + num[0];
+  return c.indexOf("Class ") === 0 ? c : ("Class " + c);
+}
+
 function upsertStudentsByClass(students, payloadClassName) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var classGroups = {};
 
   students.forEach(function (s) {
-    var cls = s.stdClass || s.std || "";
-    var cName = (cls && String(cls).trim() !== "") ? "Class " + String(cls).trim() : (payloadClassName || "Portal_Data");
+    var cName = normalizeClassSheetName_(s.stdClass || s.std || "", payloadClassName);
     if (!classGroups[cName]) classGroups[cName] = [];
     classGroups[cName].push(s);
   });
@@ -486,12 +497,16 @@ function upsertStudentsByClass(students, payloadClassName) {
 
     var uidMap = {};
     var penMap = {};
+    var nameMap = {};
+    var normName = function (n) { return String(n || "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
     if (existingData.length > 1) {
       for (var i = 1; i < existingData.length; i++) {
         var ssa = String(existingData[i][2] || "").replace(/\D/g, '');
         var pen = String(existingData[i][44] || "").replace(/\D/g, '');
+        var nm = normName(existingData[i][1]);
         if (ssa.length > 5) uidMap[ssa] = i;
         if (pen.length > 5) penMap[pen] = i;
+        if (nm.length > 3 && !nameMap.hasOwnProperty(nm)) nameMap[nm] = i;
       }
     }
 
@@ -500,6 +515,7 @@ function upsertStudentsByClass(students, payloadClassName) {
     classStudents.forEach(function (s) {
       var cleanSsa = String(s.ssa || s.ssaCode || "").replace(/\D/g, '');
       var cleanPen = String(s.pen || "").replace(/\D/g, '');
+      var cleanNm = normName(s.name);
       if (cleanSsa.length < 6 && cleanPen.length < 6 && !s.name) return;
 
       var newRow = [
@@ -518,10 +534,16 @@ function upsertStudentsByClass(students, payloadClassName) {
 
       var rIdx = (cleanSsa && uidMap.hasOwnProperty(cleanSsa))
         ? uidMap[cleanSsa]
-        : (cleanPen && penMap.hasOwnProperty(cleanPen) ? penMap[cleanPen] : -1);
+        : (cleanPen && penMap.hasOwnProperty(cleanPen)
+          ? penMap[cleanPen]
+          : (cleanNm && nameMap.hasOwnProperty(cleanNm) ? nameMap[cleanNm] : -1));
 
       if (rIdx !== -1) {
         var oldRow = existingData[rIdx];
+        // Never overwrite a clean DD/MM/YYYY DOB with a masked XX DOB
+        if (newRow[22] && /x/i.test(String(newRow[22])) && oldRow[22] && !/x/i.test(String(oldRow[22]))) {
+          newRow[22] = oldRow[22];
+        }
         var isChanged = false;
         for (var c = 0; c < 26; c++) {
           if (newRow[c] !== "" && String(oldRow[c]) !== String(newRow[c])) { isChanged = true; break; }
@@ -535,6 +557,7 @@ function upsertStudentsByClass(students, payloadClassName) {
           for (var ex = 28; ex < 44; ex++) newRow[ex] = oldRow[ex];
           if (!newRow[44]) newRow[44] = oldRow[44];
           if (!newRow[45]) newRow[45] = oldRow[45];
+          if (!newRow[46]) newRow[46] = oldRow[46];
           existingData[rIdx] = newRow;
           totalUpdated++;
         } else {
