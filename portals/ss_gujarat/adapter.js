@@ -158,6 +158,12 @@
       return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'Waiting for SS Gujarat login...' };
     }
 
+    const syncDoneStore = (await chrome.storage.local.get(['ssu_ssa_sync_done'])).ssu_ssa_sync_done;
+    if (syncDoneStore && (Date.now() - syncDoneStore.at < 20000)) {
+      await chrome.storage.local.remove('ssu_ssa_sync_done');
+      return { ok: true, portalId: PORTAL_ID, count: syncDoneStore.count, mode: syncDoneStore.mode || 'Full' };
+    }
+
     const syncStore = (await chrome.storage.local.get(['ssu_ssa_sync_state'])).ssu_ssa_sync_state;
     const isSyncFresh = syncStore && syncStore.active && (Date.now() - (syncStore.updatedAt || 0) < 45000);
 
@@ -170,7 +176,8 @@
         window.location.href = nextUrl;
         return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Opening CWSNStudentReport.aspx...' };
       }
-      await chrome.storage.local.remove('ssu_ssa_sync_state');
+      await chrome.storage.local.remove(['ssu_ssa_sync_state', 'ssu_gssp_auto_start']);
+      await chrome.storage.local.set({ ssu_ssa_sync_done: { count: syncStore.count || 0, mode: `45-Col + ${tRes.count || 0} Teachers`, at: Date.now() } });
       return { ok: true, portalId: PORTAL_ID, count: syncStore.count || 0, mode: `45-Col + ${tRes.count || 0} Teachers` };
     }
 
@@ -182,9 +189,11 @@
           () => res()
         ));
       }
-      await chrome.storage.local.remove('ssu_ssa_sync_state');
+      await chrome.storage.local.remove(['ssu_ssa_sync_state', 'ssu_gssp_auto_start']);
+      const modeStr = `Full (${syncStore.teachersCount || 0} Teachers, ${rawRows.length} CWSN)`;
+      await chrome.storage.local.set({ ssu_ssa_sync_done: { count: syncStore.count || 0, mode: modeStr, at: Date.now() } });
       window.SSUSelectorEngine.showStatusPill(`🎉 SS Gujarat Full Sync: ${syncStore.count || 0} Students + ${syncStore.teachersCount || 0} Teachers + ${rawRows.length} CWSN!`, 'ok');
-      return { ok: true, portalId: PORTAL_ID, count: syncStore.count || 0, mode: `Full (${syncStore.teachersCount || 0} Teachers, ${rawRows.length} CWSN)` };
+      return { ok: true, portalId: PORTAL_ID, count: syncStore.count || 0, mode: modeStr };
     }
 
     const kpis = scrapeDashboardKpis();
@@ -553,6 +562,17 @@
       return true;
     }
   });
+
+  // Self-driving post-login auto-sync across SS Gujarat pages
+  setTimeout(async () => {
+    const store = await chrome.storage.local.get(['ssu_gssp_auto_start', 'ssu_ssa_sync_state']);
+    const auto = store.ssu_gssp_auto_start;
+    const autoActive = auto === true || (auto && auto.active && (Date.now() - (auto.startedAt || 0) < 600000));
+    const syncFresh = store.ssu_ssa_sync_state?.active && (Date.now() - (store.ssu_ssa_sync_state.updatedAt || 0) < 45000);
+    if (autoActive || syncFresh) {
+      await handleScrape({ autoNavigate: true });
+    }
+  }, 1000);
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => window.SSUSelectorEngine.mountFloatingDock({ portalId: PORTAL_ID, onScrape: handleScrape, onDropdowns: handleScrapeDropdowns, onAutoFill: handleAutoFill }));
