@@ -733,7 +733,7 @@
           byCat[cat] = (byCat[cat] || 0) + 1;
         });
         const stdCards = Object.keys(byStd).sort((a, b) => (parseInt(a, 10) || 99) - (parseInt(b, 10) || 99))
-          .map((st) => `<button onclick="document.getElementById('filterGrade').value='${st}';applyFilters();switchTab('master');" class="bg-slate-900/80 hover:bg-emerald-950/60 border border-slate-700 rounded-lg px-2.5 py-1.5 text-left"><div class="text-[10px] text-emerald-300">Std ${st}</div><div class="text-sm font-black text-white">${byStd[st]}</div></button>`).join('');
+          .map((st) => `<button data-std="${String(st).toLowerCase().replace(/"/g, '&quot;')}" onclick="document.getElementById('filterGrade').value=this.dataset.std;applyFilters();switchTab('master');" class="bg-slate-900/80 hover:bg-emerald-950/60 border border-slate-700 rounded-lg px-2.5 py-1.5 text-left"><div class="text-[10px] text-emerald-300">Std ${st}</div><div class="text-sm font-black text-white">${byStd[st]}</div></button>`).join('');
         const catBadges = Object.entries(byCat).map(([c, n]) => `<span class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200">${c}: <b>${n}</b></span>`).join('');
         box.innerHTML = `
           <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
@@ -1060,7 +1060,7 @@
           byCat[cat] = (byCat[cat] || 0) + 1;
         });
         const stdCards = Object.keys(byStd).sort((a, b) => (parseInt(a, 10) || 99) - (parseInt(b, 10) || 99))
-          .map((st) => `<button onclick="document.getElementById('filterGrade').value='${st}';applyFilters();switchTab('master');" class="bg-slate-900/80 hover:bg-emerald-950/60 border border-slate-700 rounded-lg px-2.5 py-1.5 text-left"><div class="text-[10px] text-emerald-300">Std ${st}</div><div class="text-sm font-black text-white">${byStd[st]}</div></button>`).join('');
+          .map((st) => `<button data-std="${String(st).toLowerCase().replace(/"/g, '&quot;')}" onclick="document.getElementById('filterGrade').value=this.dataset.std;applyFilters();switchTab('master');" class="bg-slate-900/80 hover:bg-emerald-950/60 border border-slate-700 rounded-lg px-2.5 py-1.5 text-left"><div class="text-[10px] text-emerald-300">Std ${st}</div><div class="text-sm font-black text-white">${byStd[st]}</div></button>`).join('');
         const catBadges = Object.entries(byCat).map(([c, n]) => `<span class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200">${c}: <b>${n}</b></span>`).join('');
         box.innerHTML = `
           <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
@@ -1260,6 +1260,7 @@
     }
 
     function loadData() {
+      if (typeof loadGsspExtras === 'function') loadGsspExtras();
       if (typeof google !== 'undefined' && google.script) {
         google.script.run.withSuccessHandler(processData).getLiveDashboardData();
       } else {
@@ -1310,6 +1311,9 @@
         return true;
       });
       renderMasterTable(); renderBulkTable(); renderAuditAndCrm(); renderIntelligenceDashboard();
+      if (typeof renderSsaDashboardPanel === 'function') renderSsaDashboardPanel();
+      if (typeof renderUdiseDashboardPanel === 'function') renderUdiseDashboardPanel();
+      if (typeof renderVskDashboardPanel === 'function') renderVskDashboardPanel();
     }
 
     function renderIntelligenceDashboard() {
@@ -1690,7 +1694,7 @@
           byCat[cat] = (byCat[cat] || 0) + 1;
         });
         const stdCards = Object.keys(byStd).sort((a, b) => (parseInt(a, 10) || 99) - (parseInt(b, 10) || 99))
-          .map((st) => `<button onclick="document.getElementById('filterGrade').value='${st}';applyFilters();switchTab('master');" class="bg-slate-900/80 hover:bg-emerald-950/60 border border-slate-700 rounded-lg px-2.5 py-1.5 text-left"><div class="text-[10px] text-emerald-300">Std ${st}</div><div class="text-sm font-black text-white">${byStd[st]}</div></button>`).join('');
+          .map((st) => `<button data-std="${String(st).toLowerCase().replace(/"/g, '&quot;')}" onclick="document.getElementById('filterGrade').value=this.dataset.std;applyFilters();switchTab('master');" class="bg-slate-900/80 hover:bg-emerald-950/60 border border-slate-700 rounded-lg px-2.5 py-1.5 text-left"><div class="text-[10px] text-emerald-300">Std ${st}</div><div class="text-sm font-black text-white">${byStd[st]}</div></button>`).join('');
         const catBadges = Object.entries(byCat).map(([c, n]) => `<span class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200">${c}: <b>${n}</b></span>`).join('');
         box.innerHTML = `
           <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
