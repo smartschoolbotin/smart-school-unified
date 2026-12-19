@@ -247,26 +247,31 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
   });
 });
 
-// Portal launchers
+// Portal launchers (All 5 portals use centered popup Smart Sync -> Auto-Close)
 document.querySelectorAll('.portal-btn').forEach((btn) => {
   btn.addEventListener('click', async () => {
-    if (btn.classList.contains('gssp')) {
-      addLog('🚀 Starting Digital Gujarat Smart Sync (Centered Popup)...', 'info');
-      const res = await sendBg({
-        type: 'SSU_HTML_PORTAL_CMD',
-        action: 'SMART_SYNC_PORTAL',
-        payload: { portalId: 'digital_gujarat', closeAfterSync: true }
-      });
-      if (res && res.ok) {
-        addLog(`✅ GSSP Synced ${res.count || 0} records!`, 'ok');
-        await refreshStudentDropdown();
-      } else {
-        addLog(res?.error || 'GSSP Sync cancelled or timed out.', 'err');
-      }
+    const portalId = btn.classList.contains('gssp') ? 'digital_gujarat'
+      : btn.classList.contains('ssa') ? 'ss_gujarat'
+      : btn.classList.contains('udise') ? 'udise'
+      : btn.classList.contains('swiftchat') ? 'swiftchat_attendance'
+      : btn.classList.contains('xamta') ? 'xamta_marks'
+      : '';
+    if (!portalId) {
+      sendBg({ type: 'SSU_OPEN_PORTAL', url: btn.dataset.url });
       return;
     }
-    sendBg({ type: 'SSU_OPEN_PORTAL', url: btn.dataset.url });
-    addLog(`Opened ${btn.textContent.trim()}`, 'info');
+    addLog(`🚀 Starting ${portalId.toUpperCase()} Smart Sync (Centered Popup)...`, 'info');
+    const res = await sendBg({
+      type: 'SSU_HTML_PORTAL_CMD',
+      action: 'SMART_SYNC_PORTAL',
+      payload: { portalId, closeAfterSync: true }
+    });
+    if (res && res.ok) {
+      addLog(`✅ ${portalId.toUpperCase()} Synced ${res.count || 0} records!`, 'ok');
+      await refreshStudentDropdown();
+    } else {
+      addLog(res?.error || `${portalId.toUpperCase()} Sync cancelled or timed out.`, 'err');
+    }
   });
 });
 
