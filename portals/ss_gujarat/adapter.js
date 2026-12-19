@@ -195,12 +195,18 @@
       const cwsnHref = document.getElementById('ctl00_ContentPlaceHolder1_Lnkcwsnstu')?.href || '';
       const allLink = document.getElementById('ctl00_ContentPlaceHolder1_AnchAllStud201718') ||
         Array.from(document.querySelectorAll('a')).find((a) => (a.href || '').includes('StudentContentDetails.aspx'));
-      if (allLink) {
+      if (allLink && allLink.href) {
         await chrome.storage.local.set({ ssu_ssa_sync_state: { active: true, phase: 'students', cwsnUrl: cwsnHref, updatedAt: Date.now() } });
         window.SSUSelectorEngine.showStatusPill('🚀 Login Detected! Opening All 45-Col Student Details...', 'info');
-        allLink.click();
+        window.location.href = allLink.href;
         return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Opening StudentContentDetails.aspx...' };
       }
+    }
+
+    if (msg.autoNavigate !== false && !hrefLower.includes('schooldashboard') && !hrefLower.includes('studentcontentdetails') && !hrefLower.includes('teacherlist') && !hrefLower.includes('cwsnstudentreport')) {
+      window.SSUSelectorEngine.showStatusPill('🚀 Opening SS Gujarat Dashboard for Auto-Sync...', 'info');
+      window.location.href = 'https://www.ssgujarat.org/SchoolDashboard.aspx';
+      return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Navigating to SchoolDashboard.aspx...' };
     }
 
     if (students.length === 0 && !kpis) {

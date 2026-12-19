@@ -90,8 +90,8 @@ let activeWorkflowSeq = 0;
 
 async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0, closeAfterSync = true, callerTabId = null }) {
   const mySeq = ++activeWorkflowSeq;
-  if (portalId === 'digital_gujarat') {
-    await chrome.storage.local.remove(['ssu_gssp_omni', 'ssu_gssp_omni_done', 'ssu_gssp_push_state']);
+  if (portalId === 'digital_gujarat' || portalId === 'ss_gujarat') {
+    await chrome.storage.local.remove(['ssu_gssp_omni', 'ssu_gssp_omni_done', 'ssu_gssp_push_state', 'ssu_ssa_sync_state']);
     if (mode === 'sync') {
       await chrome.storage.local.remove('ssu_gssp_extras');
       await chrome.storage.local.set({ ssu_gssp_auto_start: { active: true, startedAt: Date.now() } });
