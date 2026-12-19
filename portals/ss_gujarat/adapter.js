@@ -13,9 +13,17 @@
 
   async function getConfig() {
     return new Promise((resolve) => {
-      chrome.runtime.sendMessage({ type: 'SSU_GET_CONFIG' }, (res) => {
-        resolve(res?.config?.portals?.[PORTAL_ID] || {});
-      });
+      const t = setTimeout(() => resolve({}), 1500);
+      try {
+        chrome.runtime.sendMessage({ type: 'SSU_GET_CONFIG' }, (res) => {
+          clearTimeout(t);
+          if (chrome.runtime.lastError) { resolve({}); return; }
+          resolve(res?.config?.portals?.[PORTAL_ID] || {});
+        });
+      } catch {
+        clearTimeout(t);
+        resolve({});
+      }
     });
   }
 
