@@ -253,9 +253,12 @@
       };
     }
 
-    if (rawRows.length > 0 && rawHeaders.length > 0) {
+    const extraHeaderKeys = Array.from(new Set(students.flatMap((s) => Object.keys(s.extraFields || {}))));
+    if (students.length > 0 && extraHeaderKeys.length > 0) {
+      const compactHeaders = ['SSA_UID', 'StudentName', 'StudyingClass', ...extraHeaderKeys];
+      const compactRows = students.map((s) => [s.ssaCode || s.aadharNo || '', s.name || '', s.stdClass || '', ...extraHeaderKeys.map((k) => s.extraFields?.[k] || '')]);
       await new Promise((res) => chrome.runtime.sendMessage(
-        { type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'ssaMasterExtra', label: 'SSA 45-Col Master', headers: rawHeaders, rows: rawRows },
+        { type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'ssaMasterExtra', label: 'SSA Extra Columns', headers: compactHeaders, rows: compactRows },
         () => res()
       ));
     }

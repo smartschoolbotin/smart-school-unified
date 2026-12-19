@@ -429,7 +429,7 @@
       <div class="text-3xl mb-2">🤖</div>
       <h3 id="syncOverlayTitle" class="text-base font-black text-white">Syncing Portal...</h3>
       <p id="syncOverlayDesc" class="text-xs text-slate-300 mt-2">ખુલેલી વિન્ડોમાં Login &amp; OTP પૂર્ણ કરો — ડેટા ઓટોમેટિક Sync થઈને વિન્ડો બંધ થશે.</p>
-      <button onclick="document.getElementById('portalSyncOverlay').style.display='none'" class="mt-4 px-4 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200">Hide Overlay</button>
+      <button onclick="document.getElementById('portalSyncOverlay').style.display='none';toast('Sync overlay hidden — background sync continues.');" class="mt-4 px-4 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200">✕ Close / Run in Background</button>
     </div>
   </div>
 
@@ -617,24 +617,27 @@
           populateAlignedSelects();
           callServer('syncPortalDropdowns', portalDropdowns, portalId).catch(() => {});
         }
-        if (resp.data?.extras) {
+        const saveExtrasAfter = () => {
+          if (!resp.data?.extras) return;
           callServer('saveGsspExtras', resp.data.extras).then((ex) => {
             if (ex?.success && Array.isArray(ex.summary) && ex.summary.length) {
-              toast(`📊 GSSP Smart-Diff: ${ex.summary.map((s) => `${s.sheet} (+${s.inserted}/~${s.updated})`).join(', ')}`);
+              toast(`📊 Smart-Diff Extra: ${ex.summary.map((s) => `${s.sheet} (+${s.inserted}/~${s.updated})`).join(', ')}`);
             }
             loadGsspExtras();
           }).catch(() => {});
-        }
+        };
         if (typeof google !== 'undefined' && google.script) {
           toast(`💾 ${resp.data.count || resp.data.students.length} રેકોર્ડ Google Sheet માં સેવ થઈ રહ્યા છે...`);
           google.script.run
             .withSuccessHandler((res) => {
               const ins = res?.inserted || 0, upd = res?.updated || 0;
               toast(`✅ ${portalId} Live Data Synced (${ins} New, ${upd} Updated) & Saved to Sheet!`);
+              saveExtrasAfter();
               loadData();
             })
             .withFailureHandler((err) => {
               toast('❌ Google Sheet Save Error: ' + (err?.message || err));
+              saveExtrasAfter();
               masterData = resp.data.students;
               applyFilters();
             })
