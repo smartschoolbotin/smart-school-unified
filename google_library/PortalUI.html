@@ -581,8 +581,13 @@
       if (!ping || !ping.ok) ping = await callExt('PING', {}, 3500);
       if (ping && ping.ok) return true;
       if (PORTAL_DIRECT_URLS[portalId]) {
-        const halfW = Math.max(540, Math.floor(window.screen.availWidth / 2));
-        window.open(PORTAL_DIRECT_URLS[portalId], 'ssu_portal_win', `width=${halfW},height=${window.screen.availHeight},left=${halfW},top=0`);
+        const sw = window.screen.availWidth || 1366;
+        const sh = window.screen.availHeight || 768;
+        const pw = Math.min(1180, Math.max(760, Math.round(sw * 0.80)));
+        const ph = Math.min(860, Math.max(580, Math.round(sh * 0.85)));
+        const pl = Math.max(0, Math.round((sw - pw) / 2));
+        const pt = Math.max(0, Math.round((sh - ph) / 2));
+        window.open(PORTAL_DIRECT_URLS[portalId], 'ssu_portal_win', `width=${pw},height=${ph},left=${pl},top=${pt},resizable=yes,scrollbars=yes`);
       }
       toast('⚠️ Extension Not Connected! Portal બાજુમાં ખોલી દીધું છે — chrome://extensions માં Reload કરી આ પેજ Refresh કરો.');
       return false;

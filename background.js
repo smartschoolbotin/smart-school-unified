@@ -57,8 +57,8 @@ async function ensureOrOpenPortalTab(portalId, callerTabId = null) {
     const top = curWin.top || 0;
     const popW = Math.min(1180, Math.max(760, Math.round(w * 0.80)));
     const popH = Math.min(860, Math.max(580, Math.round(h * 0.85)));
-    const popLeft = left + Math.max(0, Math.round((w - popW) / 2));
-    const popTop = top + Math.max(0, Math.round((h - popH) / 2));
+    const popLeft = Math.max(0, left + Math.round((w - popW) / 2));
+    const popTop = Math.max(0, top + Math.round((h - popH) / 2));
     const pop = await chrome.windows.create({
       url: launchUrl,
       type: 'popup',
@@ -150,7 +150,13 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
         if (closeAfterSync) {
           await new Promise((r) => setTimeout(r, 700));
           await chrome.tabs.remove(tabId).catch(() => {});
-          if (callerTabId) await chrome.tabs.update(callerTabId, { active: true }).catch(() => {});
+          if (callerTabId) {
+            const cTab = await chrome.tabs.get(callerTabId).catch(() => null);
+            if (cTab) {
+              await chrome.windows.update(cTab.windowId, { focused: true }).catch(() => {});
+              await chrome.tabs.update(callerTabId, { active: true }).catch(() => {});
+            }
+          }
         }
         return {
           ...resp,
