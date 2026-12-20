@@ -30,9 +30,12 @@ const PORTAL_LAUNCH_URLS = {
   xamta_marks: 'https://links.swiftchat.ai/3c7t0v'
 };
 
-async function ensureOrOpenPortalTab(portalId, callerTabId = null) {
+async function ensureOrOpenPortalTab(portalId, callerTabId = null, udiseModule = 'students') {
   const patterns = PORTAL_URL_PATTERNS[portalId];
-  const launchUrl = PORTAL_LAUNCH_URLS[portalId];
+  let launchUrl = PORTAL_LAUNCH_URLS[portalId];
+  if (portalId === 'udise' && udiseModule === 'students') {
+    launchUrl = 'https://sdms.udiseplus.gov.in/p2/oauth2/login';
+  }
   if (!patterns || !launchUrl) throw new Error(`Unknown portalId: ${portalId}`);
   const existing = await chrome.tabs.query({ url: patterns });
   for (const t of existing || []) {
@@ -111,7 +114,7 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
   if (portalId === 'udise') {
     await chrome.storage.local.set({ ssu_udise_target_module: udiseModule || 'students' });
   }
-  const targetTab = await ensureOrOpenPortalTab(portalId, callerTabId);
+  const targetTab = await ensureOrOpenPortalTab(portalId, callerTabId, udiseModule);
   let tabId = targetTab.id;
   let popupWinId = targetTab.windowId;
   const maxWaitMs = 420000;

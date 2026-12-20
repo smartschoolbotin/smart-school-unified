@@ -370,37 +370,7 @@
       }
     }
 
-    const turbo = hrefLower.includes('listallstudentcy') ? null : await tryTurboJsonSync(schoolId);
-    if (turbo && turbo.students.length > 0) {
-      if (turbo.rawRows?.length && turbo.rawHeaders?.length) {
-        await new Promise((res) => {
-          const t = setTimeout(res, 2500);
-          chrome.runtime.sendMessage(
-            { type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'udiseMasterExtra', label: 'UDISE+ Full JSON', headers: turbo.rawHeaders, rows: turbo.rawRows },
-            () => { clearTimeout(t); res(); }
-          );
-        });
-      }
-      return new Promise((resolve) => {
-        const t = setTimeout(() => resolve({ ok: true, portalId: PORTAL_ID, count: turbo.students.length, mode: 'Turbo JSON' }), 3500);
-        chrome.runtime.sendMessage(
-          { type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: turbo.students, kpis: turbo.kpis },
-          (res) => {
-            clearTimeout(t);
-            window.SSUSelectorEngine.showStatusPill(`🎉 UDISE+ Turbo Sync Complete: ${turbo.students.length} Students!`, 'ok');
-            setTimeout(() => { try { chrome.runtime.sendMessage({ type: 'SSU_CLOSE_MY_POPUP' }); } catch {} }, 4500);
-            resolve({
-              ok: Boolean(res?.ok),
-              portalId: PORTAL_ID,
-              count: turbo.students.length,
-              mode: 'Turbo JSON'
-            });
-          }
-        );
-      });
-    }
-
-    // 1b. If on SDMS schoolDashboard and Turbo JSON didn't return, open Active Students list (#/school/<id>/listAllStudentCy)
+    // 1b. If on SDMS schoolDashboard, go straight to Active Students list (#/school/<id>/listAllStudentCy)
     if (msg.autoNavigate !== false && schoolId && hrefLower.includes('schooldashboard')) {
       const bodyTxt = document.body?.innerText || '';
       const totM = bodyTxt.match(/Total\s*Enrolments\s*:\s*(\d+)/i);
@@ -414,9 +384,11 @@
       }
       window.SSUSelectorEngine.showStatusPill('📚 Opening Active Students (All Students List)...', 'info');
       window.location.hash = `#/school/${schoolId}/listAllStudentCy`;
-      setTimeout(() => handleScrape({ autoNavigate: true, udiseModule: targetMod }), 2500);
+      setTimeout(() => handleScrape({ autoNavigate: true, udiseModule: targetMod }), 2200);
       return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Opening listAllStudentCy...' };
     }
+
+    const turbo = (hrefLower.includes('listallstudentcy') || hrefLower.includes('schooldashboard')) ? null : await tryTurboJsonSync(schoolId);
 
     // 2. Fallback to DOM table scraping (on listAllStudentCy)
     const students = scrapeActiveStudentsTable(selectors);
