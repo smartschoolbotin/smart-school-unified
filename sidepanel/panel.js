@@ -260,11 +260,12 @@ document.querySelectorAll('.portal-btn').forEach((btn) => {
       sendBg({ type: 'SSU_OPEN_PORTAL', url: btn.dataset.url });
       return;
     }
-    addLog(`🚀 Starting ${portalId.toUpperCase()} Smart Sync (Centered Popup)...`, 'info');
+    const udiseModule = btn.dataset.module || 'students';
+    addLog(`🚀 Starting ${portalId.toUpperCase()}${portalId === 'udise' ? ' (' + udiseModule + ')' : ''} Smart Sync (Centered Popup)...`, 'info');
     const res = await sendBg({
       type: 'SSU_HTML_PORTAL_CMD',
       action: 'SMART_SYNC_PORTAL',
-      payload: { portalId, closeAfterSync: true }
+      payload: { portalId, closeAfterSync: true, udiseModule }
     });
     if (res && res.ok) {
       addLog(`✅ ${portalId.toUpperCase()} Synced ${res.count || 0} records!`, 'ok');
