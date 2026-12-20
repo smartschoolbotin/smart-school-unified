@@ -228,7 +228,8 @@ function dispatch(fnName, args) {
     markStudentsSynced: markStudentsSynced,
     bulkUpdateStudents: bulkUpdateStudents,
     saveGsspExtras: saveGsspExtras,
-    getGsspExtras: getGsspExtras
+    getGsspExtras: getGsspExtras,
+    getStorageMap: getStorageMap
   };
   var fn = allowed[String(fnName || "").trim()];
   if (typeof fn !== "function") {
@@ -1271,6 +1272,23 @@ function saveGsspExtras(extrasObj) {
       }
     });
     return JSON.stringify({ success: true, summary: summary });
+  } catch (e) {
+    return JSON.stringify({ success: false, msg: e.toString() });
+  }
+}
+
+function getStorageMap() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var tabs = ss.getSheets().map(function (sh) {
+      return { name: sh.getName(), rows: Math.max(0, sh.getLastRow() - 1) };
+    });
+    return JSON.stringify({
+      success: true,
+      sheetName: ss.getName(),
+      sheetUrl: ss.getUrl(),
+      tabs: tabs
+    });
   } catch (e) {
     return JSON.stringify({ success: false, msg: e.toString() });
   }

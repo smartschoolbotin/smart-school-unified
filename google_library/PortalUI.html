@@ -68,6 +68,10 @@
     <div class="p-4 border-b border-slate-800">
       <h2 class="text-sm font-bold text-white">Smart School Unified</h2>
       <p id="extStatusBadge" class="text-[10px] text-amber-400 font-semibold mt-1">Checking Extension...</p>
+      <div id="activeSheetBadge" class="mt-2 pt-2 border-t border-slate-800/80 text-[10px] text-slate-400">
+        <a id="activeSheetLink" href="#" target="_blank" class="hidden text-emerald-400 hover:underline font-bold">📊 Open Google Sheet ↗</a>
+        <div id="activeSheetTabsCount" class="mt-0.5 text-[9px] text-slate-500"></div>
+      </div>
     </div>
     <nav class="flex-1 p-3 overflow-y-auto">
       <div id="userInfoBadge" class="mb-4 px-3 py-2 bg-slate-800/60 rounded-lg text-xs font-semibold text-slate-300 border border-slate-700 text-center">Loading...</div>
@@ -1029,8 +1033,29 @@
       if (id === 'teachers' && teachersData.length === 0) loadTeachers();
     }
 
+    function loadStorageMap() {
+      callServer('getStorageMap').then((raw) => {
+        const res = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (!res?.success) return;
+        const link = document.getElementById('activeSheetLink');
+        const info = document.getElementById('activeSheetTabsCount');
+        if (link && res.sheetUrl) {
+          link.href = res.sheetUrl;
+          link.textContent = `📊 ${res.sheetName || 'Open Google Sheet'} ↗`;
+          link.classList.remove('hidden');
+        }
+        if (info && Array.isArray(res.tabs)) {
+          const udiseTabs = res.tabs.filter((t) => /^UDISE_/i.test(t.name) && t.rows > 0);
+          const clsTabs = res.tabs.filter((t) => /^Class /i.test(t.name));
+          const totRows = clsTabs.reduce((a, t) => a + (t.rows || 0), 0);
+          info.textContent = `Classes: ${clsTabs.length} (${totRows} rows)` + (udiseTabs.length ? ` • UDISE: ${udiseTabs.map((t) => `${t.name.replace('UDISE_', '')}(${t.rows})`).join(', ')}` : '');
+        }
+      }).catch(() => {});
+    }
+
     function loadData() {
       if (typeof loadGsspExtras === 'function') loadGsspExtras();
+      loadStorageMap();
       if (typeof google !== 'undefined' && google.script) {
         google.script.run.withSuccessHandler(processData).getLiveDashboardData();
       } else {
