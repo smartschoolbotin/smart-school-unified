@@ -370,7 +370,7 @@
       }
     }
 
-    const turbo = await tryTurboJsonSync(schoolId);
+    const turbo = hrefLower.includes('listallstudentcy') ? null : await tryTurboJsonSync(schoolId);
     if (turbo && turbo.students.length > 0) {
       if (turbo.rawRows?.length && turbo.rawHeaders?.length) {
         await new Promise((res) => {
