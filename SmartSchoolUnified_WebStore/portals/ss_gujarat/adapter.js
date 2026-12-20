@@ -190,6 +190,10 @@
       window.SSUSelectorEngine.showStatusPill('🔐 SS Gujarat Login & Captcha પૂર્ણ કરો — પછી ઓટોમેટિક Sync શરૂ થશે!', 'warn');
       return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'Waiting for SS Gujarat login...' };
     }
+    if (hrefLower.includes('error') || hrefLower.includes('sessionexpired')) {
+      window.SSUSelectorEngine.showStatusPill('⚠️ SS Gujarat Session પૂર્ણ થયું — ફરી Login કરો!', 'warn');
+      return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'SS Gujarat session expired. Please login again.' };
+    }
 
     const syncDoneStore = (await chrome.storage.local.get(['ssu_ssa_sync_done'])).ssu_ssa_sync_done;
     if (syncDoneStore && (Date.now() - syncDoneStore.at < 20000)) {
@@ -290,21 +294,27 @@
       }
       await chrome.storage.local.remove(['ssu_ssa_sync_state', 'ssu_gssp_auto_start']);
       await chrome.storage.local.set({ ssu_ssa_sync_done: { count: syncStore.count || 0, mode: `45-Col + ${tRes.count || 0} Teachers`, at: Date.now() } });
+      window.SSUSelectorEngine.showStatusPill(`🎉 SS Gujarat Sync Complete: ${syncStore.count || 0} Students + ${tRes.count || 0} Teachers!`, 'ok');
+      setTimeout(() => { try { chrome.runtime.sendMessage({ type: 'SSU_CLOSE_MY_POPUP' }); } catch {} }, 4500);
       return { ok: true, portalId: PORTAL_ID, count: syncStore.count || 0, mode: `45-Col + ${tRes.count || 0} Teachers` };
     }
 
     if (isSyncFresh && syncStore.phase === 'cwsn' && hrefLower.includes('cwsnstudentreport')) {
       const { rawHeaders, rawRows } = scrapeStudentGrid({ studentGrid: ['#ctl00_ContentPlaceHolder1_GvStudentList', 'table'] });
       if (rawRows.length > 0 && rawHeaders.length > 0) {
-        await new Promise((res) => chrome.runtime.sendMessage(
-          { type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'ssaCwsnReport', label: 'SSA CWSN 43-Col', headers: rawHeaders, rows: rawRows },
-          () => res()
-        ));
+        await new Promise((res) => {
+          const t = setTimeout(res, 2500);
+          chrome.runtime.sendMessage(
+            { type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'ssaCwsnReport', label: 'SSA CWSN 43-Col', headers: rawHeaders, rows: rawRows },
+            () => { clearTimeout(t); res(); }
+          );
+        });
       }
       await chrome.storage.local.remove(['ssu_ssa_sync_state', 'ssu_gssp_auto_start']);
       const modeStr = `Full (${syncStore.teachersCount || 0} Teachers, ${rawRows.length} CWSN)`;
       await chrome.storage.local.set({ ssu_ssa_sync_done: { count: syncStore.count || 0, mode: modeStr, at: Date.now() } });
       window.SSUSelectorEngine.showStatusPill(`🎉 SS Gujarat Full Sync: ${syncStore.count || 0} Students + ${syncStore.teachersCount || 0} Teachers + ${rawRows.length} CWSN!`, 'ok');
+      setTimeout(() => { try { chrome.runtime.sendMessage({ type: 'SSU_CLOSE_MY_POPUP' }); } catch {} }, 4500);
       return { ok: true, portalId: PORTAL_ID, count: syncStore.count || 0, mode: modeStr };
     }
 
@@ -351,16 +361,22 @@
     if (students.length > 0 && extraHeaderKeys.length > 0) {
       const compactHeaders = ['SSA_UID', 'StudentName', 'StudyingClass', ...extraHeaderKeys];
       const compactRows = students.map((s) => [s.ssaCode || s.aadharNo || '', s.name || '', s.stdClass || '', ...extraHeaderKeys.map((k) => s.extraFields?.[k] || '')]);
-      await new Promise((res) => chrome.runtime.sendMessage(
-        { type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'ssaMasterExtra', label: 'SSA Extra Columns', headers: compactHeaders, rows: compactRows },
-        () => res()
-      ));
+      await new Promise((res) => {
+        const t = setTimeout(res, 2500);
+        chrome.runtime.sendMessage(
+          { type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'ssaMasterExtra', label: 'SSA Extra Columns', headers: compactHeaders, rows: compactRows },
+          () => { clearTimeout(t); res(); }
+        );
+      });
     }
 
-    await new Promise((res) => chrome.runtime.sendMessage(
-      { type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students, kpis: kpis || { totalRecords: students.length } },
-      () => res()
-    ));
+    await new Promise((res) => {
+      const t = setTimeout(res, 3000);
+      chrome.runtime.sendMessage(
+        { type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students, kpis: kpis || { totalRecords: students.length } },
+        () => { clearTimeout(t); res(); }
+      );
+    });
 
     if (hrefLower.includes('studentcontentdetails') && msg.autoNavigate !== false && students.length > 0) {
       const prevSync = (await chrome.storage.local.get(['ssu_ssa_sync_state'])).ssu_ssa_sync_state || {};
@@ -659,9 +675,10 @@
       return { ok: false, portalId: PORTAL_ID, error: 'No teacher rows found. Open Staff / Teacher Details page on SS Gujarat first.' };
     }
     return new Promise((resolve) => {
+      const t = setTimeout(() => resolve({ ok: true, portalId: PORTAL_ID, count: teachers.length, teachers }), 2500);
       chrome.runtime.sendMessage(
         { type: 'SSU_STORE_TEACHERS', portalId: PORTAL_ID, teachers },
-        (res) => resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: teachers.length, teachers })
+        (res) => { clearTimeout(t); resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: teachers.length, teachers }); }
       );
     });
   }
@@ -678,29 +695,38 @@
       return false;
     }
     if (msg?.action === 'SSU_SCRAPE') {
-      handleScrape(msg).then(sendResponse);
+      handleScrape(msg).then(sendResponse).catch((e) => sendResponse({ ok: false, error: e?.message || String(e) }));
       return true;
     }
     if (msg?.action === 'SSU_SCRAPE_TEACHERS') {
-      handleScrapeTeachers().then(sendResponse);
+      handleScrapeTeachers().then(sendResponse).catch((e) => sendResponse({ ok: false, error: e?.message || String(e) }));
       return true;
     }
     if (msg?.action === 'SSU_SCRAPE_DROPDOWNS') {
-      handleScrapeDropdowns().then(sendResponse);
+      handleScrapeDropdowns().then(sendResponse).catch((e) => sendResponse({ ok: false, error: e?.message || String(e) }));
       return true;
     }
     if (msg?.action === 'SSU_AUTOFILL') {
-      handleAutoFill(msg).then(sendResponse);
+      handleAutoFill(msg).then(sendResponse).catch((e) => sendResponse({ ok: false, error: e?.message || String(e) }));
       return true;
     }
   });
 
   // Self-driving post-login auto-sync across SS Gujarat pages
   setTimeout(async () => {
+    const hrefLower = window.location.href.toLowerCase();
+    if (hrefLower.includes('ctelogin') || hrefLower.includes('login.aspx')) {
+      window.SSUSelectorEngine.showStatusPill('🔐 SS Gujarat Login & Captcha પૂર્ણ કરો — પછી ઓટોમેટિક Sync શરૂ થશે!', 'warn');
+      return;
+    }
     const store = await chrome.storage.local.get(['ssu_gssp_auto_start', 'ssu_ssa_sync_state']);
     const auto = store.ssu_gssp_auto_start;
-    const autoActive = auto === true || (auto && auto.active && (Date.now() - (auto.startedAt || 0) < 600000));
-    const syncFresh = store.ssu_ssa_sync_state?.active && (Date.now() - (store.ssu_ssa_sync_state.updatedAt || 0) < 45000);
+    let autoActive = auto === true || (auto && auto.active && (Date.now() - (auto.startedAt || 0) < 600000));
+    if (!autoActive && window.name === 'ssu_portal_win') {
+      autoActive = true;
+      await chrome.storage.local.set({ ssu_gssp_auto_start: { active: true, startedAt: Date.now() } });
+    }
+    const syncFresh = store.ssu_ssa_sync_state?.active && (Date.now() - (store.ssu_ssa_sync_state.updatedAt || 0) < 180000);
     if (autoActive || syncFresh) {
       await handleScrape({ autoNavigate: true });
     }
