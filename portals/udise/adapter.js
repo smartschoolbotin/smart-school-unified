@@ -127,9 +127,41 @@
     return teachers;
   }
 
+  let _capturedRawArr = null;
+  window.addEventListener('message', (ev) => {
+    if (ev.source === window && ev.data?.source === 'SSU_UDISE_MAIN' && ev.data?.action === 'CAPTURED_STUDENTS_JSON' && Array.isArray(ev.data.rows)) {
+      _capturedRawArr = ev.data.rows;
+    }
+  });
+
+  function mapUdiseRawArr(rawArr) {
+    return rawArr.map((r) => ({
+      pen: String(r.studentPen || r.pen || r.nationalCode || '').trim(),
+      name: String(r.studentName || r.name || '').trim(),
+      fatherName: String(r.fatherName || '').trim(),
+      motherName: String(r.motherName || '').trim(),
+      dob: String(r.dob || '').trim(),
+      gender: String(r.genderName || r.gender || '').trim(),
+      stdClass: String(r.className || r.classId || r.class || '').trim(),
+      section: String(r.sectionName || r.section || '').trim(),
+      category: String(r.socCatDesc || r.socialCategory || r.category || '').trim(),
+      aadharNo: String(r.uid || r.aadhaarNo || '').trim(),
+      aadharName: String(r.aadhaarName || r.nameAsPerAadhaar || '').trim(),
+      aadharStatus: String(r.aadhaarStatus || r.uidStatus || '').trim(),
+      mbuStatus: String(r.mbuStatus || r.mbuDesc || '').trim(),
+      apaarId: String(r.apaarId || r.apaarNo || '').trim(),
+      apaarStatus: String(r.apaarStatus || '').trim(),
+      bpl: String(r.bplYn || r.bpl || '').trim(),
+      cwsn: String(r.cwsnYn || r.cwsn || '').trim(),
+      mobile: String(r.primaryMobile || r.mobileNo || '').trim()
+    })).filter((s) => s.pen || s.name);
+  }
+
   function scrapeActiveStudentsTable(selectors) {
     const table = window.SSUSelectorEngine.queryFirst(selectors.studentTable || ['table']);
     if (!table) return [];
+    const headerText = (table.querySelector('thead')?.innerText || '').toLowerCase();
+    if (headerText.includes('incomplete students') && !headerText.includes('pen')) return [];
     const rows = Array.from(table.querySelectorAll('tbody tr'));
     const students = [];
 
@@ -139,21 +171,31 @@
       const basicText = cells[1]?.innerText || '';
       const penCellText = cells[2]?.innerText || '';
       const parentsText = cells[3]?.innerText || '';
+      const addText = cells[4]?.innerText || '';
       const statusText = cells[6]?.innerText || '';
       const aadhaarText = cells[7]?.innerText || '';
 
       const penMatch = penCellText.match(/\b\d{11}\b/);
       const nameLine = basicText.split('\n').map((s) => s.trim()).filter(Boolean)[0] || '';
       const dobMatch = basicText.match(/\b\d{2}[-/]\d{2}[-/]\d{4}\b/);
+      const genderMatch = basicText.match(/\b(Boy|Girl|Male|Female|Transgender)\b/i);
+      const clsMatch = penCellText.match(/Class\s*[:\-]?\s*([A-Za-z0-9\/]+)/i);
+      const secMatch = penCellText.match(/Section\s*[:\-]?\s*([A-Za-z0-9]+)/i);
+      const mobMatch = addText.match(/\b[6-9]\d{9}\b/);
 
       if (!nameLine && !penMatch) continue;
       students.push({
         pen: penMatch ? penMatch[0] : '',
         name: nameLine,
         dob: dobMatch ? dobMatch[0] : '',
+        gender: genderMatch ? genderMatch[1] : '',
+        stdClass: clsMatch ? clsMatch[1] : '',
+        section: secMatch ? secMatch[1] : '',
+        mobile: mobMatch ? mobMatch[0] : '',
         parentsInfo: parentsText.replace(/\s+/g, ' ').trim(),
         entryStatus: statusText.replace(/\s+/g, ' ').trim(),
-        aadharStatus: aadhaarText.replace(/\s+/g, ' ').trim()
+        aadharStatus: aadhaarText.replace(/\s+/g, ' ').trim(),
+        apaarStatus: /apaar.*?(generat|avail|yes|verif)/i.test(aadhaarText) ? 'Generated' : ''
       });
     }
     return students;
@@ -250,7 +292,34 @@
       });
     }
 
-    // 1. Try PAN-India Turbo JSON Sync first on SDMS
+    // 1. Try PAN-India Turbo JSON Sync (or captured XHR/fetch JSON) first on SDMS
+    if (_capturedRawArr && _capturedRawArr.length > 0) {
+      const capStudents = mapUdiseRawArr(_capturedRawArr);
+      if (capStudents.length > 0) {
+        const rawHeaders = Array.from(new Set(_capturedRawArr.slice(0, 10).flatMap((obj) => Object.keys(obj || {}))));
+        const rawRows = _capturedRawArr.map((obj) => rawHeaders.map((h) => String(obj?.[h] ?? '').trim()));
+        await new Promise((res) => {
+          const t = setTimeout(res, 2500);
+          chrome.runtime.sendMessage(
+            { type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'udiseMasterExtra', label: 'UDISE+ Full JSON', headers: rawHeaders, rows: rawRows },
+            () => { clearTimeout(t); res(); }
+          );
+        });
+        return new Promise((resolve) => {
+          const t = setTimeout(() => resolve({ ok: true, portalId: PORTAL_ID, count: capStudents.length, mode: 'Captured JSON' }), 3500);
+          chrome.runtime.sendMessage(
+            { type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: capStudents, kpis: { totalRecords: capStudents.length, source: 'captured-json' } },
+            (res) => {
+              clearTimeout(t);
+              window.SSUSelectorEngine.showStatusPill(`🎉 UDISE+ Sync Complete: ${capStudents.length} Students!`, 'ok');
+              setTimeout(() => { try { chrome.runtime.sendMessage({ type: 'SSU_CLOSE_MY_POPUP' }); } catch {} }, 4500);
+              resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: capStudents.length, mode: 'Captured JSON' });
+            }
+          );
+        });
+      }
+    }
+
     const turbo = await tryTurboJsonSync(schoolId);
     if (turbo && turbo.students.length > 0) {
       if (turbo.rawRows?.length && turbo.rawHeaders?.length) {
@@ -281,9 +350,21 @@
       });
     }
 
-    // 2. Fallback to DOM table scraping
+    // 1b. If on SDMS schoolDashboard and Turbo JSON didn't return, open Active Students list (#/school/<id>/listAllStudentCy)
+    if (msg.autoNavigate !== false && schoolId && hrefLower.includes('schooldashboard')) {
+      window.SSUSelectorEngine.showStatusPill('📚 Opening Active Students (All 376+)...', 'info');
+      window.location.hash = `#/school/${schoolId}/listAllStudentCy`;
+      setTimeout(() => handleScrape({ autoNavigate: true, udiseModule: targetMod }), 2500);
+      return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Opening listAllStudentCy...' };
+    }
+
+    // 2. Fallback to DOM table scraping (on listAllStudentCy)
     const students = scrapeActiveStudentsTable(selectors);
     if (students.length === 0) {
+      if (hrefLower.includes('listallstudentcy')) {
+        window.SSUSelectorEngine.showStatusPill('⏳ Loading Active Students table...', 'info');
+        return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Waiting for Active Students table to render...' };
+      }
       return {
         ok: false,
         portalId: PORTAL_ID,
@@ -292,14 +373,15 @@
     }
 
     return new Promise((resolve) => {
+      const t = setTimeout(() => resolve({ ok: true, portalId: PORTAL_ID, count: students.length, mode: 'DOM Table' }), 3500);
       chrome.runtime.sendMessage(
-        {
-          type: 'SSU_STORE_PORTAL_DATA',
-          portalId: PORTAL_ID,
-          students,
-          kpis: { totalRecords: students.length, source: 'dom-table' }
-        },
-        (res) => resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: students.length, mode: 'DOM' })
+        { type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students, kpis: { totalRecords: students.length, source: 'dom-table' } },
+        (res) => {
+          clearTimeout(t);
+          window.SSUSelectorEngine.showStatusPill(`🎉 UDISE+ Sync Complete: ${students.length} Students!`, 'ok');
+          setTimeout(() => { try { chrome.runtime.sendMessage({ type: 'SSU_CLOSE_MY_POPUP' }); } catch {} }, 4500);
+          resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: students.length, mode: 'DOM Table' });
+        }
       );
     });
   }
