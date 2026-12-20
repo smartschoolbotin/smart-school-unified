@@ -1435,6 +1435,7 @@
       if (hasPen) done.push('PEN'); else { miss.push('PEN'); cats.push('pen'); }
       if (hasSsa) done.push('SSA'); else { miss.push('SSA'); cats.push('pen'); }
       if (isLeftSchoolRow(s)) { miss.push('Left School (GSSP Only)'); cats.push('mismatch'); }
+      if (/\[CAT_DIFF\]/i.test(String(s.syncFlag || ''))) { miss.push('Category Mismatch (SSA vs GSSP)'); cats.push('mismatch'); }
       if (hasPen !== hasSsa) { miss.push(hasPen ? 'SSA Missing (PEN OK)' : 'PEN Missing (SSA OK)'); cats.push('mismatch'); }
       if ((s.newUidName || s.aadharNo) && !/yes|verif|valid/i.test(s.aadharStatus || '')) { miss.push('Aadhaar Name OK • Status NO'); cats.push('mismatch'); }
       if (/reject|fail|error|invalid/i.test(`${s.pfms || ''} ${s.accStatus || ''} ${s.errorMsg || ''}`)) { miss.push('Bank/PFMS Rejected'); cats.push('mismatch'); }

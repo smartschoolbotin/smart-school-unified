@@ -103,15 +103,23 @@
   function triggerMainWorldPostBack(target, arg = '') {
     if (!target) return false;
     const now = Date.now();
-    if (now - _lastPostBackAt < 4000) return true;
+    if (now - _lastPostBackAt < 5000) return true;
     _lastPostBackAt = now;
 
     const startHref = window.location.href;
+    let acked = false;
+    const onAck = (ev) => {
+      if (ev.source === window && ev.data?.source === 'SSU_GSSP_MAIN' && ev.data?.action === 'DO_POSTBACK_OK') {
+        acked = true;
+      }
+    };
+    window.addEventListener('message', onAck);
     window.postMessage({ source: 'SSU_GSSP_ISO', action: 'DO_POSTBACK', target, arg }, '*');
 
-    // Safety fallback: if MAIN world postMessage didn't trigger navigation within 1.2s, submit ASP.NET form directly
+    // Only fallback to direct form.submit() if MAIN world __doPostBack did NOT ack within 1.5s
     setTimeout(() => {
-      if (window.location.href !== startHref) return;
+      window.removeEventListener('message', onAck);
+      if (acked || window.location.href !== startHref) return;
       const form = document.getElementById('aspnetForm') || document.forms[0];
       const evTarget = form && form.querySelector('input[name="__EVENTTARGET"]');
       const evArg = form && form.querySelector('input[name="__EVENTARGUMENT"]');
@@ -120,7 +128,7 @@
         if (evArg) evArg.value = arg || '';
         HTMLFormElement.prototype.submit.call(form);
       }
-    }, 1200);
+    }, 1500);
     return true;
   }
 
@@ -474,6 +482,10 @@
         window.SSUSelectorEngine.showStatusPill('🔐 Login & OTP પૂર્ણ કરો — પછી ઓટોમેટિક Sync શરૂ થશે!', 'warn');
         return;
       }
+      if (hrefLower.includes('errorpage.aspx')) {
+        window.SSUSelectorEngine.showStatusPill('⚠️ GSSP Session પૂર્ણ થયું — ફરી Login કરો!', 'warn');
+        return;
+      }
       if (hrefLower.includes('changefinancialyear')) {
         window.SSUSelectorEngine.showStatusPill('📅 Financial Year પસંદ કરીને OK દબાવો — પછી ઓટોમેટિક Sync શરૂ થશે!', 'warn');
         return;
@@ -504,6 +516,10 @@
     if (hrefLower.includes('loginapp') || hrefLower.includes('sjedlogin') || hrefLower.includes('otplogin')) {
       window.SSUSelectorEngine.showStatusPill(`🔐 Login & OTP પૂર્ણ કરો — પછી ઓટોમેટિક ${actionLabel} શરૂ થશે!`, 'warn');
       return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'Waiting for user login...' };
+    }
+    if (hrefLower.includes('errorpage.aspx')) {
+      window.SSUSelectorEngine.showStatusPill(`⚠️ GSSP Session પૂર્ણ થયું — ફરી Login કરો!`, 'warn');
+      return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'GSSP session expired (errorpage.aspx). Please login again.' };
     }
     if (hrefLower.includes('changefinancialyear')) {
       window.SSUSelectorEngine.showStatusPill(`📅 Financial Year પસંદ કરીને OK દબાવો — પછી ઓટોમેટિક ${actionLabel} શરૂ થશે!`, 'warn');
@@ -903,11 +919,17 @@
     // Universal Cascading Dropdowns across GSSP Tabs (Exact Live IDs + Postback Cascading)
     const fatherOccTypeVal = rawStu.fatherOccType || (stu.occupation ? 'Defined Occupation' : '');
     const motherOccTypeVal = rawStu.motherOccType || (rawStu.motherOcc || stu.motherOccupation ? 'Defined Occupation' : '');
+    const mapGsspCat = (c) => {
+      const up = String(c || '').trim().toUpperCase();
+      if (up === 'OBC' || up.includes('SOCIO')) return 'SEBC';
+      if (up === 'GEN' || up === 'OPEN' || up === 'UR') return 'General';
+      return c || '';
+    };
     const dropdownRules = [
       { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlGender', 'select[id*="ddlGender"]'], labelPattern: /gender/i, value: stu.gender },
       { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlStd', 'select[id*="ddlStd"]', 'select[id*="ddlClass"]'], labelPattern: /standard|class/i, value: stu.stdClass },
       // Tab 2 (tbpnlFamilyDetails): Category -> Sub-Caste + Father/Mother Occupation Type -> Occupation
-      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlCaste', '#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCategory'], labelPattern: /category/i, value: stu.category },
+      { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlCaste', '#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCategory'], labelPattern: /category/i, value: mapGsspCat(stu.category) },
       { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlSubCaste', '#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlStudentBasic_ddlCaste'], labelPattern: /sub\s*caste|caste/i, value: stu.caste },
       { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlfatherOccupation'], labelPattern: /father.*occupation\s*type/i, value: fatherOccTypeVal },
       { selectors: ['#ctl00_ContentPlaceHolder1_TabContainer1_tbpnlFamilyDetails_ddlOccupationType'], labelPattern: /father.*occupation$/i, value: rawStu.fatherOcc || stu.occupation },

@@ -568,6 +568,29 @@ function upsertStudentsByClass(students, payloadClassName) {
 
       if (rIdx !== -1) {
         var oldRow = existingData[rIdx];
+        var oldHasGssp = String(oldRow[26] || "").indexOf("[GSSP]") > -1 || Boolean(oldRow[4]) || Boolean(oldRow[9]);
+        var normCat = function (v) {
+          var u = String(v || "").trim().toUpperCase();
+          if (!u) return "";
+          if (u === "OBC" || u === "SEBC" || u.indexOf("SOCIO") > -1 || u.indexOf("BAKSHI") > -1) return "SEBC";
+          if (u === "GEN" || u === "OPEN" || u === "UR" || u.indexOf("GENERAL") > -1) return "GENERAL";
+          if (u.indexOf("SC") === 0) return "SC";
+          if (u.indexOf("ST") === 0) return "ST";
+          return u;
+        };
+        var rowAddTags = portalTag ? [portalTag] : [];
+        var rowRemoveTags = clearTags.slice();
+        // Protect GSSP Scholarship Category (15) & Caste (16) from being overwritten by SSA/UDISE spelling differences
+        if (srcPortal !== "digital_gujarat" && oldHasGssp) {
+          if (oldRow[15] && newRow[15]) {
+            if (normCat(oldRow[15]) !== normCat(newRow[15])) rowAddTags.push("[CAT_DIFF]");
+            else rowRemoveTags.push("[CAT_DIFF]");
+          }
+          if (oldRow[15]) newRow[15] = oldRow[15];
+          if (oldRow[16]) newRow[16] = oldRow[16];
+        } else if (srcPortal === "digital_gujarat") {
+          rowRemoveTags.push("[CAT_DIFF]");
+        }
         // Never overwrite a clean DD/MM/YYYY DOB with a masked XX DOB
         if (newRow[22] && /x/i.test(String(newRow[22])) && oldRow[22] && !/x/i.test(String(oldRow[22]))) {
           newRow[22] = oldRow[22];
@@ -581,7 +604,7 @@ function upsertStudentsByClass(students, payloadClassName) {
 
         if (isChanged) {
           for (var c2 = 0; c2 < 26; c2++) { if (newRow[c2] === "") newRow[c2] = oldRow[c2]; }
-          newRow[26] = mergePortalSyncFlag_(oldRow[26], portalTag ? [portalTag] : [], clearTags, timestamp);
+          newRow[26] = mergePortalSyncFlag_(oldRow[26], rowAddTags, rowRemoveTags, timestamp);
           newRow[27] = oldRow[27];
           for (var ex = 28; ex < 44; ex++) newRow[ex] = oldRow[ex];
           if (!newRow[44]) newRow[44] = oldRow[44];
@@ -590,7 +613,7 @@ function upsertStudentsByClass(students, payloadClassName) {
           existingData[rIdx] = newRow;
           totalUpdated++;
         } else {
-          existingData[rIdx][26] = mergePortalSyncFlag_(oldRow[26], portalTag ? [portalTag] : [], clearTags, timestamp);
+          existingData[rIdx][26] = mergePortalSyncFlag_(oldRow[26], rowAddTags, rowRemoveTags, timestamp);
         }
       } else {
         newRowsToAppend.push(newRow);
