@@ -223,6 +223,14 @@
 
   async function handleScrape(msg = {}) {
     const hrefLower = window.location.href.toLowerCase();
+    if (hrefLower.includes('/p2/v1/login')) {
+      const ssoBtn = document.querySelector('a[href*="oauth2/login"], button');
+      if (ssoBtn && /sign\s*in/i.test(ssoBtn.innerText || ssoBtn.textContent || '')) {
+        window.SSUSelectorEngine.showStatusPill('🔐 Opening UDISE+ Sign In...', 'info');
+        ssoBtn.click();
+        return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Redirecting to UDISE+ OAuth login...' };
+      }
+    }
     if (hrefLower.includes('/login') || hrefLower.includes('auth') || document.querySelector('input[type="password"]')) {
       window.SSUSelectorEngine.showStatusPill('🔐 UDISE+ Login & Captcha પૂર્ણ કરો — પછી ઓટોમેટિક Turbo Sync શરૂ થશે!', 'warn');
       return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'Waiting for UDISE+ login...' };
