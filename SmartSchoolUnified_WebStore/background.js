@@ -41,8 +41,12 @@ async function ensureOrOpenPortalTab(portalId, callerTabId = null, udiseModule =
   for (const t of existing || []) {
     const win = await chrome.windows.get(t.windowId).catch(() => null);
     if (win && win.type === 'popup') {
+      if (portalId === 'udise' && /logout|error|p2\/v1\/login/i.test(t.url || '')) {
+        await chrome.tabs.update(t.id, { url: launchUrl, active: true }).catch(() => {});
+      } else {
+        await chrome.tabs.update(t.id, { active: true }).catch(() => {});
+      }
       await chrome.windows.update(win.id, { focused: true }).catch(() => {});
-      await chrome.tabs.update(t.id, { active: true });
       return t;
     }
   }
@@ -130,7 +134,7 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
       const uTabs = await chrome.tabs.query({ url: PORTAL_URL_PATTERNS.udise }).catch(() => []);
       const modPat = udiseModule === 'teacher' ? /teacher\.udiseplus\.gov\.in/i
         : (udiseModule === 'profile' ? /profile\.udiseplus\.gov\.in/i : /sdms\.udiseplus\.gov\.in\/g2/i);
-      const newer = (uTabs || []).find((t) => modPat.test(t.url || '') && t.id !== tabId);
+      const newer = (uTabs || []).find((t) => t.openerTabId === tabId && modPat.test(t.url || '') && t.id !== tabId);
       if (newer) {
         const oldTabId = tabId;
         await new Promise((r) => setTimeout(r, 800));
