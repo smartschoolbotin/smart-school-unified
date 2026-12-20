@@ -271,9 +271,9 @@
       const modRegex = targetMod === 'teacher'
         ? /teacher\s*module/i
         : (targetMod === 'profile' ? /school\s*profile/i : /students\s*module/i);
-      const cards = Array.from(document.querySelectorAll('.module-card, .card, div'));
+      const cards = Array.from(document.querySelectorAll('.module-card, .card'));
       const modCard = cards.find((el) => {
-        const title = el.querySelector('.card-title')?.innerText || el.innerText || '';
+        const title = el.querySelector('.card-title, h3, h4, h5')?.innerText || el.innerText || '';
         return modRegex.test(title) && el.querySelector('button.btn-action, button, a');
       });
       const goBtn = modCard?.querySelector('button.btn-action, button, a');
@@ -282,6 +282,8 @@
         goBtn.click();
         return { ok: false, navigating: true, portalId: PORTAL_ID, error: `Opening ${targetMod} module...` };
       }
+      window.SSUSelectorEngine.showStatusPill(`⏳ Waiting for ${targetMod.toUpperCase()} card...`, 'info');
+      return { ok: false, navigating: true, portalId: PORTAL_ID, error: `Waiting for ${targetMod} module card...` };
     }
 
     if (msg.autoNavigate !== false && hrefLower.includes('academic-choice')) {
