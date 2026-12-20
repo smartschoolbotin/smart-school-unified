@@ -113,6 +113,7 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
   }
   const targetTab = await ensureOrOpenPortalTab(portalId, callerTabId);
   let tabId = targetTab.id;
+  const popupWinId = targetTab.windowId;
   const maxWaitMs = 420000;
   const started = Date.now();
   let lastState = 'waiting';
@@ -127,8 +128,14 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
         : (udiseModule === 'profile' ? /profile\.udiseplus\.gov\.in/i : /sdms\.udiseplus\.gov\.in\/g2/i);
       const newer = (uTabs || []).find((t) => modPat.test(t.url || '') && t.id !== tabId);
       if (newer) {
+        const oldTabId = tabId;
+        if (popupWinId && newer.windowId !== popupWinId) {
+          await chrome.tabs.move(newer.id, { windowId: popupWinId, index: -1 }).catch(() => {});
+        }
         tabId = newer.id;
+        await chrome.windows.update(popupWinId, { focused: true }).catch(() => {});
         await chrome.tabs.update(tabId, { active: true }).catch(() => {});
+        await chrome.tabs.remove(oldTabId).catch(() => {});
       }
     }
     // Check tab still exists
