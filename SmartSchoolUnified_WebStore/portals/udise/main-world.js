@@ -8,7 +8,7 @@
 
   const origOpen = window.open;
   window.open = function (url, target, features) {
-    if (url && typeof url === 'string' && /udiseplus\.gov\.in|^\/(g2|p2|one-view)/i.test(url)) {
+    if (url && typeof url === 'string' && (/udiseplus\.gov\.in|^\/?(g2|p2|one-view)/i.test(url) || !/^https?:/i.test(url))) {
       window.location.href = url;
       return window;
     }

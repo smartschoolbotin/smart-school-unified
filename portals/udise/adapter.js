@@ -33,17 +33,22 @@
   async function tryTurboJsonSync(schoolId) {
     if (!schoolId || !window.location.hostname.includes('sdms.udiseplus.gov.in')) return null;
     try {
-      let stuRes = await fetch(`/p2/api/cy/students/all/${schoolId}`, { credentials: 'include' });
+      const fetchWithTimeout = (url, ms = 3500) => {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), ms);
+        return fetch(url, { credentials: 'include', signal: ctrl.signal }).finally(() => clearTimeout(tid));
+      };
+      let stuRes = await fetchWithTimeout(`/p2/api/cy/students/all/${schoolId}`, 3000).catch(() => null);
       let apiPrefix = '/p2';
-      if (!stuRes.ok) {
-        stuRes = await fetch(`/g2/api/cy/students/all/${schoolId}`, { credentials: 'include' });
+      if (!stuRes || !stuRes.ok) {
+        stuRes = await fetchWithTimeout(`/g2/api/cy/students/all/${schoolId}`, 3000).catch(() => null);
         apiPrefix = '/g2';
       }
-      if (!stuRes.ok) return null;
+      if (!stuRes || !stuRes.ok) return null;
       const [enrRes, progRes, certRes] = await Promise.all([
-        fetch(`${apiPrefix}/api/v2/school/total-enr/class-wise/${schoolId}`, { credentials: 'include' }).catch(() => null),
-        fetch(`${apiPrefix}/api/school/progression/status/${schoolId}`, { credentials: 'include' }).catch(() => null),
-        fetch(`${apiPrefix}/api/cy/certify/status/school/${schoolId}`, { credentials: 'include' }).catch(() => null)
+        fetchWithTimeout(`${apiPrefix}/api/v2/school/total-enr/class-wise/${schoolId}`, 2500).catch(() => null),
+        fetchWithTimeout(`${apiPrefix}/api/school/progression/status/${schoolId}`, 2500).catch(() => null),
+        fetchWithTimeout(`${apiPrefix}/api/cy/certify/status/school/${schoolId}`, 2500).catch(() => null)
       ]);
       const stuJson = await stuRes.json();
       const rawArr = Array.isArray(stuJson) ? stuJson : (stuJson?.data || stuJson?.students || []);
@@ -231,7 +236,20 @@
     }
   }
 
+  let _udiseScrapeLock = false;
   async function handleScrape(msg = {}) {
+    if (_udiseScrapeLock) {
+      return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'UDISE+ Sync in progress...' };
+    }
+    _udiseScrapeLock = true;
+    try {
+      return await handleScrapeInner(msg);
+    } finally {
+      _udiseScrapeLock = false;
+    }
+  }
+
+  async function handleScrapeInner(msg = {}) {
     const hrefLower = window.location.href.toLowerCase();
     if (hrefLower.includes('/p2/v1/login')) {
       const ssoBtn = document.querySelector('a[href*="oauth2/login"], button');
