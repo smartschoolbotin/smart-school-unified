@@ -11,9 +11,17 @@
 
   async function getConfig() {
     return new Promise((resolve) => {
-      chrome.runtime.sendMessage({ type: 'SSU_GET_CONFIG' }, (res) => {
-        resolve(res?.config?.portals?.[PORTAL_ID] || {});
-      });
+      const t = setTimeout(() => resolve({}), 1500);
+      try {
+        chrome.runtime.sendMessage({ type: 'SSU_GET_CONFIG' }, (res) => {
+          clearTimeout(t);
+          if (chrome.runtime.lastError) { resolve({}); return; }
+          resolve(res?.config?.portals?.[PORTAL_ID] || {});
+        });
+      } catch {
+        clearTimeout(t);
+        resolve({});
+      }
     });
   }
 
@@ -213,20 +221,29 @@
     const turbo = await tryTurboJsonSync(schoolId);
     if (turbo && turbo.students.length > 0) {
       if (turbo.rawRows?.length && turbo.rawHeaders?.length) {
-        await new Promise((res) => chrome.runtime.sendMessage(
-          { type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'udiseMasterExtra', label: 'UDISE+ Full JSON', headers: turbo.rawHeaders, rows: turbo.rawRows },
-          () => res()
-        ));
+        await new Promise((res) => {
+          const t = setTimeout(res, 2500);
+          chrome.runtime.sendMessage(
+            { type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'udiseMasterExtra', label: 'UDISE+ Full JSON', headers: turbo.rawHeaders, rows: turbo.rawRows },
+            () => { clearTimeout(t); res(); }
+          );
+        });
       }
       return new Promise((resolve) => {
+        const t = setTimeout(() => resolve({ ok: true, portalId: PORTAL_ID, count: turbo.students.length, mode: 'Turbo JSON' }), 3500);
         chrome.runtime.sendMessage(
           { type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: turbo.students, kpis: turbo.kpis },
-          (res) => resolve({
-            ok: Boolean(res?.ok),
-            portalId: PORTAL_ID,
-            count: turbo.students.length,
-            mode: 'Turbo JSON'
-          })
+          (res) => {
+            clearTimeout(t);
+            window.SSUSelectorEngine.showStatusPill(`🎉 UDISE+ Turbo Sync Complete: ${turbo.students.length} Students!`, 'ok');
+            setTimeout(() => { try { chrome.runtime.sendMessage({ type: 'SSU_CLOSE_MY_POPUP' }); } catch {} }, 4500);
+            resolve({
+              ok: Boolean(res?.ok),
+              portalId: PORTAL_ID,
+              count: turbo.students.length,
+              mode: 'Turbo JSON'
+            });
+          }
         );
       });
     }
@@ -346,22 +363,29 @@
       return false;
     }
     if (msg?.action === 'SSU_SCRAPE') {
-      handleScrape(msg).then(sendResponse);
+      handleScrape(msg).then(sendResponse).catch((e) => sendResponse({ ok: false, error: e?.message || String(e) }));
       return true;
     }
     if (msg?.action === 'SSU_SCRAPE_TEACHERS') {
-      handleScrapeTeachers().then(sendResponse);
+      handleScrapeTeachers().then(sendResponse).catch((e) => sendResponse({ ok: false, error: e?.message || String(e) }));
       return true;
     }
     if (msg?.action === 'SSU_SCRAPE_DROPDOWNS') {
-      handleScrapeDropdowns().then(sendResponse);
+      handleScrapeDropdowns().then(sendResponse).catch((e) => sendResponse({ ok: false, error: e?.message || String(e) }));
       return true;
     }
     if (msg?.action === 'SSU_AUTOFILL') {
-      handleAutoFill(msg).then(sendResponse);
+      handleAutoFill(msg).then(sendResponse).catch((e) => sendResponse({ ok: false, error: e?.message || String(e) }));
       return true;
     }
   });
+
+  setTimeout(() => {
+    const hrefLower = window.location.href.toLowerCase();
+    if (hrefLower.includes('/login') || hrefLower.includes('auth') || document.querySelector('input[type="password"]')) {
+      window.SSUSelectorEngine.showStatusPill('🔐 UDISE+ Login & Captcha પૂર્ણ કરો — પછી ઓટોમેટિક Turbo Sync શરૂ થશે!', 'warn');
+    }
+  }, 1000);
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => window.SSUSelectorEngine.mountFloatingDock({ portalId: PORTAL_ID, onScrape: handleScrape, onDropdowns: handleScrapeDropdowns, onAutoFill: handleAutoFill }));
