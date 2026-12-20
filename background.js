@@ -68,7 +68,9 @@ async function ensureOrOpenPortalTab(portalId, callerTabId = null) {
       width: popW,
       height: popH
     });
-    return pop.tabs[0];
+    if (pop?.tabs?.[0]) return pop.tabs[0];
+    const popTabs = await chrome.tabs.query({ windowId: pop.id });
+    return popTabs[0];
   } catch {
     return chrome.tabs.create({ url: launchUrl, active: true });
   }

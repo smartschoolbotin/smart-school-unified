@@ -481,20 +481,26 @@
     }
     const auto = store.ssu_gssp_auto_start;
     const autoActive = auto === true || (auto && auto.active && (Date.now() - (auto.startedAt || 0) < 600000));
+    const hrefLower = window.location.href.toLowerCase();
+    if (hrefLower.includes('loginapp') || hrefLower.includes('sjedlogin') || hrefLower.includes('otplogin')) {
+      window.SSUSelectorEngine.showStatusPill(
+        autoActive ? '🔐 Login & OTP પૂર્ણ કરો — પછી ઓટોમેટિક Sync શરૂ થશે!' : '🔐 GSSP Login & OTP પૂર્ણ કરો (Bot Ready)',
+        'warn'
+      );
+      return;
+    }
+    if (hrefLower.includes('errorpage.aspx')) {
+      window.SSUSelectorEngine.showStatusPill('⚠️ GSSP Session પૂર્ણ થયું — ફરી Login કરો!', 'warn');
+      return;
+    }
+    if (hrefLower.includes('changefinancialyear')) {
+      window.SSUSelectorEngine.showStatusPill(
+        autoActive ? '📅 Financial Year પસંદ કરીને OK દબાવો — પછી ઓટોમેટિક Sync શરૂ થશે!' : '📅 Financial Year પસંદ કરીને OK દબાવો',
+        'warn'
+      );
+      return;
+    }
     if (autoActive) {
-      const hrefLower = window.location.href.toLowerCase();
-      if (hrefLower.includes('loginapp') || hrefLower.includes('sjedlogin') || hrefLower.includes('otplogin')) {
-        window.SSUSelectorEngine.showStatusPill('🔐 Login & OTP પૂર્ણ કરો — પછી ઓટોમેટિક Sync શરૂ થશે!', 'warn');
-        return;
-      }
-      if (hrefLower.includes('errorpage.aspx')) {
-        window.SSUSelectorEngine.showStatusPill('⚠️ GSSP Session પૂર્ણ થયું — ફરી Login કરો!', 'warn');
-        return;
-      }
-      if (hrefLower.includes('changefinancialyear')) {
-        window.SSUSelectorEngine.showStatusPill('📅 Financial Year પસંદ કરીને OK દબાવો — પછી ઓટોમેટિક Sync શરૂ થશે!', 'warn');
-        return;
-      }
       if (!hrefLower.includes('studentdatashow')) {
         window.SSUSelectorEngine.showStatusPill('🤖 Login થઈ ગયું! આપમેળે School Student Data ખોલીને બધા ક્લાસ Sync કરી રહ્યો છું...', 'info');
         navigateViaGsspMenu('ctl00$Id60667666766', /^school\s*student\s*data$/i, 'https://gssp.gujarat.gov.in/sjedapp/studentdatashow.aspx');
