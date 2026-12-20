@@ -399,22 +399,34 @@
         window.SSUSelectorEngine.showStatusPill('⏳ [2/3] Loading AADHAAR MBU Module...', 'info');
         return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Waiting for MBU table...' };
       }
-      const mbuHeaders = ['PEN', 'Student Name', 'Class', 'Parents Details', 'Entry Status', 'AADHAAR / MBU Status'];
+      const mbuHeaders = ['PEN', 'Student Name', 'Class', 'Parents Details', 'Entry Status', 'MBU Status', 'AADHAAR Status'];
       const mbuRows = [];
       const mbuUpdates = [];
       for (const row of rows) {
         const tds = Array.from(row.querySelectorAll('td'));
-        if (tds.length < 5) continue;
-        const nm = (tds[0]?.innerText || '').split('\n')[0].trim();
+        if (tds.length < 6) continue;
+        const nm = (tds[0]?.innerText || '').split('\n')[0].replace(/^Name\s*[-:]\s*/i, '').trim();
         const penM = (tds[1]?.innerText || '').match(/\b\d{11}\b/);
         const pen = penM ? penM[0] : (tds[1]?.innerText || '').trim();
         const cls = (tds[2]?.innerText || '').replace(/\s+/g, ' ').trim();
         const par = (tds[3]?.innerText || '').replace(/\s+/g, ' ').trim();
         const ent = (tds[4]?.innerText || '').replace(/\s+/g, ' ').trim();
-        const mbu = (tds[5]?.innerText || '').replace(/\s+/g, ' ').trim();
+        const rawUidCol = (tds[5]?.innerText || '');
+        const mbuM = rawUidCol.match(/MBU\s*Status\s*[:\-]\s*([^\n]+)/i);
+        const stM = rawUidCol.match(/(?:^|\n)\s*Status\s*[:\-]\s*([^\n]+)/i);
+        const uidNameM = rawUidCol.match(/Name\s*as\s*per\s*AADHAAR\s*[:\-]\s*([^\n]+)/i);
+        const mbuStatus = mbuM ? mbuM[1].trim() : '';
+        const uidStatus = stM ? stM[1].trim() : rawUidCol.replace(/\s+/g, ' ').trim();
         if (!nm && !pen) continue;
-        mbuRows.push([pen, nm, cls, par, ent, mbu]);
-        if (pen) mbuUpdates.push({ pen, name: nm, mbuStatus: mbu });
+        mbuRows.push([pen, nm, cls, par, ent, mbuStatus || '-', uidStatus]);
+        if (pen) {
+          mbuUpdates.push({
+            pen,
+            name: nm,
+            mbuStatus: mbuStatus || uidStatus,
+            ...(uidNameM && !/not\s*available/i.test(uidNameM[1]) ? { aadharName: uidNameM[1].trim() } : {})
+          });
+        }
       }
       if (mbuRows.length > 0) {
         await new Promise((res) => {
