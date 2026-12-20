@@ -119,13 +119,24 @@
     const submitDirect = () => {
       if (window.location.href !== startHref) return;
       const form = document.getElementById('aspnetForm') || document.forms[0];
-      const evTarget = form && form.querySelector('input[name="__EVENTTARGET"]');
-      const evArg = form && form.querySelector('input[name="__EVENTARGUMENT"]');
-      if (form && evTarget) {
-        evTarget.value = target;
-        if (evArg) evArg.value = arg || '';
-        HTMLFormElement.prototype.submit.call(form);
+      if (!form) return;
+      let evTarget = form.querySelector('input[name="__EVENTTARGET"]');
+      if (!evTarget) {
+        evTarget = document.createElement('input');
+        evTarget.type = 'hidden';
+        evTarget.name = '__EVENTTARGET';
+        form.appendChild(evTarget);
       }
+      let evArg = form.querySelector('input[name="__EVENTARGUMENT"]');
+      if (!evArg) {
+        evArg = document.createElement('input');
+        evArg.type = 'hidden';
+        evArg.name = '__EVENTARGUMENT';
+        form.appendChild(evArg);
+      }
+      evTarget.value = target;
+      evArg.value = arg || '';
+      HTMLFormElement.prototype.submit.call(form);
     };
 
     // If MAIN world didn't ack within 1.5s, submit directly; if acked but still on same URL at 4.5s, also submit directly
@@ -480,8 +491,12 @@
       return;
     }
     const auto = store.ssu_gssp_auto_start;
-    const autoActive = auto === true || (auto && auto.active && (Date.now() - (auto.startedAt || 0) < 600000));
+    let autoActive = auto === true || (auto && auto.active && (Date.now() - (auto.startedAt || 0) < 600000));
     const hrefLower = window.location.href.toLowerCase();
+    if (!autoActive && window.name === 'ssu_portal_win') {
+      autoActive = true;
+      await chrome.storage.local.set({ ssu_gssp_auto_start: { active: true, startedAt: Date.now() } });
+    }
     if (hrefLower.includes('loginapp') || hrefLower.includes('sjedlogin') || hrefLower.includes('otplogin')) {
       window.SSUSelectorEngine.showStatusPill(
         autoActive ? '🔐 Login & OTP પૂર્ણ કરો — પછી ઓટોમેટિક Sync શરૂ થશે!' : '🔐 GSSP Login & OTP પૂર્ણ કરો (Bot Ready)',
