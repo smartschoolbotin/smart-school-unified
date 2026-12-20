@@ -370,7 +370,7 @@
       }
     }
 
-    // 1b. If on SDMS schoolDashboard, go straight to Active Students list (#/school/<id>/listAllStudentCy)
+    // 1b. If on SDMS schoolDashboard, start 3-report Omni-Sync: Active Students -> MBU Module -> Reporting Module
     if (msg.autoNavigate !== false && schoolId && hrefLower.includes('schooldashboard')) {
       const bodyTxt = document.body?.innerText || '';
       const totM = bodyTxt.match(/Total\s*Enrolments\s*:\s*(\d+)/i);
@@ -382,19 +382,98 @@
           kpis: { totalRecords: Number(totM[1]), source: 'sdms-dashboard' }
         }, () => {});
       }
-      window.SSUSelectorEngine.showStatusPill('📚 Opening Active Students (All Students List)...', 'info');
+      await chrome.storage.local.set({ ssu_udise_omni: { active: true, phase: 'active', schoolId, count: 0, updatedAt: Date.now() } });
+      window.SSUSelectorEngine.showStatusPill('📚 [1/3] Opening Active Students (All Students)...', 'info');
       window.location.hash = `#/school/${schoolId}/listAllStudentCy`;
-      setTimeout(() => handleScrape({ autoNavigate: true, udiseModule: targetMod }), 2200);
       return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Opening listAllStudentCy...' };
     }
 
-    const turbo = (hrefLower.includes('listallstudentcy') || hrefLower.includes('schooldashboard')) ? null : await tryTurboJsonSync(schoolId);
+    const uOmni = (await chrome.storage.local.get(['ssu_udise_omni'])).ssu_udise_omni;
+    const isOmniFresh = uOmni && uOmni.active && (Date.now() - (uOmni.updatedAt || 0) < 120000);
 
-    // 2. Fallback to DOM table scraping (on listAllStudentCy)
+    // Phase 2: AADHAAR MBU Module (#/school/<id>/uuid-module)
+    if (hrefLower.includes('uuid-module') && schoolId) {
+      const table = window.SSUSelectorEngine.queryFirst(selectors.studentTable || ['table']);
+      const rows = table ? Array.from(table.querySelectorAll('tbody tr')) : [];
+      if (rows.length === 0) {
+        window.SSUSelectorEngine.showStatusPill('⏳ [2/3] Loading AADHAAR MBU Module...', 'info');
+        return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Waiting for MBU table...' };
+      }
+      const mbuHeaders = ['PEN', 'Student Name', 'Class', 'Parents Details', 'Entry Status', 'AADHAAR / MBU Status'];
+      const mbuRows = [];
+      const mbuUpdates = [];
+      for (const row of rows) {
+        const tds = Array.from(row.querySelectorAll('td'));
+        if (tds.length < 5) continue;
+        const nm = (tds[0]?.innerText || '').split('\n')[0].trim();
+        const penM = (tds[1]?.innerText || '').match(/\b\d{11}\b/);
+        const pen = penM ? penM[0] : (tds[1]?.innerText || '').trim();
+        const cls = (tds[2]?.innerText || '').replace(/\s+/g, ' ').trim();
+        const par = (tds[3]?.innerText || '').replace(/\s+/g, ' ').trim();
+        const ent = (tds[4]?.innerText || '').replace(/\s+/g, ' ').trim();
+        const mbu = (tds[5]?.innerText || '').replace(/\s+/g, ' ').trim();
+        if (!nm && !pen) continue;
+        mbuRows.push([pen, nm, cls, par, ent, mbu]);
+        if (pen) mbuUpdates.push({ pen, name: nm, mbuStatus: mbu });
+      }
+      if (mbuRows.length > 0) {
+        await new Promise((res) => {
+          const t = setTimeout(res, 2500);
+          chrome.runtime.sendMessage(
+            { type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'udiseMbuReport', label: 'UDISE+ MBU & Aadhaar', headers: mbuHeaders, rows: mbuRows },
+            () => { clearTimeout(t); res(); }
+          );
+        });
+      }
+      if (mbuUpdates.length > 0) {
+        await new Promise((res) => {
+          const t = setTimeout(res, 2500);
+          chrome.runtime.sendMessage(
+            { type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: mbuUpdates, kpis: {} },
+            () => { clearTimeout(t); res(); }
+          );
+        });
+      }
+      await chrome.storage.local.set({ ssu_udise_omni: { ...(uOmni || {}), active: true, phase: 'reporting', schoolId, mbuCount: mbuRows.length, updatedAt: Date.now() } });
+      window.SSUSelectorEngine.showStatusPill(`🛡️ [2/3] MBU Synced (${mbuRows.length}) — Opening Reporting Module...`, 'info');
+      window.location.hash = `#/school/${schoolId}/reportingModule`;
+      return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Opening reportingModule...' };
+    }
+
+    // Phase 3: Reporting Module (#/school/<id>/reportingModule)
+    if (hrefLower.includes('reportingmodule') && schoolId) {
+      const table = window.SSUSelectorEngine.queryFirst(['table']);
+      const rows = table ? Array.from(table.querySelectorAll('tbody tr')) : [];
+      if (rows.length === 0) {
+        window.SSUSelectorEngine.showStatusPill('⏳ [3/3] Loading Reporting Module...', 'info');
+        return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Waiting for Reporting Module...' };
+      }
+      const repHeaders = ['S.No.', 'Report Name', 'Available Action'];
+      const repRows = rows.map((tr) => {
+        const tds = Array.from(tr.querySelectorAll('td'));
+        return [tds[0]?.innerText?.trim() || '', tds[1]?.innerText?.replace(/\s+/g, ' ').trim() || '', tds[2]?.innerText?.replace(/\s+/g, ' ').trim() || ''];
+      }).filter((r) => r[1]);
+      if (repRows.length > 0) {
+        await new Promise((res) => {
+          const t = setTimeout(res, 2500);
+          chrome.runtime.sendMessage(
+            { type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'udiseReportsIndex', label: 'UDISE+ Reporting Module', headers: repHeaders, rows: repRows },
+            () => { clearTimeout(t); res(); }
+          );
+        });
+      }
+      const finalCount = uOmni?.count || repRows.length;
+      await chrome.storage.local.remove(['ssu_udise_omni']);
+      window.SSUSelectorEngine.showStatusPill(`🎉 UDISE+ Full Sync Complete: ${finalCount} Students + MBU + ${repRows.length} Reports!`, 'ok');
+      setTimeout(() => { try { chrome.runtime.sendMessage({ type: 'SSU_CLOSE_MY_POPUP' }); } catch {} }, 4500);
+      return { ok: true, portalId: PORTAL_ID, count: finalCount, mode: `Full (${finalCount} Students + MBU + ${repRows.length} Reports)` };
+    }
+
+    // Phase 1: Active Students (#/school/<id>/listAllStudentCy)
     const students = scrapeActiveStudentsTable(selectors);
     if (students.length === 0) {
       if (hrefLower.includes('listallstudentcy')) {
-        window.SSUSelectorEngine.showStatusPill('⏳ Loading Active Students table...', 'info');
+        window.SSUSelectorEngine.showStatusPill('⏳ [1/3] Loading Active Students table...', 'info');
         return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Waiting for Active Students table to render...' };
       }
       return {
@@ -404,18 +483,24 @@
       };
     }
 
-    return new Promise((resolve) => {
-      const t = setTimeout(() => resolve({ ok: true, portalId: PORTAL_ID, count: students.length, mode: 'DOM Table' }), 3500);
+    await new Promise((res) => {
+      const t = setTimeout(res, 3500);
       chrome.runtime.sendMessage(
         { type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students, kpis: { totalRecords: students.length, source: 'dom-table' } },
-        (res) => {
-          clearTimeout(t);
-          window.SSUSelectorEngine.showStatusPill(`🎉 UDISE+ Sync Complete: ${students.length} Students!`, 'ok');
-          setTimeout(() => { try { chrome.runtime.sendMessage({ type: 'SSU_CLOSE_MY_POPUP' }); } catch {} }, 4500);
-          resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: students.length, mode: 'DOM Table' });
-        }
+        () => { clearTimeout(t); res(); }
       );
     });
+
+    if (msg.autoNavigate !== false && schoolId && hrefLower.includes('listallstudentcy')) {
+      await chrome.storage.local.set({ ssu_udise_omni: { active: true, phase: 'mbu', schoolId, count: students.length, updatedAt: Date.now() } });
+      window.SSUSelectorEngine.showStatusPill(`✅ [1/3] ${students.length} Students Synced — Opening AADHAAR MBU Module...`, 'info');
+      window.location.hash = `#/school/${schoolId}/uuid-module`;
+      return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Opening uuid-module (MBU)...' };
+    }
+
+    window.SSUSelectorEngine.showStatusPill(`🎉 UDISE+ Sync Complete: ${students.length} Students!`, 'ok');
+    setTimeout(() => { try { chrome.runtime.sendMessage({ type: 'SSU_CLOSE_MY_POPUP' }); } catch {} }, 4500);
+    return { ok: true, portalId: PORTAL_ID, count: students.length, mode: 'DOM Table' };
   }
 
   async function handleAutoFill(msg = {}) {

@@ -112,6 +112,7 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
     }
   }
   if (portalId === 'udise') {
+    await chrome.storage.local.remove(['ssu_udise_omni']);
     await chrome.storage.local.set({ ssu_udise_target_module: udiseModule || 'students' });
   }
   const targetTab = await ensureOrOpenPortalTab(portalId, callerTabId, udiseModule);
