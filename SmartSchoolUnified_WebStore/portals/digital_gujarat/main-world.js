@@ -45,16 +45,22 @@
     if (event.data.action === 'DO_POSTBACK' && event.data.target) {
       const target = String(event.data.target);
       const arg = String(event.data.arg || '');
-      if (typeof window.__doPostBack === 'function') {
-        window.postMessage({ source: 'SSU_GSSP_MAIN', action: 'DO_POSTBACK_OK', target }, '*');
-        window.__doPostBack(target, arg);
-        return;
-      }
-      const links = Array.from(document.querySelectorAll('#NavbarMainUl a, nav a, a[href*="__doPostBack"]'));
-      const match = links.find((a) => (a.getAttribute('href') || '').includes(target) || (a.getAttribute('onclick') || '').includes(target));
-      if (match) {
-        window.postMessage({ source: 'SSU_GSSP_MAIN', action: 'DO_POSTBACK_OK', target }, '*');
-        match.click();
+      try {
+        const idGuess = target.replace(/\$/g, '_');
+        const links = Array.from(document.querySelectorAll('#NavbarMainUl a, nav a, a[href*="__doPostBack"]'));
+        const match = document.getElementById(idGuess) || links.find((a) => (a.getAttribute('href') || '').includes(target) || (a.getAttribute('onclick') || '').includes(target));
+        if (match) {
+          window.postMessage({ source: 'SSU_GSSP_MAIN', action: 'DO_POSTBACK_OK', target }, '*');
+          match.click();
+          return;
+        }
+        if (typeof window.__doPostBack === 'function') {
+          window.postMessage({ source: 'SSU_GSSP_MAIN', action: 'DO_POSTBACK_OK', target }, '*');
+          window.__doPostBack(target, arg);
+          return;
+        }
+      } catch (e) {
+        // Let adapter.js form.submit fallback handle it
       }
     }
   });

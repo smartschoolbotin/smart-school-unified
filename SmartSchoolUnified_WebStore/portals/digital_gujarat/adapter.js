@@ -116,10 +116,8 @@
     window.addEventListener('message', onAck);
     window.postMessage({ source: 'SSU_GSSP_ISO', action: 'DO_POSTBACK', target, arg }, '*');
 
-    // Only fallback to direct form.submit() if MAIN world __doPostBack did NOT ack within 1.5s
-    setTimeout(() => {
-      window.removeEventListener('message', onAck);
-      if (acked || window.location.href !== startHref) return;
+    const submitDirect = () => {
+      if (window.location.href !== startHref) return;
       const form = document.getElementById('aspnetForm') || document.forms[0];
       const evTarget = form && form.querySelector('input[name="__EVENTTARGET"]');
       const evArg = form && form.querySelector('input[name="__EVENTARGUMENT"]');
@@ -128,7 +126,14 @@
         if (evArg) evArg.value = arg || '';
         HTMLFormElement.prototype.submit.call(form);
       }
+    };
+
+    // If MAIN world didn't ack within 1.5s, submit directly; if acked but still on same URL at 4.5s, also submit directly
+    setTimeout(() => {
+      window.removeEventListener('message', onAck);
+      if (!acked) submitDirect();
     }, 1500);
+    setTimeout(submitDirect, 4500);
     return true;
   }
 
