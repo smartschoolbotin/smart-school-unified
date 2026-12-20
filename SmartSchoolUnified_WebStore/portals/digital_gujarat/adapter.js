@@ -1008,15 +1008,15 @@
       return false;
     }
     if (msg?.action === 'SSU_SCRAPE') {
-      handleScrape(msg).then(sendResponse);
+      handleScrape(msg).then(sendResponse).catch((e) => sendResponse({ ok: false, error: e?.message || String(e) }));
       return true;
     }
     if (msg?.action === 'SSU_SCRAPE_DROPDOWNS') {
-      handleScrapeDropdowns().then(sendResponse);
+      handleScrapeDropdowns().then(sendResponse).catch((e) => sendResponse({ ok: false, error: e?.message || String(e) }));
       return true;
     }
     if (msg?.action === 'SSU_AUTOFILL') {
-      handleAutoFill(msg).then(sendResponse);
+      handleAutoFill(msg).then(sendResponse).catch((e) => sendResponse({ ok: false, error: e?.message || String(e) }));
       return true;
     }
   });
