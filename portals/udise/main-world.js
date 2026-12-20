@@ -6,15 +6,6 @@
   if (window.__SSU_UDISE_MAIN__) return;
   window.__SSU_UDISE_MAIN__ = true;
 
-  const origOpen = window.open;
-  window.open = function (url, target, features) {
-    if (url && typeof url === 'string' && (/udiseplus\.gov\.in|^\/?(g2|p2|one-view)/i.test(url) || !/^https?:/i.test(url))) {
-      window.location.href = url;
-      return window;
-    }
-    return origOpen ? origOpen.call(window, url, target, features) : null;
-  };
-
   function inspectStudentPayload(data) {
     try {
       const arr = Array.isArray(data) ? data : (data?.data || data?.students || null);

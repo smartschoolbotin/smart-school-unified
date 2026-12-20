@@ -113,7 +113,7 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
   }
   const targetTab = await ensureOrOpenPortalTab(portalId, callerTabId);
   let tabId = targetTab.id;
-  const popupWinId = targetTab.windowId;
+  let popupWinId = targetTab.windowId;
   const maxWaitMs = 420000;
   const started = Date.now();
   let lastState = 'waiting';
@@ -129,12 +129,21 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
       const newer = (uTabs || []).find((t) => modPat.test(t.url || '') && t.id !== tabId);
       if (newer) {
         const oldTabId = tabId;
-        if (popupWinId && newer.windowId !== popupWinId) {
-          await chrome.tabs.move(newer.id, { windowId: popupWinId, index: -1 }).catch(() => {});
+        await new Promise((r) => setTimeout(r, 800));
+        if (newer.windowId !== popupWinId) {
+          const oldWin = popupWinId ? await chrome.windows.get(popupWinId).catch(() => null) : null;
+          const adopted = await chrome.windows.create({
+            tabId: newer.id,
+            type: 'popup',
+            focused: true,
+            left: oldWin?.left ?? 100,
+            top: oldWin?.top ?? 60,
+            width: oldWin?.width ?? 1120,
+            height: oldWin?.height ?? 760
+          }).catch(() => null);
+          if (adopted?.id) popupWinId = adopted.id;
         }
         tabId = newer.id;
-        await chrome.windows.update(popupWinId, { focused: true }).catch(() => {});
-        await chrome.tabs.update(tabId, { active: true }).catch(() => {});
         await chrome.tabs.remove(oldTabId).catch(() => {});
       }
     }
