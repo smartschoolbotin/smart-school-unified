@@ -63,6 +63,7 @@
         "*://sdms.udiseplus.gov.in/*",
         "*://teacher.udiseplus.gov.in/*",
         "*://profile.udiseplus.gov.in/*",
+        "*://auth.udiseplus.gov.in/*",
         "*://udiseplus.gov.in/*"
       ],
       "js": [

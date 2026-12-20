@@ -41,7 +41,13 @@ async function ensureOrOpenPortalTab(portalId, callerTabId = null, udiseModule =
   for (const t of existing || []) {
     const win = await chrome.windows.get(t.windowId).catch(() => null);
     if (win && win.type === 'popup') {
-      if (portalId === 'udise' && /logout|error|p2\/v1\/login/i.test(t.url || '')) {
+      const tUrl = t.url || '';
+      const isStaleUdise = portalId === 'udise' && (
+        /logout|error|p2\/v1\/login/i.test(tUrl) ||
+        (udiseModule === 'students' && /teacher\.udiseplus|profile\.udiseplus/i.test(tUrl)) ||
+        (udiseModule !== 'students' && /sdms\.udiseplus\.gov\.in\/(g2|p2)/i.test(tUrl))
+      );
+      if (isStaleUdise) {
         await chrome.tabs.update(t.id, { url: launchUrl, active: true }).catch(() => {});
       } else {
         await chrome.tabs.update(t.id, { active: true }).catch(() => {});
@@ -116,8 +122,11 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
     }
   }
   if (portalId === 'udise') {
-    await chrome.storage.local.remove(['ssu_udise_omni']);
-    await chrome.storage.local.set({ ssu_udise_target_module: udiseModule || 'students' });
+    await chrome.storage.local.remove(['ssu_udise_omni', 'ssu_udise_omni_done']);
+    await chrome.storage.local.set({
+      ssu_udise_target_module: udiseModule || 'students',
+      ssu_udise_auto_start: { active: mode === 'sync', startedAt: Date.now() }
+    });
   }
   const targetTab = await ensureOrOpenPortalTab(portalId, callerTabId, udiseModule);
   let tabId = targetTab.id;
@@ -171,14 +180,17 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
 
     if (mode === 'sync') {
       // 1. Always merge any newly discovered dropdowns from the active portal page
+      //    (Skip on UDISE+ sync where login/dashboard/list routes have no entry form selects)
       const ddStore = (await chrome.storage.local.get([PORTAL_DROPDOWNS_KEY]))[PORTAL_DROPDOWNS_KEY] || {};
       let dropdownsUpdated = Boolean((await chrome.storage.local.get(['ssu_dropdowns_dirty'])).ssu_dropdowns_dirty);
-      const ddResp = await sendMessageToTab(tabId, { action: 'SSU_SCRAPE_DROPDOWNS' });
-      if (ddResp && ddResp.ok && (ddResp.addedFields > 0 || ddResp.addedOptions > 0 || !ddStore[portalId]?.liveCapturedAt)) {
-        const refreshed = (await chrome.storage.local.get([PORTAL_DROPDOWNS_KEY]))[PORTAL_DROPDOWNS_KEY] || ddStore;
-        refreshed[portalId] = { ...(refreshed[portalId] || {}), liveCapturedAt: new Date().toISOString() };
-        await chrome.storage.local.set({ [PORTAL_DROPDOWNS_KEY]: refreshed, ssu_dropdowns_dirty: false });
-        dropdownsUpdated = true;
+      if (portalId !== 'udise') {
+        const ddResp = await sendMessageToTab(tabId, { action: 'SSU_SCRAPE_DROPDOWNS' });
+        if (ddResp && ddResp.ok && (ddResp.addedFields > 0 || ddResp.addedOptions > 0 || !ddStore[portalId]?.liveCapturedAt)) {
+          const refreshed = (await chrome.storage.local.get([PORTAL_DROPDOWNS_KEY]))[PORTAL_DROPDOWNS_KEY] || ddStore;
+          refreshed[portalId] = { ...(refreshed[portalId] || {}), liveCapturedAt: new Date().toISOString() };
+          await chrome.storage.local.set({ [PORTAL_DROPDOWNS_KEY]: refreshed, ssu_dropdowns_dirty: false });
+          dropdownsUpdated = true;
+        }
       }
 
       // 2. Then fetch all live student data (autoNavigate: true lets adapter jump straight to Reports after login)
