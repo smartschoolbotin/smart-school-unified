@@ -44,7 +44,7 @@ async function ensureOrOpenPortalTab(portalId, callerTabId = null, udiseModule =
       const tUrl = t.url || '';
       const isStaleUdise = portalId === 'udise' && (
         /logout|error|p2\/v1\/login/i.test(tUrl) ||
-        (udiseModule === 'students' && /teacher\.udiseplus|profile\.udiseplus/i.test(tUrl)) ||
+        (udiseModule === 'students' && /one-view\/dashboard|teacher\.udiseplus|profile\.udiseplus/i.test(tUrl)) ||
         (udiseModule !== 'students' && /sdms\.udiseplus\.gov\.in\/(g2|p2)/i.test(tUrl))
       );
       if (isStaleUdise) {
@@ -121,6 +121,32 @@ function sendMessageToTab(tabId, payload, timeoutMs = 10000) {
   });
 }
 
+const PORTAL_EXTRA_KEYS = {
+  digital_gujarat: ['dashboardCards', 'pfmsDetails', 'billUtr', 'invalidBank', 'proposals', 'schemeRegister', 'cycleProposals'],
+  ss_gujarat: ['ssaMasterExtra', 'ssaCwsnReport'],
+  udise: ['udiseMasterExtra', 'udiseMbuReport', 'udiseReportsIndex']
+};
+
+function filterPortalExtras(portalId, allExtras) {
+  const keys = PORTAL_EXTRA_KEYS[portalId];
+  if (!keys || !allExtras || typeof allExtras !== 'object') return null;
+  const out = {};
+  let hasAny = false;
+  for (const k of keys) {
+    if (allExtras[k]) {
+      out[k] = allExtras[k];
+      hasAny = true;
+    }
+  }
+  return hasAny ? out : null;
+}
+
+const PORTAL_DONE_KEYS = {
+  udise: 'ssu_udise_omni_done',
+  digital_gujarat: 'ssu_gssp_omni_done',
+  ss_gujarat: 'ssu_ssa_sync_done'
+};
+
 let activeWorkflowSeq = 0;
 
 async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0, closeAfterSync = true, callerTabId = null, udiseModule = 'students' }) {
@@ -159,7 +185,7 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
     if (portalId === 'udise' && mode === 'sync') {
       const uTabs = await chrome.tabs.query({ url: PORTAL_URL_PATTERNS.udise }).catch(() => []);
       const modPat = udiseModule === 'teacher' ? /teacher\.udiseplus\.gov\.in/i
-        : (udiseModule === 'profile' ? /profile\.udiseplus\.gov\.in/i : /sdms\.udiseplus\.gov\.in\/(g2|p2)/i);
+        : (udiseModule === 'profile' ? /profile\.udiseplus\.gov\.in/i : /(sdms\.udiseplus\.gov\.in\/(g2|p2)|auth\.udiseplus\.gov\.in)/i);
       const newer = (uTabs || []).find((t) =>
         t.id !== tabId &&
         modPat.test(t.url || t.pendingUrl || '') &&
@@ -179,15 +205,48 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
             width: oldWin?.width ?? 1120,
             height: oldWin?.height ?? 760
           }).catch(() => null);
-          if (adopted?.id) popupWinId = adopted.id;
+          popupWinId = adopted?.id || newer.windowId;
         }
         tabId = newer.id;
+        if (preExistingUdiseIds) preExistingUdiseIds.add(tabId);
         await chrome.tabs.remove(oldTabId).catch(() => {});
       }
     }
-    // Check tab still exists
+    // Check tab still exists — if portal closed itself right after finishing, recover done payload!
     const tabStillOpen = await chrome.tabs.get(tabId).catch(() => null);
     if (!tabStillOpen) {
+      const doneKey = mode === 'sync' ? PORTAL_DONE_KEYS[portalId] : null;
+      if (doneKey) {
+        const doneData = await chrome.storage.local.get([doneKey, MASTER_STUDENTS_KEY, 'ssu_portal_last_sync', 'ssu_gssp_extras', PORTAL_DROPDOWNS_KEY]);
+        const doneObj = doneData[doneKey];
+        if (doneObj && (Date.now() - (doneObj.at || 0) < 60000)) {
+          await chrome.storage.local.remove(doneKey);
+          const allStu = doneData[MASTER_STUDENTS_KEY] || [];
+          const outStudents = portalId === 'udise'
+            ? allStu.filter((s) => (s.lastSyncByPortal?.udise || 0) >= started)
+            : allStu;
+          const lastSync = doneData.ssu_portal_last_sync || {};
+          lastSync[portalId] = { syncedAt: new Date().toISOString(), count: doneObj.count || outStudents.length || 0 };
+          await chrome.storage.local.set({ ssu_portal_last_sync: lastSync });
+          if (callerTabId) {
+            const cTab = await chrome.tabs.get(callerTabId).catch(() => null);
+            if (cTab) {
+              await chrome.windows.update(cTab.windowId, { focused: true }).catch(() => {});
+              await chrome.tabs.update(callerTabId, { active: true }).catch(() => {});
+            }
+          }
+          return {
+            ok: true,
+            portalId,
+            count: doneObj.count || outStudents.length || 0,
+            mode: doneObj.mode || 'Omni-Sync',
+            lastSync,
+            closedTab: true,
+            students: outStudents.length ? outStudents : (portalId === 'udise' ? [] : allStu),
+            extras: filterPortalExtras(portalId, doneData.ssu_gssp_extras)
+          };
+        }
+      }
       return { ok: false, portalId, error: 'Portal tab was closed before completion.' };
     }
 
@@ -237,6 +296,10 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
             }
           }
         }
+        const allStoredStudents = stored[MASTER_STUDENTS_KEY] || [];
+        const outStudents = portalId === 'udise'
+          ? allStoredStudents.filter((s) => (s.lastSyncByPortal?.udise || 0) >= started)
+          : allStoredStudents;
         return {
           ...resp,
           portalId,
@@ -244,8 +307,8 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
           dropdowns: dropdownsUpdated ? latestDd : null,
           lastSync,
           closedTab: Boolean(closeAfterSync),
-          students: stored[MASTER_STUDENTS_KEY] || [],
-          extras: (portalId === 'digital_gujarat' || portalId === 'ss_gujarat' || portalId === 'udise') ? (stored.ssu_gssp_extras || null) : null
+          students: outStudents.length ? outStudents : (portalId === 'udise' ? [] : allStoredStudents),
+          extras: filterPortalExtras(portalId, stored.ssu_gssp_extras)
         };
       }
     } else {
@@ -413,6 +476,7 @@ async function mergeAndStoreStudents(rawList = [], sourcePortal = 'unknown') {
         merged[k] = v;
       }
     }
+    merged.lastSyncByPortal = { ...(prev.lastSyncByPortal || {}), [sourcePortal]: Date.now() };
     byKey.set(key, merged);
   }
 
@@ -738,10 +802,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           break;
         }
         if (action === 'SYNC_SSA_TEACHERS') {
-          const existing = await chrome.tabs.query({ url: PORTAL_URL_PATTERNS.ss_gujarat });
-          const targetTab = existing?.[0]
-            ? (await chrome.tabs.update(existing[0].id, { active: true }), existing[0])
-            : await chrome.tabs.create({ url: PORTAL_LAUNCH_URLS.ss_gujarat, active: true });
+          const targetTab = await ensureOrOpenPortalTab('ss_gujarat', sender?.tab?.id || null);
           const started = Date.now();
           let finalResp = { ok: false, error: 'Timed out waiting for SS Gujarat Staff/Teacher page.' };
           while (Date.now() - started < 150000) {

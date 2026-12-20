@@ -133,6 +133,9 @@
   }
 
   let _capturedRawArr = null;
+  let _capturedJsonUploaded = false;
+  let _lastOneViewClickAt = 0;
+  let _lastYearClickAt = 0;
   window.addEventListener('message', (ev) => {
     if (ev.source === window && ev.data?.source === 'SSU_UDISE_MAIN' && ev.data?.action === 'CAPTURED_STUDENTS_JSON' && Array.isArray(ev.data.rows)) {
       _capturedRawArr = ev.data.rows;
@@ -411,6 +414,13 @@
       });
       const goBtn = modCard?.querySelector('button.btn-action, button, a');
       if (goBtn) {
+        const lastOvClick = Math.max(_lastOneViewClickAt, Number(sessionStorage.getItem('ssu_oneview_click_at') || '0'));
+        if (Date.now() - lastOvClick < 15000) {
+          window.SSUSelectorEngine.showStatusPill(`⏳ Opening UDISE+ ${targetMod.toUpperCase()} Module...`, 'info');
+          return { ok: false, navigating: true, portalId: PORTAL_ID, error: `Waiting for ${targetMod} module tab...` };
+        }
+        _lastOneViewClickAt = Date.now();
+        sessionStorage.setItem('ssu_oneview_click_at', String(_lastOneViewClickAt));
         window.SSUSelectorEngine.showStatusPill(`🚀 Login Detected! Opening UDISE+ ${targetMod.toUpperCase()} Module...`, 'info');
         goBtn.click();
         return { ok: false, navigating: true, portalId: PORTAL_ID, error: `Opening ${targetMod} module...` };
@@ -431,10 +441,15 @@
         return /^go\s*to\s*20\d{2}/i.test(txt);
       });
       if (goYearBtn) {
+        if (Date.now() - _lastYearClickAt < 4000) {
+          window.SSUSelectorEngine.showStatusPill('⏳ Loading Academic Year (2026-27)...', 'info');
+          return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Waiting for Academic Year dashboard...' };
+        }
+        _lastYearClickAt = Date.now();
         window.SSUSelectorEngine.showStatusPill('📅 Academic Year (2026-27) પસંદ થઈ રહ્યું છે...', 'info');
         const card = goYearBtn.closest('.orangeBack') || goYearBtn.closest('.clearfix')?.parentElement || goYearBtn.closest('.clearfix');
         (card || goYearBtn).click();
-        scheduleOmniTick(1800);
+        scheduleOmniTick(2200);
         return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Selecting Academic Year...' };
       }
       window.SSUSelectorEngine.showStatusPill('⏳ Waiting for 2026-27 card...', 'info');
@@ -469,13 +484,14 @@
     }
 
     // Save any XHR/fetch intercepted JSON immediately WITHOUT exiting Omni-Sync
-    if (_capturedRawArr && _capturedRawArr.length > 0 && !uOmni?.jsonSaved) {
+    if (_capturedRawArr && _capturedRawArr.length > 0 && !_capturedJsonUploaded && !uOmni?.jsonSaved) {
       const capStudents = mapUdiseRawArr(_capturedRawArr);
       if (capStudents.length > 0) {
         const rawHeaders = Array.from(new Set(_capturedRawArr.slice(0, 10).flatMap((obj) => Object.keys(obj || {}))));
         const rawRows = _capturedRawArr.map((obj) => rawHeaders.map((h) => String(obj?.[h] ?? '').trim()));
-        await safeRuntimeSend({ type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'udiseMasterExtra', label: 'UDISE+ Full JSON', headers: rawHeaders, rows: rawRows }, 2500);
-        await safeRuntimeSend({ type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: capStudents, kpis: { totalRecords: capStudents.length, source: 'captured-json' } }, 3000);
+        await safeRuntimeSend({ type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'udiseMasterExtra', label: 'UDISE+ Full JSON', headers: rawHeaders, rows: rawRows }, 3000);
+        await safeRuntimeSend({ type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: capStudents, kpis: { totalRecords: capStudents.length, source: 'captured-json' } }, 4500);
+        _capturedJsonUploaded = true;
         if (uOmni) {
           uOmni.jsonSaved = true;
           uOmni.count = Math.max(uOmni.count || 0, capStudents.length);
@@ -505,7 +521,7 @@
           }
         }, 2500);
       }
-      await safeStorageSet({ ssu_udise_omni: { active: true, phase: 'active', schoolId, count: totM ? Number(totM[1]) : 0, updatedAt: Date.now() } });
+      await safeStorageSet({ ssu_udise_omni: { ...(uOmni || {}), active: true, phase: 'active', schoolId, count: totM ? Number(totM[1]) : (uOmni?.count || 0), jsonSaved: Boolean(_capturedJsonUploaded || uOmni?.jsonSaved), updatedAt: Date.now() } });
       window.SSUSelectorEngine.showStatusPill('📚 [1/3] Opening Active Students (All Students)...', 'info');
       window.location.hash = `#/school/${schoolId}/listAllStudentCy`;
       scheduleOmniTick(2200);
@@ -544,7 +560,6 @@
         if (pen) {
           mbuUpdates.push({
             pen,
-            name: nm,
             mbuStatus: mbuStatus || uidStatus,
             ...(uidNameM && !/not\s*available/i.test(uidNameM[1]) ? { aadharName: uidNameM[1].trim() } : {})
           });
@@ -580,7 +595,7 @@
       if (repRows.length > 0) {
         await safeRuntimeSend({ type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'udiseReportsIndex', label: 'UDISE+ Reporting Module', headers: repHeaders, rows: repRows }, 3000);
       }
-      const finalCount = uOmni?.count || uOmni?.mbuCount || repRows.length;
+      const finalCount = Math.max(uOmni?.count || 0, uOmni?.mbuCount || 0, repRows.length);
       const modeLabel = `Full (${finalCount} Students + ${uOmni?.mbuCount || 0} MBU + ${repRows.length} Reports)`;
       await safeStorageRemove(['ssu_udise_omni', 'ssu_udise_auto_start']);
       await safeStorageSet({ ssu_udise_omni_done: { count: finalCount, mode: modeLabel, at: Date.now() } });
@@ -597,7 +612,10 @@
         scheduleOmniTick(1400);
         return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Waiting for Active Students table to render...' };
       }
-      await safeRuntimeSend({ type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students, kpis: { totalRecords: students.length, source: 'dom-table' } }, 4000);
+      let storeRes = await safeRuntimeSend({ type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students, kpis: { totalRecords: students.length, source: 'dom-table' } }, 6000);
+      if (!storeRes?.ok) {
+        storeRes = await safeRuntimeSend({ type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students, kpis: { totalRecords: students.length, source: 'dom-table' } }, 6000);
+      }
       if (msg.autoNavigate !== false && schoolId) {
         await safeStorageSet({ ssu_udise_omni: { ...(uOmni || {}), active: true, phase: 'mbu', schoolId, count: students.length, updatedAt: Date.now() } });
         window.SSUSelectorEngine.showStatusPill(`✅ [1/3] ${students.length} Students Synced — Opening AADHAAR MBU Module...`, 'info');
@@ -684,12 +702,8 @@
     if (!schema.selects.length) {
       return { ok: false, portalId: PORTAL_ID, error: 'No dropdowns found on this UDISE+ page. Open Add/Edit Student form first.' };
     }
-    return new Promise((resolve) => {
-      chrome.runtime.sendMessage(
-        { type: 'SSU_STORE_PORTAL_DROPDOWNS', portalId: PORTAL_ID, schema },
-        (res) => resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: schema.count, schema })
-      );
-    });
+    const res = await safeRuntimeSend({ type: 'SSU_STORE_PORTAL_DROPDOWNS', portalId: PORTAL_ID, schema }, 3000);
+    return { ok: Boolean(res?.ok), portalId: PORTAL_ID, count: schema.count, schema };
   }
 
   async function handleScrapeTeachers() {
@@ -698,12 +712,8 @@
     if (teachers.length === 0) {
       return { ok: false, portalId: PORTAL_ID, error: 'No teachers found. Open UDISE+ Teacher Module list first.' };
     }
-    return new Promise((resolve) => {
-      chrome.runtime.sendMessage(
-        { type: 'SSU_STORE_TEACHERS', portalId: PORTAL_ID, teachers },
-        (res) => resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: teachers.length, teachers })
-      );
-    });
+    const res = await safeRuntimeSend({ type: 'SSU_STORE_TEACHERS', portalId: PORTAL_ID, teachers }, 3000);
+    return { ok: Boolean(res?.ok), portalId: PORTAL_ID, count: teachers.length, teachers };
   }
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
