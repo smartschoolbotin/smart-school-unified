@@ -53,6 +53,19 @@
         "*://udiseplus.gov.in/*"
       ],
       "js": [
+        "portals/udise/main-world.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://sdms.udiseplus.gov.in/*",
+        "*://teacher.udiseplus.gov.in/*",
+        "*://profile.udiseplus.gov.in/*",
+        "*://udiseplus.gov.in/*"
+      ],
+      "js": [
         "core/selector-engine.js",
         "portals/udise/adapter.js"
       ],
