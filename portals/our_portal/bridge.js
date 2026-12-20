@@ -12,15 +12,11 @@
   window.postMessage({ source: 'SSU_EXTENSION', event: 'READY', version: '1.0.0' }, '*');
 
   window.addEventListener('message', (event) => {
-    if (!event.data || event.data.source !== 'SSU_HTML_PORTAL') {
+    if (event.source !== window || !event.data || event.data.source !== 'SSU_HTML_PORTAL') {
       return;
     }
-    const replyTarget = event.source || window;
-
+    const replyTarget = window;
     const { requestId, action, payload } = event.data;
-    if (action === 'PING') {
-      replyTarget.postMessage({ source: 'SSU_EXTENSION', event: 'READY', version: '1.0.0' }, '*');
-    }
     try {
       if (!chrome?.runtime?.id) {
         replyTarget.postMessage({ source: 'SSU_EXTENSION', requestId, action, ok: false, data: null, error: 'Extension reloaded — please refresh this page.' }, '*');

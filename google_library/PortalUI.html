@@ -576,11 +576,14 @@
     }
 
     // 2-Way Extension Bridge
+    let _extReadyHandled = false;
     window.addEventListener('message', (e) => {
       if ((e.source !== window && e.source !== window.parent) || !e.data || e.data.source !== 'SSU_EXTENSION') return;
       if (e.data.event === 'READY') {
         document.getElementById('extStatusBadge').textContent = '✅ Extension Connected v' + e.data.version;
         document.getElementById('extStatusBadge').className = 'text-[10px] text-emerald-400 font-semibold mt-1';
+        if (_extReadyHandled) return;
+        _extReadyHandled = true;
         callExt('PING').then((r) => {
           if (r?.ok && Array.isArray(r.data?.allowedPortals)) {
             const allowed = new Set(r.data.allowedPortals);
