@@ -85,7 +85,20 @@ async function ensureOrOpenPortalTab(portalId, callerTabId = null, udiseModule =
     const popTabs = await chrome.tabs.query({ windowId: pop.id });
     return popTabs[0];
   } catch {
-    return chrome.tabs.create({ url: launchUrl, active: true });
+    try {
+      const pop = await chrome.windows.create({
+        url: launchUrl,
+        type: 'popup',
+        focused: true,
+        width: 1120,
+        height: 760
+      });
+      if (pop?.tabs?.[0]) return pop.tabs[0];
+      const popTabs = await chrome.tabs.query({ windowId: pop.id });
+      return popTabs[0];
+    } catch {
+      return chrome.tabs.create({ url: launchUrl, active: true });
+    }
   }
 }
 
@@ -128,9 +141,13 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
       ssu_udise_auto_start: { active: mode === 'sync', startedAt: Date.now() }
     });
   }
+  const preExistingUdiseIds = portalId === 'udise'
+    ? new Set((await chrome.tabs.query({ url: PORTAL_URL_PATTERNS.udise }).catch(() => [])).map((t) => t.id))
+    : null;
   const targetTab = await ensureOrOpenPortalTab(portalId, callerTabId, udiseModule);
   let tabId = targetTab.id;
   let popupWinId = targetTab.windowId;
+  if (preExistingUdiseIds) preExistingUdiseIds.add(tabId);
   const maxWaitMs = 420000;
   const started = Date.now();
   let lastState = 'waiting';
@@ -142,8 +159,12 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
     if (portalId === 'udise' && mode === 'sync') {
       const uTabs = await chrome.tabs.query({ url: PORTAL_URL_PATTERNS.udise }).catch(() => []);
       const modPat = udiseModule === 'teacher' ? /teacher\.udiseplus\.gov\.in/i
-        : (udiseModule === 'profile' ? /profile\.udiseplus\.gov\.in/i : /sdms\.udiseplus\.gov\.in\/g2/i);
-      const newer = (uTabs || []).find((t) => t.openerTabId === tabId && modPat.test(t.url || '') && t.id !== tabId);
+        : (udiseModule === 'profile' ? /profile\.udiseplus\.gov\.in/i : /sdms\.udiseplus\.gov\.in\/(g2|p2)/i);
+      const newer = (uTabs || []).find((t) =>
+        t.id !== tabId &&
+        modPat.test(t.url || t.pendingUrl || '') &&
+        (t.openerTabId === tabId || (preExistingUdiseIds && !preExistingUdiseIds.has(t.id)))
+      );
       if (newer) {
         const oldTabId = tabId;
         await new Promise((r) => setTimeout(r, 800));
@@ -706,30 +727,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           break;
         }
         if (action === 'SYNC_UDISE_TEACHERS') {
-          const existing = await chrome.tabs.query({ url: ['*://teacher.udiseplus.gov.in/*'] });
-          const targetTab = existing?.[0]
-            ? (await chrome.tabs.update(existing[0].id, { active: true }), existing[0])
-            : await chrome.tabs.create({ url: 'https://teacher.udiseplus.gov.in/', active: true });
-          const started = Date.now();
-          let finalResp = { ok: false, error: 'Timed out waiting for UDISE+ Teacher Module login.' };
-          while (Date.now() - started < 150000) {
-            const alive = await chrome.tabs.get(targetTab.id).catch(() => null);
-            if (!alive) { finalResp = { ok: false, error: 'Teacher Module tab closed.' }; break; }
-            await sendMessageToTab(targetTab.id, { action: 'SSU_STATUS_PILL', text: '👩‍🏫 UDISE+ Teacher Module Login પૂર્ણ કરો...', tone: 'warn' });
-            const r = await sendMessageToTab(targetTab.id, { action: 'SSU_SCRAPE_TEACHERS' });
-            if (r && r.ok && Array.isArray(r.teachers)) {
-              await sendMessageToTab(targetTab.id, { action: 'SSU_STATUS_PILL', text: `✅ Synced ${r.teachers.length} Teachers!`, tone: 'ok' });
-              if (payload?.closeAfterSync !== false) {
-                await new Promise((res) => setTimeout(res, 700));
-                await chrome.tabs.remove(targetTab.id).catch(() => {});
-                if (sender?.tab?.id) await chrome.tabs.update(sender.tab.id, { active: true }).catch(() => {});
-              }
-              finalResp = r;
-              break;
-            }
-            await new Promise((res) => setTimeout(res, 3000));
-          }
-          sendResponse(finalResp);
+          const resp = await runGuidedPortalWorkflow({
+            portalId: 'udise',
+            mode: 'sync',
+            closeAfterSync: payload?.closeAfterSync !== false,
+            callerTabId: sender?.tab?.id || null,
+            udiseModule: 'teacher'
+          });
+          sendResponse(resp);
           break;
         }
         if (action === 'SYNC_SSA_TEACHERS') {

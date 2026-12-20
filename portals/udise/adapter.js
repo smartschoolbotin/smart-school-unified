@@ -432,10 +432,9 @@
       });
       if (goYearBtn) {
         window.SSUSelectorEngine.showStatusPill('📅 Academic Year (2026-27) પસંદ થઈ રહ્યું છે...', 'info');
-        const card = goYearBtn.closest('.orangeBack') || goYearBtn.closest('.clearfix')?.parentElement || goYearBtn.closest('.clearfix') || goYearBtn;
-        card.click();
-        if (goYearBtn !== card) goYearBtn.click();
-        scheduleOmniTick(1600);
+        const card = goYearBtn.closest('.orangeBack') || goYearBtn.closest('.clearfix')?.parentElement || goYearBtn.closest('.clearfix');
+        (card || goYearBtn).click();
+        scheduleOmniTick(1800);
         return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Selecting Academic Year...' };
       }
       window.SSUSelectorEngine.showStatusPill('⏳ Waiting for 2026-27 card...', 'info');
