@@ -307,7 +307,9 @@
         entryStatus: statusText.replace(/\s+/g, ' ').trim(),
         aadharStatus: aadhaarText.replace(/\s+/g, ' ').trim(),
         apaarId: apaarIdMatch ? apaarIdMatch[1] : '',
-        apaarStatus: /apaar.*?(generat|avail|yes|verif)/i.test(aadhaarText) || apaarIdMatch ? 'Generated' : ''
+        apaarStatus: apaarIdMatch
+          ? 'Generated'
+          : (!/apaar\s*(?:id|status)?\s*[:\-]?\s*(not\s*avail|na\b|not\s*gen|pending|fail|reject)/i.test(aadhaarText) && /apaar.*?(generat|verif|yes)/i.test(aadhaarText) ? 'Generated' : '')
       });
     }
     return students;
@@ -554,7 +556,9 @@
         const stM = rawUidCol.match(/(?:^|\n)\s*Status\s*[:\-]\s*([^\n]+)/i);
         const uidNameM = rawUidCol.match(/Name\s*as\s*per\s*AADHAAR\s*[:\-]\s*([^\n]+)/i);
         const mbuStatus = mbuM ? mbuM[1].trim() : '';
-        const uidStatus = stM ? stM[1].trim() : rawUidCol.replace(/\s+/g, ' ').trim();
+        const uidStatus = stM
+          ? stM[1].trim()
+          : (/not\s*available/i.test(rawUidCol) ? 'Not Available' : (/validate\s*aadhaar/i.test(rawUidCol) ? 'Pending Validation' : 'Unknown'));
         if (!nm && !pen) continue;
         mbuRows.push([pen, nm, cls, par, ent, mbuStatus || '-', uidStatus]);
         if (pen) {
@@ -589,8 +593,8 @@
       }
       const repHeaders = ['S.No.', 'Report Name', 'Available Action'];
       const repRows = rows.map((tr) => {
-        const tds = Array.from(tr.querySelectorAll('td'));
-        return [tds[0]?.innerText?.trim() || '', tds[1]?.innerText?.replace(/\s+/g, ' ').trim() || '', tds[2]?.innerText?.replace(/\s+/g, ' ').trim() || ''];
+        const cells = Array.from(tr.querySelectorAll('th, td'));
+        return [cells[0]?.innerText?.trim() || '', cells[1]?.innerText?.replace(/\s+/g, ' ').trim() || '', cells[2]?.innerText?.replace(/\s+/g, ' ').trim() || ''];
       }).filter((r) => r[1]);
       if (repRows.length > 0) {
         await safeRuntimeSend({ type: 'SSU_STORE_PORTAL_EXTRAS', portalId: PORTAL_ID, key: 'udiseReportsIndex', label: 'UDISE+ Reporting Module', headers: repHeaders, rows: repRows }, 3000);
