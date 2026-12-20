@@ -33,13 +33,18 @@
   async function tryTurboJsonSync(schoolId) {
     if (!schoolId || !window.location.hostname.includes('sdms.udiseplus.gov.in')) return null;
     try {
-      const [stuRes, enrRes, progRes, certRes] = await Promise.all([
-        fetch(`/p2/api/cy/students/all/${schoolId}`, { credentials: 'include' }),
-        fetch(`/p2/api/v2/school/total-enr/class-wise/${schoolId}`, { credentials: 'include' }).catch(() => null),
-        fetch(`/p2/api/school/progression/status/${schoolId}`, { credentials: 'include' }).catch(() => null),
-        fetch(`/p2/api/cy/certify/status/school/${schoolId}`, { credentials: 'include' }).catch(() => null)
-      ]);
+      let stuRes = await fetch(`/p2/api/cy/students/all/${schoolId}`, { credentials: 'include' });
+      let apiPrefix = '/p2';
+      if (!stuRes.ok) {
+        stuRes = await fetch(`/g2/api/cy/students/all/${schoolId}`, { credentials: 'include' });
+        apiPrefix = '/g2';
+      }
       if (!stuRes.ok) return null;
+      const [enrRes, progRes, certRes] = await Promise.all([
+        fetch(`${apiPrefix}/api/v2/school/total-enr/class-wise/${schoolId}`, { credentials: 'include' }).catch(() => null),
+        fetch(`${apiPrefix}/api/school/progression/status/${schoolId}`, { credentials: 'include' }).catch(() => null),
+        fetch(`${apiPrefix}/api/cy/certify/status/school/${schoolId}`, { credentials: 'include' }).catch(() => null)
+      ]);
       const stuJson = await stuRes.json();
       const rawArr = Array.isArray(stuJson) ? stuJson : (stuJson?.data || stuJson?.students || []);
       if (!Array.isArray(rawArr) || rawArr.length === 0) return null;
@@ -181,15 +186,23 @@
       return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'Waiting for UDISE+ login...' };
     }
 
+    const storedMod = (await chrome.storage.local.get(['ssu_udise_target_module'])).ssu_udise_target_module;
+    const targetMod = msg.udiseModule || storedMod || 'students';
+
     if (msg.autoNavigate !== false && hrefLower.includes('one-view/dashboard')) {
-      const stuCard = Array.from(document.querySelectorAll('.card, .module-card, div')).find((el) =>
-        /students\s*module/i.test(el.innerText || '') && el.querySelector('button, a')
-      );
-      const goBtn = stuCard?.querySelector('button, a');
+      const modRegex = targetMod === 'teacher'
+        ? /teacher\s*module/i
+        : (targetMod === 'profile' ? /school\s*profile/i : /students\s*module/i);
+      const cards = Array.from(document.querySelectorAll('.module-card, .card, div'));
+      const modCard = cards.find((el) => {
+        const title = el.querySelector('.card-title')?.innerText || el.innerText || '';
+        return modRegex.test(title) && el.querySelector('button.btn-action, button, a');
+      });
+      const goBtn = modCard?.querySelector('button.btn-action, button, a');
       if (goBtn) {
-        window.SSUSelectorEngine.showStatusPill('🚀 Login Detected! Opening UDISE+ Students Module...', 'info');
+        window.SSUSelectorEngine.showStatusPill(`🚀 Login Detected! Opening UDISE+ ${targetMod.toUpperCase()} Module...`, 'info');
         goBtn.click();
-        return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Opening Students Module...' };
+        return { ok: false, navigating: true, portalId: PORTAL_ID, error: `Opening ${targetMod} module...` };
       }
     }
 
@@ -202,17 +215,37 @@
       }
     }
 
+    // Close School Information modal if blocking SDMS dashboard
+    const modalClose = Array.from(document.querySelectorAll('.modal button')).find((b) => /^close$/i.test((b.innerText || '').trim()));
+    if (modalClose) modalClose.click();
+
     const cfg = await getConfig();
     const selectors = cfg.selectors || {};
     const schoolId = extractSchoolIdFromUrl();
 
-    // 0. If on Profile & Facilities module, capture School Profile KPIs
+    // 0. If on Teacher Module, capture Teachers
+    if (window.location.hostname.includes('teacher.udiseplus.gov.in')) {
+      const tRes = await handleScrapeTeachers();
+      if (tRes.ok) {
+        window.SSUSelectorEngine.showStatusPill(`👩‍🏫 UDISE+ Teachers Synced: ${tRes.count}!`, 'ok');
+        setTimeout(() => { try { chrome.runtime.sendMessage({ type: 'SSU_CLOSE_MY_POPUP' }); } catch {} }, 4500);
+      }
+      return tRes;
+    }
+
+    // 0b. If on Profile & Facilities module, capture School Profile KPIs
     const prof = await tryProfileModuleSync(schoolId);
     if (prof) {
       return new Promise((resolve) => {
+        const t = setTimeout(() => resolve({ ok: true, portalId: PORTAL_ID, count: 0, mode: 'School Profile', kpis: prof }), 3000);
         chrome.runtime.sendMessage(
           { type: 'SSU_STORE_PORTAL_DATA', portalId: PORTAL_ID, students: [], kpis: prof },
-          (res) => resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: 0, mode: 'School Profile', kpis: prof })
+          (res) => {
+            clearTimeout(t);
+            window.SSUSelectorEngine.showStatusPill('🏫 UDISE+ School Profile Synced!', 'ok');
+            setTimeout(() => { try { chrome.runtime.sendMessage({ type: 'SSU_CLOSE_MY_POPUP' }); } catch {} }, 4500);
+            resolve({ ok: Boolean(res?.ok), portalId: PORTAL_ID, count: 0, mode: 'School Profile', kpis: prof });
+          }
         );
       });
     }
@@ -384,8 +417,12 @@
     const hrefLower = window.location.href.toLowerCase();
     if (hrefLower.includes('/login') || hrefLower.includes('auth') || document.querySelector('input[type="password"]')) {
       window.SSUSelectorEngine.showStatusPill('🔐 UDISE+ Login & Captcha પૂર્ણ કરો — પછી ઓટોમેટિક Turbo Sync શરૂ થશે!', 'warn');
+      return;
     }
-  }, 1000);
+    if (hrefLower.includes('one-view/dashboard') || hrefLower.includes('academic-choice') || hrefLower.includes('/g2/#/school/')) {
+      handleScrape({ autoNavigate: true });
+    }
+  }, 1200);
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => window.SSUSelectorEngine.mountFloatingDock({ portalId: PORTAL_ID, onScrape: handleScrape, onDropdowns: handleScrapeDropdowns, onAutoFill: handleAutoFill }));

@@ -97,7 +97,7 @@ function sendMessageToTab(tabId, payload, timeoutMs = 10000) {
 
 let activeWorkflowSeq = 0;
 
-async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0, closeAfterSync = true, callerTabId = null }) {
+async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0, closeAfterSync = true, callerTabId = null, udiseModule = 'students' }) {
   const mySeq = ++activeWorkflowSeq;
   if (portalId === 'digital_gujarat' || portalId === 'ss_gujarat') {
     await chrome.storage.local.remove(['ssu_gssp_omni', 'ssu_gssp_omni_done', 'ssu_gssp_push_state', 'ssu_ssa_sync_state', 'ssu_ssa_sync_done']);
@@ -108,8 +108,11 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
       await chrome.storage.local.remove('ssu_gssp_auto_start');
     }
   }
+  if (portalId === 'udise') {
+    await chrome.storage.local.set({ ssu_udise_target_module: udiseModule || 'students' });
+  }
   const targetTab = await ensureOrOpenPortalTab(portalId, callerTabId);
-  const tabId = targetTab.id;
+  let tabId = targetTab.id;
   const maxWaitMs = 420000;
   const started = Date.now();
   let lastState = 'waiting';
@@ -117,6 +120,16 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
   while (Date.now() - started < maxWaitMs) {
     if (mySeq !== activeWorkflowSeq) {
       return { ok: false, portalId, error: 'Replaced by newer sync request.' };
+    }
+    if (portalId === 'udise' && mode === 'sync') {
+      const uTabs = await chrome.tabs.query({ url: PORTAL_URL_PATTERNS.udise }).catch(() => []);
+      const modPat = udiseModule === 'teacher' ? /teacher\.udiseplus\.gov\.in/i
+        : (udiseModule === 'profile' ? /profile\.udiseplus\.gov\.in/i : /sdms\.udiseplus\.gov\.in\/g2/i);
+      const newer = (uTabs || []).find((t) => modPat.test(t.url || '') && t.id !== tabId);
+      if (newer) {
+        tabId = newer.id;
+        await chrome.tabs.update(tabId, { active: true }).catch(() => {});
+      }
     }
     // Check tab still exists
     const tabStillOpen = await chrome.tabs.get(tabId).catch(() => null);
@@ -145,7 +158,7 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
       }
 
       // 2. Then fetch all live student data (autoNavigate: true lets adapter jump straight to Reports after login)
-      const resp = await sendMessageToTab(tabId, { action: 'SSU_SCRAPE', autoNavigate: true });
+      const resp = await sendMessageToTab(tabId, { action: 'SSU_SCRAPE', autoNavigate: true, udiseModule });
       if (resp?.waitingLogin) lastState = 'waiting';
       else if (resp?.navigating || resp?.omniRunning) lastState = 'running';
       if (resp && resp.ok) {
@@ -630,7 +643,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             portalId: payload.portalId,
             mode: 'sync',
             closeAfterSync: payload.closeAfterSync !== false,
-            callerTabId: sender?.tab?.id || null
+            callerTabId: sender?.tab?.id || null,
+            udiseModule: payload.udiseModule || 'students'
           });
           sendResponse(resp);
           break;

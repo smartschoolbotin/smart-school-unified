@@ -505,10 +505,11 @@
         { label: '🎛️ Sync GSSP Dropdowns', cls: 'bg-fuchsia-700 hover:bg-fuchsia-600', fn: 'syncAllPortalDropdowns()' }
       ],
       udise: [
-        { label: '📥 Sync UDISE+ (Turbo JSON)', cls: 'bg-blue-600 hover:bg-blue-500', fn: "smartSyncPortal('udise')", portal: 'udise' },
+        { label: '📥 Sync UDISE+ Students', cls: 'bg-blue-600 hover:bg-blue-500', fn: "smartSyncPortal('udise', 'students')", portal: 'udise' },
+        { label: '👩‍🏫 Sync UDISE+ Teachers', cls: 'bg-indigo-700 hover:bg-indigo-600', fn: "smartSyncPortal('udise', 'teacher')", portal: 'udise' },
+        { label: '🏫 Sync UDISE+ Profile', cls: 'bg-cyan-700 hover:bg-cyan-600', fn: "smartSyncPortal('udise', 'profile')", portal: 'udise' },
         { label: '⚡ Push UDISE+ (GP/EP)', cls: 'bg-sky-700 hover:bg-sky-600', fn: "smartPushPortal('udise', 0)", portal: 'udise' },
         { label: '🚀 Push All Queue (UDISE+)', cls: 'bg-orange-600 hover:bg-orange-500', fn: "smartPushQueue('udise')", portal: 'udise' },
-        { label: '👩‍🏫 Sync UDISE+ Teachers', cls: 'bg-indigo-700 hover:bg-indigo-600', fn: 'syncUdiseTeachers()', portal: 'udise' },
         { label: '🖨️ APAAR Consent Letters', cls: 'bg-amber-600 hover:bg-amber-500', fn: 'printApaarConsents()' }
       ],
       ss_gujarat: [
@@ -644,7 +645,7 @@
       return false;
     }
 
-    async function smartSyncPortal(portalId) {
+    async function smartSyncPortal(portalId, udiseModule = 'students') {
       const ov = document.getElementById('portalSyncOverlay');
       if (ov) {
         document.getElementById('syncOverlayTitle').textContent = `⏳ Connecting ${portalId.toUpperCase()}...`;
@@ -658,7 +659,7 @@
         document.getElementById('syncOverlayTitle').textContent = `⏳ Syncing ${portalId.toUpperCase()}...`;
       }
       toast(`Opening ${portalId}... Login & OTP પૂર્ણ કરો, પહેલા Dropdowns અને પછી Live Data Sync થશે!`);
-      const resp = await callExt('SMART_SYNC_PORTAL', { portalId, closeAfterSync: true }, 420000);
+      const resp = await callExt('SMART_SYNC_PORTAL', { portalId, closeAfterSync: true, udiseModule }, 420000);
       if (ov) ov.style.display = 'none';
       if (resp.ok && resp.data?.students) {
         if (resp.data?.kpis) portalKpis[portalId] = resp.data.kpis;
