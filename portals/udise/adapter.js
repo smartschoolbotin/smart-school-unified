@@ -172,6 +172,7 @@
       const penCellText = cells[2]?.innerText || '';
       const parentsText = cells[3]?.innerText || '';
       const addText = cells[4]?.innerText || '';
+      const cwsnText = cells[5]?.innerText || '';
       const statusText = cells[6]?.innerText || '';
       const aadhaarText = cells[7]?.innerText || '';
 
@@ -182,20 +183,29 @@
       const clsMatch = penCellText.match(/Class\s*[:\-]?\s*([A-Za-z0-9\/]+)/i);
       const secMatch = penCellText.match(/Section\s*[:\-]?\s*([A-Za-z0-9]+)/i);
       const mobMatch = addText.match(/\b[6-9]\d{9}\b/);
+      const fatherMatch = parentsText.match(/Father\s*[:\-]?\s*([^\n]+)/i);
+      const motherMatch = parentsText.match(/Mother\s*[:\-]?\s*([^\n]+)/i);
+      const catMatch = addText.match(/\b(General|OBC|SEBC|SC|ST|EWS)\b/i);
+      const apaarIdMatch = aadhaarText.match(/APAAR\s*(?:ID|No)?\s*[:\-]?\s*(\d{12})/i);
 
       if (!nameLine && !penMatch) continue;
       students.push({
         pen: penMatch ? penMatch[0] : '',
         name: nameLine,
+        fatherName: fatherMatch ? fatherMatch[1].trim() : '',
+        motherName: motherMatch ? motherMatch[1].trim() : '',
         dob: dobMatch ? dobMatch[0] : '',
         gender: genderMatch ? genderMatch[1] : '',
         stdClass: clsMatch ? clsMatch[1] : '',
         section: secMatch ? secMatch[1] : '',
+        category: catMatch ? catMatch[1] : '',
         mobile: mobMatch ? mobMatch[0] : '',
+        cwsn: /yes/i.test(cwsnText) ? 'Yes' : (/no/i.test(cwsnText) ? 'No' : ''),
         parentsInfo: parentsText.replace(/\s+/g, ' ').trim(),
         entryStatus: statusText.replace(/\s+/g, ' ').trim(),
         aadharStatus: aadhaarText.replace(/\s+/g, ' ').trim(),
-        apaarStatus: /apaar.*?(generat|avail|yes|verif)/i.test(aadhaarText) ? 'Generated' : ''
+        apaarId: apaarIdMatch ? apaarIdMatch[1] : '',
+        apaarStatus: /apaar.*?(generat|avail|yes|verif)/i.test(aadhaarText) || apaarIdMatch ? 'Generated' : ''
       });
     }
     return students;
@@ -360,7 +370,17 @@
 
     // 1b. If on SDMS schoolDashboard and Turbo JSON didn't return, open Active Students list (#/school/<id>/listAllStudentCy)
     if (msg.autoNavigate !== false && schoolId && hrefLower.includes('schooldashboard')) {
-      window.SSUSelectorEngine.showStatusPill('📚 Opening Active Students (All 376+)...', 'info');
+      const bodyTxt = document.body?.innerText || '';
+      const totM = bodyTxt.match(/Total\s*Enrolments\s*:\s*(\d+)/i);
+      if (totM) {
+        chrome.runtime.sendMessage({
+          type: 'SSU_STORE_PORTAL_DATA',
+          portalId: PORTAL_ID,
+          students: [],
+          kpis: { totalRecords: Number(totM[1]), source: 'sdms-dashboard' }
+        }, () => {});
+      }
+      window.SSUSelectorEngine.showStatusPill('📚 Opening Active Students (All Students List)...', 'info');
       window.location.hash = `#/school/${schoolId}/listAllStudentCy`;
       setTimeout(() => handleScrape({ autoNavigate: true, udiseModule: targetMod }), 2500);
       return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Opening listAllStudentCy...' };
