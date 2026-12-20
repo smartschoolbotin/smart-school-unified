@@ -315,6 +315,10 @@
         });
         await chrome.storage.local.remove('ssu_gssp_auto_start');
         window.SSUSelectorEngine.showStatusPill(`🎉 Full GSSP Sync Complete: ${st.totalCount || 0} Students + ${extras.length} Reports!`, 'ok');
+        setTimeout(() => {
+          try { chrome.runtime.sendMessage({ type: 'SSU_CLOSE_MY_POPUP' }); } catch {}
+          try { window.close(); } catch {}
+        }, 4500);
         return;
       }
 

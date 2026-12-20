@@ -551,6 +551,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         sendResponse({ ok: true });
         break;
       }
+      case 'SSU_CLOSE_MY_POPUP': {
+        const tabId = sender?.tab?.id;
+        const winId = sender?.tab?.windowId;
+        if (tabId) {
+          const win = winId ? await chrome.windows.get(winId).catch(() => null) : null;
+          if (win && win.type === 'popup') {
+            setTimeout(() => { chrome.tabs.remove(tabId).catch(() => {}); }, 400);
+          }
+        }
+        sendResponse({ ok: true });
+        break;
+      }
       case 'SSU_SEND_TO_ACTIVE_TAB': {
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
         if (!tab?.id) {
