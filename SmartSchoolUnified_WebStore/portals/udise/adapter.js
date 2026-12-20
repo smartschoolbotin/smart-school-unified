@@ -374,6 +374,19 @@
       return { ok: true, portalId: PORTAL_ID, count: done.count, mode: done.mode };
     }
 
+    // Auto-recover from OAuth2 "State parameter validation failed" (stale CSRF state cookie)
+    if (/state\s*parameter\s*validation\s*failed/i.test(document.body?.innerText || '')) {
+      const lastStateErr = Number(sessionStorage.getItem('ssu_oauth_state_err') || '0');
+      if (Date.now() - lastStateErr > 20000) {
+        sessionStorage.setItem('ssu_oauth_state_err', String(Date.now()));
+        window.SSUSelectorEngine.showStatusPill('⚠️ UDISE+ OAuth State expired — Fresh login ખોલી રહ્યા છીએ...', 'warn');
+        window.location.href = 'https://sdms.udiseplus.gov.in/one-view/dashboard';
+        return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'OAuth state expired, restarting via fresh login...' };
+      }
+      window.SSUSelectorEngine.showStatusPill('⚠️ બધા જૂના UDISE+ tabs બંધ કરીને ફરી Sync દબાવો (State mismatch).', 'err');
+      return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'State parameter validation failed — close old UDISE+ tabs and retry.' };
+    }
+
     // Handle /p2/v1/login expired-session gateway with a 15s bounce guard (NO infinite loop)
     if (hrefLower.includes('/p2/v1/login')) {
       const lastTry = Number(sessionStorage.getItem('ssu_p2_login_try') || '0');
@@ -397,8 +410,9 @@
       return { ok: false, waitingLogin: true, portalId: PORTAL_ID, error: 'Waiting for UDISE+ login...' };
     }
 
-    // Successful login clears p2 bounce guard
+    // Successful login clears p2 bounce guard & oauth state guard
     sessionStorage.removeItem('ssu_p2_login_try');
+    sessionStorage.removeItem('ssu_oauth_state_err');
 
     const storedState = await safeStorageGet(['ssu_udise_target_module', 'ssu_udise_omni', 'ssu_udise_auto_start']);
     const targetMod = msg.udiseModule || storedState.ssu_udise_target_module || 'students';
@@ -764,6 +778,17 @@
 
   setTimeout(async () => {
     const hrefLower = window.location.href.toLowerCase();
+    if (/state\s*parameter\s*validation\s*failed/i.test(document.body?.innerText || '')) {
+      const lastStateErr = Number(sessionStorage.getItem('ssu_oauth_state_err') || '0');
+      if (Date.now() - lastStateErr > 20000) {
+        sessionStorage.setItem('ssu_oauth_state_err', String(Date.now()));
+        window.SSUSelectorEngine.showStatusPill('⚠️ UDISE+ OAuth State expired — Fresh login ખોલી રહ્યા છીએ...', 'warn');
+        window.location.href = 'https://sdms.udiseplus.gov.in/one-view/dashboard';
+      } else {
+        window.SSUSelectorEngine.showStatusPill('⚠️ બધા જૂના UDISE+ tabs બંધ કરીને ફરી Sync દબાવો (State mismatch).', 'err');
+      }
+      return;
+    }
     if (hrefLower.includes('/p2/v1/login')) {
       const lastTry = Number(sessionStorage.getItem('ssu_p2_login_try') || '0');
       if (Date.now() - lastTry > 15000) {
