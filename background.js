@@ -222,9 +222,13 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
         if (doneObj && (Date.now() - (doneObj.at || 0) < 60000)) {
           await chrome.storage.local.remove(doneKey);
           const allStu = doneData[MASTER_STUDENTS_KEY] || [];
-          const outStudents = portalId === 'udise'
+          let outStudents = portalId === 'udise'
             ? allStu.filter((s) => (s.lastSyncByPortal?.udise || 0) >= started)
             : allStu;
+          if (portalId === 'udise' && outStudents.length === 0) {
+            outStudents = allStu.filter((s) => Boolean(s.pen) && Boolean(s.name));
+          }
+          const scopedExtras = filterPortalExtras(portalId, doneData.ssu_gssp_extras);
           const lastSync = doneData.ssu_portal_last_sync || {};
           lastSync[portalId] = { syncedAt: new Date().toISOString(), count: doneObj.count || outStudents.length || 0 };
           await chrome.storage.local.set({ ssu_portal_last_sync: lastSync });
@@ -242,8 +246,10 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
             mode: doneObj.mode || 'Omni-Sync',
             lastSync,
             closedTab: true,
-            students: outStudents.length ? outStudents : (portalId === 'udise' ? [] : allStu),
-            extras: filterPortalExtras(portalId, doneData.ssu_gssp_extras)
+            storageSavedCount: outStudents.length,
+            extrasKeys: Object.keys(scopedExtras || {}),
+            students: outStudents,
+            extras: scopedExtras
           };
         }
       }
@@ -297,9 +303,13 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
           }
         }
         const allStoredStudents = stored[MASTER_STUDENTS_KEY] || [];
-        const outStudents = portalId === 'udise'
+        let outStudents = portalId === 'udise'
           ? allStoredStudents.filter((s) => (s.lastSyncByPortal?.udise || 0) >= started)
           : allStoredStudents;
+        if (portalId === 'udise' && outStudents.length === 0) {
+          outStudents = allStoredStudents.filter((s) => Boolean(s.pen) && Boolean(s.name));
+        }
+        const scopedExtras = filterPortalExtras(portalId, stored.ssu_gssp_extras);
         return {
           ...resp,
           portalId,
@@ -307,8 +317,10 @@ async function runGuidedPortalWorkflow({ portalId, mode = 'sync', studentIdx = 0
           dropdowns: dropdownsUpdated ? latestDd : null,
           lastSync,
           closedTab: Boolean(closeAfterSync),
-          students: outStudents.length ? outStudents : (portalId === 'udise' ? [] : allStoredStudents),
-          extras: filterPortalExtras(portalId, stored.ssu_gssp_extras)
+          storageSavedCount: outStudents.length,
+          extrasKeys: Object.keys(scopedExtras || {}),
+          students: outStudents,
+          extras: scopedExtras
         };
       }
     } else {
@@ -619,7 +631,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
       case 'SSU_SYNC_TO_SHEET': {
         const settings = await getSettings();
-        const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY]);
+        const stored = await chrome.storage.local.get([MASTER_STUDENTS_KEY, 'ssu_gssp_extras']);
         const students = msg.students || stored[MASTER_STUDENTS_KEY] || [];
         const result = await pushToSchoolSheet(settings.sheetWebAppUrl, {
           action: msg.action || 'sync_unified_students',
@@ -628,7 +640,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           portalId: msg.portalId || 'unified',
           data: students
         });
-        sendResponse({ ok: true, result, count: students.length });
+        let extrasResult = null;
+        const extrasPayload = msg.extras || (msg.portalId ? filterPortalExtras(msg.portalId, stored.ssu_gssp_extras) : stored.ssu_gssp_extras);
+        if (extrasPayload && Object.keys(extrasPayload).length > 0) {
+          extrasResult = await pushToSchoolSheet(settings.sheetWebAppUrl, {
+            action: 'sync_portal_extras',
+            key: settings.licenseKey || '',
+            udiseCode: settings.udiseCode || '',
+            portalId: msg.portalId || 'unified',
+            data: extrasPayload
+          }).catch(() => null);
+        }
+        sendResponse({ ok: true, result, extrasResult, count: students.length });
         break;
       }
       case 'SSU_FETCH_FROM_SHEET': {

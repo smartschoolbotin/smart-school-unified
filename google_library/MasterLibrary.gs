@@ -423,8 +423,14 @@ function handlePost(e) {
     }
 
     if (payload.action === "sync_students" || payload.action === "sync_unified_students") {
-      var result = upsertStudentsByClass(payload.data || [], payload.className || "");
+      var result = upsertStudentsByClass(payload.data || [], payload.portalId || payload.className || "");
       return ContentService.createTextOutput(JSON.stringify(result))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (payload.action === "sync_portal_extras") {
+      var exRes = JSON.parse(saveGsspExtras(payload.data || {}));
+      return ContentService.createTextOutput(JSON.stringify(exRes))
         .setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -493,7 +499,9 @@ function upsertStudentsByClass(students, payloadClassName) {
     if (cs.length > 5) seenSsa[cs] = true;
     if (cp.length > 5) seenPen[cp] = true;
     if (cn.length > 3) seenNames[cn] = true;
-    var cName = normalizeClassSheetName_(s.stdClass || s.std || "", payloadClassName);
+    if (!s.name && !s.stdClass && !s.std) return;
+    var sheetFallback = (srcPortal === "udise" || srcPortal === "ss_gujarat" || srcPortal === "digital_gujarat") ? "Portal_Data" : payloadClassName;
+    var cName = normalizeClassSheetName_(s.stdClass || s.std || "", sheetFallback);
     if (!classGroups[cName]) classGroups[cName] = [];
     classGroups[cName].push(s);
   });

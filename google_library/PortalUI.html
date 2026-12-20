@@ -671,32 +671,44 @@
         }
         const saveExtrasAfter = () => {
           if (!resp.data?.extras) return;
-          callServer('saveGsspExtras', resp.data.extras).then((ex) => {
+          callServer('saveGsspExtras', resp.data.extras).then((rawEx) => {
+            let ex = rawEx;
+            if (typeof rawEx === 'string') {
+              try { ex = JSON.parse(rawEx); } catch (_) { ex = null; }
+            }
             if (ex?.success && Array.isArray(ex.summary) && ex.summary.length) {
-              toast(`📊 Smart-Diff Extra: ${ex.summary.map((s) => `${s.sheet} (+${s.inserted}/~${s.updated})`).join(', ')}`);
+              toast(`📊 Smart-Diff Extra Saved: ${ex.summary.map((s) => `${s.sheet} (+${s.inserted}/~${s.updated})`).join(', ')}`);
+            } else if (ex && ex.success === false) {
+              toast('❌ Extra Sheet Save Error: ' + (ex.msg || 'Unknown error'));
             }
             loadGsspExtras();
-
-          }).catch(() => {});
+          }).catch((err) => {
+            toast('❌ Extra Sheet Save Error: ' + (err?.message || err));
+            loadGsspExtras();
+          });
         };
-        if (typeof google !== 'undefined' && google.script) {
-          toast(`💾 ${resp.data.count || resp.data.students.length} રેકોર્ડ Google Sheet માં સેવ થઈ રહ્યા છે...`);
+        const stuList = Array.isArray(resp.data.students) ? resp.data.students : [];
+        if (stuList.length === 0 && udiseModule === 'students') {
+          toast(`⚠️ ${portalId}: 0 student rows returned! Extension Reload કરી ફરી Sync કરો.`);
+          saveExtrasAfter();
+        } else if (typeof google !== 'undefined' && google.script) {
+          toast(`💾 ${stuList.length} રેકોર્ડ Google Sheet માં સેવ થઈ રહ્યા છે...`);
           google.script.run
             .withSuccessHandler((res) => {
               const ins = res?.inserted || 0, upd = res?.updated || 0;
-              toast(`✅ ${portalId} Live Data Synced (${ins} New, ${upd} Updated) & Saved to Sheet!`);
+              toast(`✅ ${portalId} Saved to Sheet! (${ins} New, ${upd} Updated)`);
               saveExtrasAfter();
               loadData();
             })
             .withFailureHandler((err) => {
               toast('❌ Google Sheet Save Error: ' + (err?.message || err));
               saveExtrasAfter();
-              masterData = resp.data.students;
+              masterData = stuList;
               applyFilters();
             })
-            .saveFromPortal(resp.data.students, portalId);
+            .saveFromPortal(stuList, portalId);
         } else {
-          masterData = resp.data.students; applyFilters(); toast(`✅ Captured ${resp.data.count || 0} live records!`);
+          masterData = stuList; applyFilters(); toast(`✅ Captured ${stuList.length} live records!`);
         }
       } else {
         toast(resp.error || resp.data?.error || 'Sync cancelled or timed out.');

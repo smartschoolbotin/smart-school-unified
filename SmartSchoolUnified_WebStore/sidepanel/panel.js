@@ -268,8 +268,27 @@ document.querySelectorAll('.portal-btn').forEach((btn) => {
       payload: { portalId, closeAfterSync: true, udiseModule }
     });
     if (res && res.ok) {
-      addLog(`✅ ${portalId.toUpperCase()} Synced ${res.count || 0} records!`, 'ok');
+      const stuCount = Array.isArray(res.students) ? res.students.length : (res.count || 0);
+      const exKeys = Array.isArray(res.extrasKeys) ? res.extrasKeys : Object.keys(res.extras || {});
+      addLog(`✅ ${portalId.toUpperCase()} Synced ${stuCount} students${exKeys.length ? ' + Extras: ' + exKeys.join(', ') : ''} (Saved in Extension Storage).`, 'ok');
       await refreshStudentDropdown();
+      const sheetUrl = document.getElementById('inpSheetUrl')?.value.trim();
+      if (sheetUrl && (stuCount > 0 || exKeys.length > 0)) {
+        addLog(`☁️ Auto-saving ${portalId.toUpperCase()} data to Google Sheet...`, 'info');
+        const pushRes = await sendBg({
+          type: 'SSU_SYNC_TO_SHEET',
+          portalId,
+          students: res.students || [],
+          extras: res.extras || null
+        });
+        if (pushRes?.ok) {
+          addLog(`☁️ Saved to Google Sheet! (${pushRes.count || 0} students${pushRes.extrasResult?.summary ? ' + ' + pushRes.extrasResult.summary.map((s) => s.sheet).join(', ') : ''})`, 'ok');
+        } else {
+          addLog(`⚠️ Google Sheet auto-save failed: ${pushRes?.error || 'Check Sheet Web App URL'}`, 'err');
+        }
+      } else {
+        addLog('ℹ️ Note: Data is in Extension local storage only. Set School Google Sheet Web App URL in Settings (or sync from Command Center) to save to Google Sheet.', 'info');
+      }
     } else {
       addLog(res?.error || `${portalId.toUpperCase()} Sync cancelled or timed out.`, 'err');
     }
