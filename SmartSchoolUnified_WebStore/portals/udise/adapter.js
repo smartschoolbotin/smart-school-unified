@@ -286,8 +286,8 @@
       return { ok: false, navigating: true, portalId: PORTAL_ID, error: `Waiting for ${targetMod} module card...` };
     }
 
-    if (msg.autoNavigate !== false && (hrefLower.includes('academic-choice') || /current\s*academic\s*year/i.test(document.body?.innerText || ''))) {
-      const clickables = Array.from(document.querySelectorAll('button, a, [role="button"], .btn, span, div'));
+    if (msg.autoNavigate !== false && hrefLower.includes('academic-choice')) {
+      const clickables = Array.from(document.querySelectorAll('div.filter2, button, a, [role="button"], .btn, span, div'));
       const goYearBtn = clickables.find((b) => {
         const txt = (b.innerText || b.textContent || '').replace(/\s+/g, ' ').trim();
         return /^go\s*to\s*2026/i.test(txt);
@@ -297,7 +297,9 @@
       });
       if (goYearBtn) {
         window.SSUSelectorEngine.showStatusPill('📅 Selecting Academic Year (2026-27)...', 'info');
+        const card = goYearBtn.closest('.clearfix')?.parentElement || goYearBtn.closest('.clearfix') || goYearBtn;
         goYearBtn.click();
+        if (card && card !== goYearBtn) card.click();
         goYearBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
         return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Selecting Academic Year...' };
       }
