@@ -286,13 +286,23 @@
       return { ok: false, navigating: true, portalId: PORTAL_ID, error: `Waiting for ${targetMod} module card...` };
     }
 
-    if (msg.autoNavigate !== false && hrefLower.includes('academic-choice')) {
-      const goYearBtn = Array.from(document.querySelectorAll('button, a')).find((b) => /go\s*to\s*2026|go\s*to\s*20\d{2}/i.test(b.innerText || ''));
+    if (msg.autoNavigate !== false && (hrefLower.includes('academic-choice') || /current\s*academic\s*year/i.test(document.body?.innerText || ''))) {
+      const clickables = Array.from(document.querySelectorAll('button, a, [role="button"], .btn, span, div'));
+      const goYearBtn = clickables.find((b) => {
+        const txt = (b.innerText || b.textContent || '').replace(/\s+/g, ' ').trim();
+        return /^go\s*to\s*2026/i.test(txt);
+      }) || clickables.find((b) => {
+        const txt = (b.innerText || b.textContent || '').replace(/\s+/g, ' ').trim();
+        return /^go\s*to\s*20\d{2}/i.test(txt);
+      });
       if (goYearBtn) {
-        window.SSUSelectorEngine.showStatusPill('📅 Selecting Academic Year for Turbo Sync...', 'info');
+        window.SSUSelectorEngine.showStatusPill('📅 Selecting Academic Year (2026-27)...', 'info');
         goYearBtn.click();
+        goYearBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
         return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Selecting Academic Year...' };
       }
+      window.SSUSelectorEngine.showStatusPill('⏳ Waiting for 2026-27 button...', 'info');
+      return { ok: false, navigating: true, portalId: PORTAL_ID, error: 'Waiting for Go to 2026-27 button...' };
     }
 
     // Close School Information modal if blocking SDMS dashboard
