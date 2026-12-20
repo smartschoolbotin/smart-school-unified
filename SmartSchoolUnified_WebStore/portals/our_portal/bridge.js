@@ -21,22 +21,34 @@
     if (action === 'PING') {
       replyTarget.postMessage({ source: 'SSU_EXTENSION', event: 'READY', version: '1.0.0' }, '*');
     }
-    chrome.runtime.sendMessage(
-      { type: 'SSU_HTML_PORTAL_CMD', action, payload: payload || {} },
-      (response) => {
-        const err = chrome.runtime.lastError ? chrome.runtime.lastError.message : null;
-        replyTarget.postMessage(
-          {
-            source: 'SSU_EXTENSION',
-            requestId,
-            action,
-            ok: !err && Boolean(response?.ok),
-            data: response || null,
-            error: err || response?.error || null
-          },
-          '*'
-        );
+    try {
+      if (!chrome?.runtime?.id) {
+        replyTarget.postMessage({ source: 'SSU_EXTENSION', requestId, action, ok: false, data: null, error: 'Extension reloaded — please refresh this page.' }, '*');
+        return;
       }
-    );
+      chrome.runtime.sendMessage(
+        { type: 'SSU_HTML_PORTAL_CMD', action, payload: payload || {} },
+        (response) => {
+          const err = chrome.runtime.lastError ? chrome.runtime.lastError.message : null;
+          try {
+            replyTarget.postMessage(
+              {
+                source: 'SSU_EXTENSION',
+                requestId,
+                action,
+                ok: !err && Boolean(response?.ok),
+                data: response || null,
+                error: err || response?.error || null
+              },
+              '*'
+            );
+          } catch {}
+        }
+      );
+    } catch (e) {
+      try {
+        replyTarget.postMessage({ source: 'SSU_EXTENSION', requestId, action, ok: false, data: null, error: e?.message || 'Extension context invalidated' }, '*');
+      } catch {}
+    }
   });
 })();
